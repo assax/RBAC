@@ -1,0 +1,78 @@
+# Pokyny pro agenty — RBAD
+
+Referenční podoba procesu, kterým se v těchto projektech vyvíjí s více agenty. Tady se flow
+**udržuje**; do projektů se **instaluje**. Rozcestník je [README.md](README.md).
+
+Tenhle soubor platí pro práci **na RBAD samotném**. Pravidla, která se instalují do projektů,
+jsou v šabloně `vX.Y.Z/generovane/AGENTS.md` — ta se odsud needitují, mají vlastní životní cyklus.
+
+## Zdroje pravdy
+
+| Co | Soubor |
+|---|---|
+| plánované změny, nálezy, požadavky | [CHANGES.md](CHANGES.md) |
+| co se změnilo, po verzích | [CHANGELOG.md](CHANGELOG.md) |
+| naměřená data procesu | [BACKLOG.md](BACKLOG.md) |
+| nezávislé revize frameworku | [revize/](revize/), [arch-review.md](arch-review.md) |
+| pravidla pro práci tady | tenhle soubor |
+
+Nic z toho se nekopíruje mezi soubory. Každá věc má jeden kanonický soubor a ostatní na něj odkazují.
+
+## Režim CHANGES — kód se nemění bez pokynu
+
+Každý požadavek, nález revize nebo návrh se **nejdřív zapíše do `CHANGES.md`** a rozebere.
+Implementovat se začne teprve, až autor řekne **„pusť sprint“** nebo **„zapracuj změny“**.
+
+To platí i pro zjevně správné opravy. Zapsat nález a čekat je správný výsledek, ne polovičatá práce.
+Výjimkou je jen bod, který autor v téže zprávě výslovně označí k opravě.
+
+Hotová položka se z `CHANGES.md` **nemaže** — dostane stav `hotovo` a odkaz do `CHANGELOG.md`.
+Otázky na autora mají stálé číslo „změna.otázka“ (26.3) a nepřečíslovávají se.
+
+## Verzované složky
+
+```
+vX.Y.Z/          install.ps1 + generovane/ + seed/ — jedna verze frameworku
+```
+
+- **Vydaná složka se už nemění.** Je to referenční snapshot, proti kterému se dá porovnávat.
+- Pracuje se vždy v **nejvyšší** složce; ta je rozpracovaná a odpovídá sekci `[Nevydáno]`.
+- Hodnota `$RBADVerze` v `install.ps1` se musí shodovat s názvem složky.
+- Nová verze vzniká kopií té předchozí v samostatném commitu, ať je diff čitelný.
+
+Semver: **major** = rozbije existující projekt (přejmenování rolí či souborů), **minor** = nové
+pravidlo nebo soubor, **patch** = formulace a opravy.
+
+## Co se needituje
+
+- **`vX.Y.Z/` u vydané verze.** Oprava patří do rozpracované složky, ne zpětně do vydané.
+- **Procesní soubory uvnitř nainstalovaných projektů.** Opravují se tady a do projektu se vrací
+  přegenerováním přes `-Update`. Tím se zlepšení sbírají na jednom místě a nedriftují po projektech.
+- **`revize/**` a `arch-review.md`.** Revize je záznam stavu k datu; nálezy se nepřepisují,
+  vyřizují se položkou v `CHANGES.md`.
+
+## Instalace a migrace projektů
+
+`{{RBAD_CESTA}}` v šablonách míří na **kořen tohoto repozitáře**, ne na složku verze — cesta
+uložená v projektu tak přežije vydání nové verze.
+
+Každá instalace si drží svoji verzi v manifestu `dev/.rbad.json`. Migrace je proto **řízená**:
+spustí se `install.ps1 -Update` z té složky `vX.Y.Z/`, na kterou se má projekt dostat. Instalátor
+porovná verzi v manifestu s vlastní a migraci ohlásí; downgrade bez `-Force` odmítne.
+
+```powershell
+.\v0.11.0\install.ps1 -Target <projekt> -Update
+```
+
+## Texty a příkazy
+
+Česky. Příkazy v dokumentaci musí jít **zkopírovat a spustit** — pozor na cesty s `\t`, `\n`, `\v`
+a podobnými sekvencemi, které umí rozžrat generátor textu. V souborech nesmí být žádný řídicí
+znak kromě LF; konce řádků drží `.gitattributes` na LF bez ohledu na `core.autocrlf`.
+
+Co je projektově specifické, patří do zástupných symbolů `{{…}}`, ne natvrdo do šablony.
+
+## Git
+
+Commit zmrazení, kopie nové verze a obsahová změna jsou **tři různé commity**. Přesun souborů
+dělej přes `git mv`, ať zůstane rename čitelný. Skripty frameworku nic necommitují samy.

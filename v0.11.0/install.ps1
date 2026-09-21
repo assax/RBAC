@@ -47,7 +47,13 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $RBADVerze = '0.11.0'
+# Skript žije v <repo>/vX.Y.Z/. Zdroje bere ze své složky, ale do projektu se propisuje kořen
+# repozitáře – cesta uložená v projektu tak přežije vydání nové verze.
 $RBADRoot = $PSScriptRoot
+$RBADRepo = if ((Split-Path -Leaf $PSScriptRoot) -match '^v\d+\.\d+\.\d+$') {
+    Split-Path -Parent $PSScriptRoot
+}
+else { $PSScriptRoot }
 $Utf8 = [Text.UTF8Encoding]::new($false)
 
 # Soubory, které RBAD vlastní a při -Update přepisuje.
@@ -122,8 +128,10 @@ if (-not (Test-Path -LiteralPath $targetRoot -PathType Container)) {
         New-Item -ItemType Directory -Path $targetRoot -Force | Out-Null
     }
 }
-if ([IO.Path]::GetFullPath($RBADRoot) -eq $targetRoot) {
-    throw 'RBAD nelze instalovat sám do sebe.'
+foreach ($vlastni in @($RBADRoot, $RBADRepo)) {
+    if ([IO.Path]::GetFullPath($vlastni) -eq $targetRoot) {
+        throw 'RBAD nelze instalovat sám do sebe.'
+    }
 }
 
 $manifestPath = Join-Path $targetRoot 'dev/.rbad.json'
@@ -179,8 +187,27 @@ foreach ($key in $overrides.Keys) {
 }
 
 $values['RBAD_VERZE'] = $RBADVerze
-$values['RBAD_CESTA'] = $RBADRoot
+$values['RBAD_CESTA'] = $RBADRepo
 $values['DATUM'] = (Get-Date).ToString('yyyy-MM-dd')
+
+# --- verze projektu vs. verze této složky ---------------------------------
+# Instalace si drží svoji verzi v manifestu; přechod na jinou je vědomá migrace,
+# ne vedlejší efekt toho, ze které složky se skript náhodou spustil.
+$migrace = $null
+if ($null -ne $manifest -and $manifest.PSObject.Properties.Name -contains 'verze') {
+    $vProjektu = [string] $manifest.verze
+    if ($vProjektu -ne $RBADVerze) {
+        $stara = $null
+        $nova = $null
+        $lzePorovnat = [version]::TryParse($vProjektu, [ref] $stara) -and
+            [version]::TryParse($RBADVerze, [ref] $nova)
+        if ($lzePorovnat -and $nova -lt $stara -and -not $Force) {
+            throw ("Projekt má RBAD v$vProjektu, tahle složka je v$RBADVerze – to by byl downgrade. " +
+                "Spusť install.ps1 z v$vProjektu nebo vyšší, nebo vynuť -Force.")
+        }
+        $migrace = "$vProjektu → $RBADVerze"
+    }
+}
 
 $hashes = @{}
 if ($null -ne $manifest -and $manifest.PSObject.Properties.Name -contains 'generovane') {
@@ -305,6 +332,7 @@ if ($PSCmdlet.ShouldProcess($manifestPath, 'Zapsat manifest RBAD')) {
 $rezim = if ($Update) { 'Aktualizace' } else { 'Instalace' }
 Write-Host ''
 Write-Host "$rezim RBAD v$RBADVerze → $targetRoot"
+if ($migrace) { Write-Host "Migrace verze: $migrace" -ForegroundColor Yellow }
 Write-Host ''
 if ($zapsano.Count -gt 0) {
     Write-Host 'Zapsáno:'

@@ -1,16 +1,35 @@
-# Verze RBAD
+# Changelog RBAD
 
-Semver: **major** = změna, která rozbije existující projekt (přejmenování rolí či souborů),
+Formát podle [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/), verzování **SemVer 0.x**.
+Česky. Každá změna, kterou uživatel uvidí, jde sem pod `[Nevydáno]` ve stejném commitu jako kód.
+
+Semver pro RBAD: **major** = změna, která rozbije existující projekt (přejmenování rolí či souborů),
 **minor** = nové pravidlo nebo soubor, **patch** = formulace a opravy.
 
-Po každé změně zvyš `$RBADVerze` v `install.ps1` rozpracované verze a přidej řádek sem.
-
 Každá verze frameworku má v repu vlastní složku `vX.Y.Z/` (install.ps1, generovane/, seed/).
-Vydané složky se už nemění; pracuje se vždy v té nejvyšší.
+Vydané složky se už nemění; pracuje se vždy v té nejvyšší. Po změně zvyš `$RBADVerze`
+v `install.ps1` rozpracované verze a přidej řádek sem.
 
-## [0.11.0] – nevydáno
+## [Nevydáno]
 
-Rozpracováno ve `v0.11.0/`. Zatím obsahuje nezměněnou kopii 0.10.1.
+Rozpracováno ve `v0.11.0/`.
+
+### Přidáno
+
+- **Repozitář RBAD používá svůj vlastní proces.** `CHANGES.md` pro plánované změny, `CHANGELOG.md`
+  (dřív `VERZE.md`) pro to, co se změnilo, `AGENTS.md` pro pravidla a popis. `BACKLOG.md` zůstává
+  jen pro naměřená data procesu.
+- **Verzované složky `vX.Y.Z/`.** Vydaná verze se zmrazí, práce jde vedle ní.
+
+### Změněno
+
+- **`{{RBAD_CESTA}}` míří na kořen repozitáře, ne na složku verze.** Instalace si drží svoji verzi
+  v manifestu `dev/.rbad.json`; migrace na vyšší verzi se spouští z její složky a je hlášená
+  jako migrace. Downgrade se bez `-Force` odmítne.
+
+### Opraveno
+
+- **Příkazy v README jdou zkopírovat.** Obsahovaly rozžrané escape sekvence (nález F09).
 
 ## [0.10.1] – 2026-09-21
 

@@ -1,26 +1,13 @@
-# Backlog RBAD
+# Měření procesu RBAD
 
-Nedodělané procesní nástroje a naměřená data, převzatá 2026-09-21 ze zrušené role auditora
-(`dev/agent-A.md` v `game-2d-platformer`). Patří sem, protože jde o proces, ne o obsah projektu:
-až nástroj vznikne, přidá se do `generovane/tools/` a rozešle se `install.ps1 -Update`.
+Naměřená data, kterými se poměřují procesní pravidla. **Nejsou to plány** — plánované změny
+patří do [CHANGES.md](CHANGES.md). Nová měření patří sem, ať je s čím srovnávat.
 
-## Fronta nástrojů
+Převzato 2026-09-21 ze zrušené role auditora (`dev/agent-A.md` v `game-2d-platformer`).
 
-1. **Pre-commit hook na vlastnictví souborů** – „jeden soubor = jeden zapisovatel“ je dnes vynucené
-   jen pamětí modelu a v repech nejsou žádné hooky. Váží víc od chvíle, kdy role obsluhují různé modely.
-2. **Kontrola, že položka `CHANGES.md` nezůstala `čeká`, když ji uzavřený sprint hlásí hotovou.**
-   Zbylý bod z původního zadání `check-dev.ps1`; vyžaduje spolehlivé párování sprintu s položkou,
-   proto zatím není implementovaný.
+## Platformer, 2026-09-20 (ještě se třemi rolemi)
 
-Hotovo v 0.3.0: `new-citace.ps1` a `check-dev.ps1` (bez bodu 2 výše).
-
-Dál nezařazeno: generátor registru zadání z hlaviček `Z-*.md`, lint `CHANGELOG.md`, linter
-sebestačnosti zadání, kontrola, že existující `CLAUDE.md` obsahuje import `@AGENTS.md`.
-
-## Měření procesu
-
-Naměřeno v platformeru 2026-09-20, ještě se třemi rolemi. Je to jediný tvrdý podklad, proč jsou
-pravidla nastavená takhle — nová měření patří sem, ať je s čím srovnávat.
+Jediný tvrdý podklad, proč jsou pravidla nastavená takhle.
 
 - **Režie mezi sprinty:** před zavedením průběžné fronty medián ~26 min (režie ~124 % práce),
   s frontou medián ~4 min (~22 % práce).
@@ -29,3 +16,17 @@ pravidla nastavená takhle — nová měření patří sem, ať je s čím srovn
   rámováním a chozením do zdrojů pravdy se po změnách nevyskytly.
 - Metrika má smysl jen při vyplněném poli `Tokeny`; dělit tokeny **délkou sprintu nefunguje**,
   protože délka obsahuje čekání a tokeny s aktivním časem rostou společně.
+
+## Co měřit dál
+
+Vzorek je jeden projekt bez srovnatelnosti úloh, takže pokles rozptylu zatím nelze přisoudit
+jednotlivému pravidlu. Vedle tokenů a času sledovat:
+
+- podíl tasků převzatých napoprvé a počet vrácení,
+- čas blokace čekáním na doplnění zadání,
+- počet kolizí, chybných stavů a ručních oprav registrů,
+- počet nálezů revize, které byly reprodukovány a opraveny,
+- celkové náklady na převzatý výsledek včetně revize a oprav.
+
+Tokeny na vložený řádek zůstávají jen pomocná metrika: znevýhodňují odstranění kódu, refaktoring
+i úlohy bez implementace. Cílem RBAD je levnější spolehlivě převzatá změna, ne větší objem zápisů.
