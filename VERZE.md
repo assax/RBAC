@@ -5,6 +5,13 @@ Semver: **major** = změna, která rozbije existující projekt (přejmenování
 
 Po každé změně zvyš `$RBADVerze` v `install.ps1` a přidej řádek sem.
 
+## [0.8.0] – 2026-09-21
+
+### Přidáno
+
+- **Volací znaky rolí: `ARCH`, `DEV`, `REV`.** Krátké oslovení pro chat s autorem a pro zprávy mezi
+  session („DEV: hotovo, Z-007“). Názvy souborů zůstávají celým slovem, aby šly přečíst bez klíče.
+
 ## [0.7.0] – 2026-09-21
 
 ### Přidáno

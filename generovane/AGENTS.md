@@ -29,18 +29,21 @@ merge – **poslední zápis vyhrává**. Proto platí pravidla níž. Jsou záv
 
 ### Identita
 
-| | Role | Vlastní (a jen sem píše) |
+| Volací znak | Role | Vlastní (a jen sem píše) |
 |---|---|---|
-| **architekt** | návrh, rozhodnutí, zadání; **nesahá na kód** | `{{KONCEPT}}`, `README.md`, `dev/agent-architekt.md`, obsah zadání v `dev/zadani/**` |
-| **vyvojar** | kód, sprinty, změny, chyby; **nesahá na `{{KONCEPT}}`** | `src/`, `tests/`, `docs/**`, obsahové skripty v `tools/`, `CHANGES.md`, `BUGS.md`, `CHANGELOG.md`, `{{ARCHITEKTURA}}`, `dev/**` kromě `agent-architekt.md`; v `dev/zadani/**` pouze stav a krátký výsledek přiděleného tasku |
+| **ARCH** — architekt | návrh, rozhodnutí, zadání; **nesahá na kód** | `{{KONCEPT}}`, `README.md`, `dev/agent-architekt.md`, obsah zadání v `dev/zadani/**` |
+| **DEV** — vyvojar | kód, sprinty, změny, chyby; **nesahá na `{{KONCEPT}}`** | `src/`, `tests/`, `docs/**`, obsahové skripty v `tools/`, `CHANGES.md`, `BUGS.md`, `CHANGELOG.md`, `{{ARCHITEKTURA}}`, `dev/**` kromě `agent-architekt.md`; v `dev/zadani/**` pouze stav a krátký výsledek přiděleného tasku |
+
+**Volací znak** je krátké oslovení role: `ARCH`, `DEV`, `REV`. Používá se v chatu s autorem
+a ve zprávách mezi session („DEV: hotovo, Z-007“), ne v názvech souborů — ty zůstávají celým slovem.
 
 **Jeden soubor = jeden zapisovatel.** Kdo potřebuje změnu v cizím souboru, **požádá** (sekce „Žádosti“
 ve svém status souboru) – nesahá tam sám. Jediná úzká výjimka je registrace výsledku tasku: architekt
 vlastní text zadání, vývojář smí v přiděleném tasku a jeho řádku v registru měnit pouze `Stav` a `Výsledek`.
 
-### Revizor – nezávislá kontrola na vyžádání
+### REV — revizor: nezávislá kontrola na vyžádání
 
-Kromě dvou stálých session existuje **revizor**: jednorázová kontrola hotové práce, kterou spouští
+Kromě dvou stálých session existuje **revizor** (`REV`): jednorázová kontrola hotové práce, kterou spouští
 autor. Není to třetí stálá role a **nemá vlastní frontu** – proběhne, zapíše nález a skončí.
 
 **Jsi-li spuštěn jako revizor, přečti si nejdřív `dev/revize/README.md`** – je tam povinný formát
