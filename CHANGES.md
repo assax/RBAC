@@ -28,7 +28,7 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 18 | 2026-09-21 | **Regresní sada** — v repu není žádná automatická kontrola; F01 je regrese, kterou by test zachytil | čeká |
 | 19 | 2026-09-21 | **`{{RBAD_CESTA}}` na kořen repa + řízená migrace podle verze v manifestu** | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | čeká |
-| 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | čeká |
+| 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 
 ---
@@ -65,16 +65,20 @@ u posledních dvou jsou náhoda — jejich výpisy se v PS 5.1 stejně zobrazí 
 - **c) Vyžadovat pwsh 7.** Deklarovat minimální runtime a v seedu to napsat. Nejlevnější, ale
   odřízne projekty na PS 5.1 — což je přesně ten, který žádost poslal.
 
-**Otázky na autora:**
+**Rozhodnutí autora 2026-09-21:** PS 5.1 se podporuje, varianta a). Zapracováno mimo režim
+CHANGES, protože závada lámala už nainstalované projekty, ne budoucí práci.
 
-- 22.1 — Má RBAD Windows PowerShell 5.1 vůbec podporovat, nebo deklarovat pwsh 7 jako minimum?
-- 22.2 — Pokud podporovat: varianta a), nebo b)?
+**Zapracováno:**
 
-**Doporučení revizora:** a) plus `#Requires -Version 5.1` a přidat do regresní sady (položka 18)
-kontrolu, že každý skript projde parserem obou runtimes. Bez testu se to vrátí.
+- `install.ps1` zapisuje `.ps1` s BOM, `.md` a `.json` beze změny (bez BOM).
+- Zdrojové skripty v `v0.11.0/` dostaly BOM, ať jdou spustit i přímo z repa.
+- `tests/test-parser.ps1` hlídá BOM a průchod parserem v obou runtimes.
 
-**Pozor:** tohle není jen plán do budoucna — láme to už nainstalované projekty. Pokud symbolon
-běží na PS 5.1, nemá tam dnes funkční `claim-role.ps1` ani `install.ps1`.
+**Otisky v manifestu se nezměnily.** `Get-TextHash` hashuje text, ne bajty, a `ReadAllText`
+BOM odstraní při čtení — `-Update` proto nehlásí ruční změnu a migrace není potřeba. Ověřeno.
+
+**Nezapracováno z doporučení:** `#Requires -Version 5.1` v generovaných skriptech. Deklarace
+minimálního runtimu patří k položce 15 (provozní profil), ne sem.
 
 ---
 

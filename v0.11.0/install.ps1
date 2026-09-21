@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
 Nainstaluje nebo aktualizuje procesní flow (RBAD) v cílovém projektu.
 
@@ -55,6 +55,10 @@ $RBADRepo = if ((Split-Path -Leaf $PSScriptRoot) -match '^v\d+\.\d+\.\d+$') {
 }
 else { $PSScriptRoot }
 $Utf8 = [Text.UTF8Encoding]::new($false)
+# Skripty se zapisují s BOM. Windows PowerShell 5.1 čte soubor bez BOM v systémové kódové
+# stránce a diakritika mu rozbije parsování; pwsh 7 zvládne obojí. Markdown a JSON zůstávají
+# bez BOM. Na otisky v manifestu to nemá vliv – hashuje se text, a ReadAllText BOM odstraní.
+$Utf8Bom = [Text.UTF8Encoding]::new($true)
 
 # Soubory, které RBAD vlastní a při -Update přepisuje.
 $Generovane = @(
@@ -118,7 +122,8 @@ function Write-TextFile {
     if (-not (Test-Path -LiteralPath $dir -PathType Container)) {
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
     }
-    [IO.File]::WriteAllText($Path, $Text.Replace("`r`n", "`n"), $Utf8)
+    $kodovani = if ([IO.Path]::GetExtension($Path) -eq '.ps1') { $Utf8Bom } else { $Utf8 }
+    [IO.File]::WriteAllText($Path, $Text.Replace("`r`n", "`n"), $kodovani)
 }
 
 $targetRoot = [IO.Path]::GetFullPath($Target)

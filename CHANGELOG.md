@@ -30,7 +30,16 @@ Rozpracováno ve `v0.11.0/`.
 
 ### Opraveno
 
+- **Skripty jdou spustit ve Windows PowerShell 5.1.** Zapisovaly se v UTF-8 bez BOM, takže je
+  PS 5.1 četl v systémové kódové stránce a diakritika mu rozbila parsování — neprošel ani
+  `install.ps1`. `.ps1` se nově zapisují s BOM, `.md` a `.json` zůstávají bez něj. Otisky
+  v manifestu se nemění, takže `-Update` nehlásí ruční změnu a migrace není potřeba.
 - **Příkazy v README jdou zkopírovat.** Obsahovaly rozžrané escape sekvence (nález F09).
+
+### Přidáno (nástroje repa)
+
+- **`tests/test-parser.ps1`** — ověří, že každý skript nejvyšší verze má BOM a projde parserem
+  v pwsh 7 i ve Windows PowerShell 5.1. První kus regresní sady (položka 18).
 
 ## [0.10.1] – 2026-09-21
 

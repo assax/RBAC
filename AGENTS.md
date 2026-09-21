@@ -71,6 +71,10 @@ porovná verzi v manifestu s vlastní a migraci ohlásí; downgrade bez `-Force`
 
 ## Texty a příkazy
 
+Skripty `.ps1` se zapisují v **UTF-8 s BOM** — bez něj je Windows PowerShell 5.1 čte v systémové
+kódové stránce a diakritika rozbije parsování. Markdown a JSON zůstávají bez BOM. Hlídá to
+`tests/test-parser.ps1`, který ověří i průchod parserem v pwsh 7 i v PS 5.1.
+
 Česky. Příkazy v dokumentaci musí jít **zkopírovat a spustit** — pozor na cesty s `\t`, `\n`, `\v`
 a podobnými sekvencemi, které umí rozžrat generátor textu. V souborech nesmí být žádný řídicí
 znak kromě LF; konce řádků drží `.gitattributes` na LF bez ohledu na `core.autocrlf`.

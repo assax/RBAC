@@ -1,4 +1,4 @@
-# RBAD v{{RBAD_VERZE}} — procesní skript. Needituj v projektu, oprav v {{RBAD_CESTA}}.
+﻿# RBAD v{{RBAD_VERZE}} — procesní skript. Needituj v projektu, oprav v {{RBAD_CESTA}}.
 <#
 .SYNOPSIS
 Přidá citaci autora na konec číslovaného seznamu a přidělí jí další volné číslo.
