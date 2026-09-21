@@ -1,0 +1,306 @@
+<#
+.SYNOPSIS
+Nainstaluje nebo aktualizuje procesní flow (RBAD) v cílovém projektu.
+
+.DESCRIPTION
+Režim install (výchozí) vytvoří v cílové složce generované procesní soubory a jednorázové
+seed soubory. Režim -Update přegeneruje pouze procesní soubory podle aktuálního RBAD;
+seed soubory, statusy, zadání ani záznamy sprintů se nedotkne.
+
+Generované soubory nemá v projektu nikdo jako vlastníka – opravují se zde v RBAD
+a do projektu se vrací přegenerováním.
+
+.EXAMPLE
+.\install.ps1 -Target C:\MyWork\_project\novy-projekt -Popis 'Jedna věta o projektu.' `
+  -Stack 'C# / .NET 9' -Build 'dotnet build' -Test 'dotnet test'
+
+.EXAMPLE
+.\install.ps1 -Target C:\MyWork\_project\novy-projekt -Update
+#>
+[CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
+param(
+    [Parameter(Mandatory)]
+    [ValidateNotNullOrEmpty()]
+    [string] $Target,
+
+    [switch] $Update,
+
+    [string] $Projekt,
+    [string] $Popis,
+    [string] $Stack,
+    [string] $Build,
+    [string] $Test,
+    # Jediný bezpečný název složky, bez oddělovačů a bez '..'.
+    [ValidatePattern('^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$')]
+    [string] $Koncept,
+    [string] $VetevVyvoj,
+    [string] $VetevVydani,
+
+    [switch] $Force
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+$RBADVerze = '0.6.0'
+$RBADRoot = $PSScriptRoot
+$Utf8 = [Text.UTF8Encoding]::new($false)
+
+# Soubory, které RBAD vlastní a při -Update přepisuje.
+$Generovane = @(
+    'AGENTS.md',
+    'dev/README.md',
+    'dev/zadani/README.md',
+    'tools/new-sprint.ps1',
+    'tools/close-sprint.ps1',
+    'tools/check-dev.ps1',
+    'tools/new-citace.ps1',
+    'dev/revize/README.md'
+)
+
+# Značka, za kterou v generovaném souboru začíná projektový obsah; ten se při -Update zachová.
+$Marker = '<!-- RBAD:PROJEKTOVA-CAST'
+
+function Get-TextHash {
+    param([string] $Text)
+    $bytes = $Utf8.GetBytes($Text)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant() }
+    finally { $sha.Dispose() }
+}
+
+function Get-RBADHead {
+    param([string] $Text)
+    $index = $Text.IndexOf($Marker)
+    if ($index -lt 0) { return $Text }
+    return $Text.Substring(0, $index)
+}
+
+function Expand-Placeholders {
+    param([string] $Text, [hashtable] $Values)
+    foreach ($key in $Values.Keys) {
+        $Text = $Text.Replace('{{' + $key + '}}', [string] $Values[$key])
+    }
+    if ($Text -match '\{\{([A-Z_]+)\}\}') {
+        throw "Nevyplněný zástupný symbol {{$($Matches[1])}} – doplň ho do install.ps1."
+    }
+    return $Text
+}
+
+function Assert-InsideTarget {
+    param([string] $Path)
+    $full = [IO.Path]::GetFullPath($Path)
+    $hranice = [IO.Path]::GetFullPath($script:targetRoot)
+    if (-not $hranice.EndsWith([IO.Path]::DirectorySeparatorChar)) {
+        $hranice += [IO.Path]::DirectorySeparatorChar
+    }
+    if (-not $full.StartsWith($hranice, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Cesta míří mimo cílovou složku: $full"
+    }
+    return $full
+}
+
+function Write-TextFile {
+    param([string] $Path, [string] $Text)
+    $Path = Assert-InsideTarget $Path
+    $dir = Split-Path -Parent $Path
+    if (-not (Test-Path -LiteralPath $dir -PathType Container)) {
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    }
+    [IO.File]::WriteAllText($Path, $Text.Replace("`r`n", "`n"), $Utf8)
+}
+
+$targetRoot = [IO.Path]::GetFullPath($Target)
+if (-not (Test-Path -LiteralPath $targetRoot -PathType Container)) {
+    if ($Update) { throw "Cílová složka neexistuje: $targetRoot" }
+    if ($PSCmdlet.ShouldProcess($targetRoot, 'Vytvořit cílovou složku')) {
+        New-Item -ItemType Directory -Path $targetRoot -Force | Out-Null
+    }
+}
+if ([IO.Path]::GetFullPath($RBADRoot) -eq $targetRoot) {
+    throw 'RBAD nelze instalovat sám do sebe.'
+}
+
+$manifestPath = Join-Path $targetRoot 'dev/.rbad.json'
+$manifestExists = Test-Path -LiteralPath $manifestPath -PathType Leaf
+
+if ($Update -and -not $manifestExists) {
+    throw "V projektu není manifest $manifestPath – nejdřív spusť install bez -Update."
+}
+if (-not $Update -and $manifestExists -and -not $Force) {
+    throw "Projekt už RBAD má (dev/.rbad.json). Použij -Update, nebo -Force pro čistou reinstalaci."
+}
+
+# Hodnoty: z manifestu (při -Update), přepsané tím, co bylo zadáno na příkazové řádce.
+$values = @{}
+if ($manifestExists) {
+    $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+    foreach ($property in $manifest.hodnoty.PSObject.Properties) {
+        $values[$property.Name] = $property.Value
+    }
+}
+else {
+    $manifest = $null
+}
+
+$defaults = @{
+    PROJEKT      = Split-Path -Leaf $targetRoot
+    POPIS        = 'Doplň jednu až tři věty o tom, co projekt je.'
+    STACK        = 'doplň technologie'
+    BUILD        = 'doplň příkaz stavby'
+    TEST         = 'doplň příkaz testů'
+    KONCEPT      = 'koncept'
+    VETEV_VYVOJ  = 'dev'
+    VETEV_VYDANI = 'main'
+}
+foreach ($key in $defaults.Keys) {
+    if (-not $values.ContainsKey($key)) { $values[$key] = $defaults[$key] }
+}
+
+$overrides = @{
+    PROJEKT      = $Projekt
+    POPIS        = $Popis
+    STACK        = $Stack
+    BUILD        = $Build
+    TEST         = $Test
+    KONCEPT      = $Koncept
+    VETEV_VYVOJ  = $VetevVyvoj
+    VETEV_VYDANI = $VetevVydani
+}
+foreach ($key in $overrides.Keys) {
+    if (-not [string]::IsNullOrWhiteSpace($overrides[$key])) { $values[$key] = $overrides[$key].Trim() }
+}
+
+$values['RBAD_VERZE'] = $RBADVerze
+$values['RBAD_CESTA'] = $RBADRoot
+$values['DATUM'] = (Get-Date).ToString('yyyy-MM-dd')
+
+$hashes = @{}
+if ($null -ne $manifest -and $manifest.PSObject.Properties.Name -contains 'generovane') {
+    foreach ($property in $manifest.generovane.PSObject.Properties) {
+        $hashes[$property.Name] = $property.Value
+    }
+}
+
+$zapsano = [Collections.Generic.List[string]]::new()
+$preskoceno = [Collections.Generic.List[string]]::new()
+
+# --- generované soubory ---------------------------------------------------
+# Nejdřív preflight nad všemi: jediný konflikt zastaví celou dávku ještě před
+# prvním zápisem, aby manifest nehlásil verzi, kterou projekt ve skutečnosti nemá.
+$plan = [Collections.Generic.List[hashtable]]::new()
+$konflikty = [Collections.Generic.List[string]]::new()
+
+foreach ($relative in $Generovane) {
+    $source = Join-Path $RBADRoot (Join-Path 'generovane' $relative)
+    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Chybí zdroj RBAD: $source" }
+
+    $rendered = Expand-Placeholders ([IO.File]::ReadAllText($source)) $values
+    $destination = Assert-InsideTarget (Join-Path $targetRoot $relative)
+    $existing = if (Test-Path -LiteralPath $destination -PathType Leaf) { [IO.File]::ReadAllText($destination) } else { $null }
+
+    if ($null -ne $existing -and -not $Force) {
+        $known = if ($hashes.ContainsKey($relative)) { $hashes[$relative] } else { $null }
+        $current = Get-TextHash (Get-RBADHead $existing)
+        if ($null -eq $known) {
+            $konflikty.Add("$relative — soubor už existuje a RBAD ho neeviduje")
+            continue
+        }
+        if ($current -ne $known) {
+            $konflikty.Add("$relative — byl v projektu ručně změněn")
+            continue
+        }
+    }
+
+    # Projektový obsah za značkou se zachová.
+    if ($null -ne $existing -and $rendered.Contains($Marker) -and $existing.Contains($Marker)) {
+        $rendered = (Get-RBADHead $rendered) + $existing.Substring($existing.IndexOf($Marker))
+    }
+
+    $plan.Add(@{ Relative = $relative; Destination = $destination; Rendered = $rendered })
+}
+
+if ($konflikty.Count -gt 0) {
+    Write-Host ''
+    Write-Host 'Nic se nezapsalo. Tyhle generované soubory se v projektu rozešly s RBAD:' -ForegroundColor Red
+    $konflikty | ForEach-Object { Write-Host "  ~ $_" }
+    Write-Host ''
+    Write-Host 'Přenes změnu do RBAD a spusť znovu, nebo použij -Force (projektovou úpravu tím zahodíš).'
+    exit 1
+}
+
+foreach ($polozka in $plan) {
+    if ($PSCmdlet.ShouldProcess($polozka.Destination, 'Zapsat generovaný soubor')) {
+        Write-TextFile $polozka.Destination $polozka.Rendered
+        $zapsano.Add($polozka.Relative)
+    }
+    $hashes[$polozka.Relative] = Get-TextHash (Get-RBADHead $polozka.Rendered)
+}
+
+# --- seed soubory (jen při instalaci, nikdy se nepřepisují) ---------------
+if (-not $Update) {
+    $seedRoot = Join-Path $RBADRoot 'seed'
+    foreach ($file in Get-ChildItem -LiteralPath $seedRoot -Recurse -File) {
+        $relative = $file.FullName.Substring($seedRoot.Length).TrimStart('\', '/').Replace('\', '/')
+        if ($relative -like 'koncept/*') {
+            $relative = $values['KONCEPT'] + $relative.Substring('koncept'.Length)
+        }
+        $destination = Assert-InsideTarget (Join-Path $targetRoot $relative)
+        if (Test-Path -LiteralPath $destination -PathType Leaf) {
+            $preskoceno.Add("$relative — už v projektu je, seed se nepřepisuje")
+            continue
+        }
+        $rendered = Expand-Placeholders ([IO.File]::ReadAllText($file.FullName)) $values
+        if ($PSCmdlet.ShouldProcess($destination, 'Zapsat seed soubor')) {
+            Write-TextFile $destination $rendered
+            $zapsano.Add($relative)
+        }
+    }
+
+}
+
+# --- manifest -------------------------------------------------------------
+$ulozene = @{}
+foreach ($key in @('PROJEKT', 'POPIS', 'STACK', 'BUILD', 'TEST', 'KONCEPT', 'VETEV_VYVOJ', 'VETEV_VYDANI')) {
+    $ulozene[$key] = $values[$key]
+}
+$novyManifest = [ordered]@{
+    RBAD       = 'https://local/_dev'
+    verze       = $RBADVerze
+    instalovano = if ($null -ne $manifest -and $manifest.PSObject.Properties.Name -contains 'instalovano') { $manifest.instalovano } else { $values['DATUM'] }
+    aktualizace = $values['DATUM']
+    hodnoty     = $ulozene
+    generovane  = $hashes
+}
+if ($PSCmdlet.ShouldProcess($manifestPath, 'Zapsat manifest RBAD')) {
+    Write-TextFile $manifestPath (($novyManifest | ConvertTo-Json -Depth 5) + "`n")
+}
+
+# --- shrnutí --------------------------------------------------------------
+$rezim = if ($Update) { 'Aktualizace' } else { 'Instalace' }
+Write-Host ''
+Write-Host "$rezim RBAD v$RBADVerze → $targetRoot"
+Write-Host ''
+if ($zapsano.Count -gt 0) {
+    Write-Host 'Zapsáno:'
+    $zapsano | ForEach-Object { Write-Host "  + $_" }
+}
+if ($preskoceno.Count -gt 0) {
+    Write-Host ''
+    Write-Host 'Přeskočeno:'
+    $preskoceno | ForEach-Object { Write-Warning "  ~ $_" }
+}
+if (-not $Update) {
+    Write-Host ''
+    Write-Host 'Dál doplň ručně:'
+    Write-Host "  1. $($values['KONCEPT'])/01-cile.md — kritéria, kterými se poměřuje každý nápad"
+    Write-Host '  2. ARCHITEKTURA.md — strukturu řešení'
+    Write-Host '  3. AGENTS.md § Zásady projektu — pokud pro tenhle projekt platí jiné'
+    $gitDir = Join-Path $targetRoot '.git'
+    if (-not (Test-Path -LiteralPath $gitDir)) {
+        Write-Host ''
+        Write-Warning 'Cíl není git repozitář; new-sprint.ps1 a close-sprint.ps1 to vyžadují.'
+    }
+}
+Write-Host ''
+Write-Host 'Skript nic necommitoval.'

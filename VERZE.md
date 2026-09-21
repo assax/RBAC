@@ -1,0 +1,116 @@
+# Verze RBAD
+
+Semver: **major** = změna, která rozbije existující projekt (přejmenování rolí či souborů),
+**minor** = nové pravidlo nebo soubor, **patch** = formulace a opravy.
+
+Po každé změně zvyš `$RBADVerze` v `install.ps1` a přidej řádek sem.
+
+## [0.6.0] – 2026-09-21
+
+### Přidáno
+
+- **Pravidlo „pravidla žijí jen v `AGENTS.md`“.** Codex ho načítá nativně, Claude Code přes
+  `CLAUDE.md` s jediným řádkem `@AGENTS.md`. Kopírovat pravidla do `CLAUDE.md` nebo do souborů
+  pokynů jiných nástrojů se zakazuje – dvě kopie znamenají dvě verze pravdy a jedna tiše zastará.
+
+## [0.5.1] – 2026-09-21
+
+### Změněno
+
+- **Odkaz na formát záznamu revize je první větou role, ne poslední.** Revizor se spouští pokynem
+  „načti `AGENTS.md` a proveď revizi toho a toho“, takže povinné čtení `dev/revize/README.md` musí
+  potkat hned, ne až na konci sekce.
+
+## [0.5.0] – 2026-09-21
+
+### Přidáno
+
+- **Role `revizor` – nezávislá kontrola hotové práce.** Není to třetí stálá session: proběhne
+  jednorázově, zapíše nález do `dev/revize/R-NNN-*.md` a skončí. **Musí ji dělat jiný model
+  v čerstvé session, ideálně od jiného dodavatele** — revize toutéž session, která práci dělala,
+  jen potvrdí vlastní předpoklady. Každý nález nese, **jak byl reprodukován**; co reprodukovat
+  nešlo, se značí jako nepotvrzené. Revizor nic neopravuje: nálezy zařazuje architekt jako
+  `Z-NNN` nebo `BUGS`.
+- **`dev/revize/README.md`** – postup, priority P1–P3 a šablona záznamu `R-NNN`.
+- Vlastní revize RBAD jsou v `revize/`; první je
+  [R-001](revize/R-001-2026-09-21-instalator-a-skripty.md).
+
+### Změněno
+
+- Archiv `dev/sprinty/` a nová složka `dev/revize/` vznikají ze seedu (`.gitkeep`) místo
+  zvláštní větve v instalátoru.
+
+## [0.4.0] – 2026-09-21
+
+### Změněno
+
+- **Pojmenováno: RBAD — Role-Based Agent Development.** Složka `_dev` přejmenována na
+  `role-based-agent-development`, zástupné symboly na `{{RBAD_VERZE}}` a `{{RBAD_CESTA}}`, manifest
+  na `dev/.rbad.json`. Slovo „mustr“ zmizelo z textů; RBAD je metodika i její referenční implementace.
+- **Neúplná aktualizace se už nestane.** `-Update` nejdřív prověří všechny generované soubory a při
+  jediném konfliktu skončí kódem 1 **ještě před prvním zápisem**. Dřív dopsal, co šlo, a do manifestu
+  zapsal novou verzi, takže projekt hlásil verzi, kterou ve skutečnosti neměl.
+
+### Opraveno
+
+- **Únik zápisu mimo `-Target`.** Hodnota `-Koncept` se vkládala do relativní cesty bez kontroly, takže
+  `-Koncept '..\escaped'` zapsal seed soubory do sourozenecké složky. Parametr nyní přijímá jediný
+  bezpečný název a každá cílová cesta se navíc ověřuje proti normalizovanému kořeni projektu.
+- **`new-sprint.ps1` mohl při kolizi smazat cizí sprint.** Rollback mazal záznam a vracel index
+  bez ohledu na to, kdo je vytvořil; při souběhu dvou session tak mohl odstranit už zapsanou práci.
+  Nyní maže jen to, co vytvořil sám, a index zapíše jen tehdy, když se od načtení nezměnil.
+  Stejná kontrola indexu přibyla do `close-sprint.ps1`.
+- **První sprint v novém repozitáři.** `new-sprint.ps1` končil chybou `Nelze přečíst git log.`,
+  dokud nevznikl první commit. Repozitář bez commitu je teď platný stav (`(zatím žádné commity)`).
+
+### Přidáno
+
+- **`seed/README.md`** – kořenový rozcestník, který pravidla označovala za povinný, ale instalace
+  ho nevytvářela.
+- Nouzová ruční kontrola citací je v PowerShellu; `bash` verze předpokládala Git Bash.
+
+Nálezy pochází z nezávislé revize ([R-001](revize/R-001-2026-09-21-instalator-a-skripty.md)).
+
+## [0.3.0] – 2026-09-21
+
+### Přidáno
+
+- **`check-dev.ps1`** – kontrola mezisouborových invariantů `dev/`: nejvýš jeden otevřený sprint a jeho
+  shoda s indexem, duplicitní čísla včetně archivu, existence odkazovaných záznamů, platné stavy tasků
+  a delta limit statusů. Nic neopravuje; při nálezu končí kódem 1.
+- **`new-citace.ps1`** – přidělí citaci další volné číslo, zapíše ji a ověří, že se žádné neopakuje;
+  při kolizi zápis vrátí. Bere text doslovně a víceřádkový vstup zachová. Výchozí soubor je
+  `<koncept>/citace-autora.md`, parametrem `-File` jde použít na jakýkoli číslovaný seznam.
+
+### Změněno
+
+- Návod na zápis citací v seedu už nevede přes ruční `tail` + `grep`, ale přes `new-citace.ps1`;
+  ruční postup zůstal jako nouzová varianta včetně povinné kontroly.
+
+## [0.2.0] – 2026-09-21
+
+### Přidáno
+
+- **Pravidlo „deterministickou práci dělá skript, ne model“.** Co má pokaždé stejný postup, patří do
+  `tools/`; práh je třetí ruční opakování. Vzniklo z pozorování autora, že běhy trvají hodiny strojového
+  času a opakovaná ruční práce je v nich nejdražší položka.
+- **`BACKLOG.md`** – nedodělané procesní nástroje a naměřená data převzatá ze zrušené role auditora
+  v platformeru.
+
+## [0.1.0] – 2026-09-21
+
+### Přidáno
+
+- **První vypreparování flow z `game-2d-platformer`.** Dvě role (architekt, vývojář), sebestačná
+  zadání `Z-NNN`, sprinty se záznamem a archivem, protokol zápisu, režim CHANGES/BUGS, pravidla
+  větví a vydání.
+- **`install.ps1`** s režimy install a `-Update`, manifestem `dev/.rbad.json` a detekcí ručních
+  změn generovaných souborů podle otisků.
+
+### Změněno oproti platformeru
+
+- **Zrušena role auditora procesu (`A`).** Proces se nyní ladí v RBAD, ne třetí session uvnitř
+  projektu. Soubory, které auditor vlastnil, se staly generovanými a nemá je v projektu nikdo.
+- **Role pojmenované slovem** místo písmen `K`/`P`: `architekt`, `vyvojar`.
+- Vypuštěna herní a doménová specifika (design pillars, vertical slice, koncept hry) — nahrazena
+  obecnými cíli projektu v `<koncept>/01-cile.md`.

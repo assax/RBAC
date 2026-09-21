@@ -1,0 +1,2 @@
+# Sablony i vystup instalatoru jsou v LF; drz to konzistentni bez ohledu na core.autocrlf.
+* text=auto eol=lf
