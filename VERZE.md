@@ -3,7 +3,14 @@
 Semver: **major** = změna, která rozbije existující projekt (přejmenování rolí či souborů),
 **minor** = nové pravidlo nebo soubor, **patch** = formulace a opravy.
 
-Po každé změně zvyš `$RBADVerze` v `install.ps1` a přidej řádek sem.
+Po každé změně zvyš `$RBADVerze` v `install.ps1` rozpracované verze a přidej řádek sem.
+
+Každá verze frameworku má v repu vlastní složku `vX.Y.Z/` (install.ps1, generovane/, seed/).
+Vydané složky se už nemění; pracuje se vždy v té nejvyšší.
+
+## [0.11.0] – nevydáno
+
+Rozpracováno ve `v0.11.0/`. Zatím obsahuje nezměněnou kopii 0.10.1.
 
 ## [0.10.1] – 2026-09-21
 

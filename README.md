@@ -28,8 +28,7 @@ zlepšení nedriftují po projektech.
 Nový projekt:
 
 ```powershell
-C:\MyWork\_project
-ole-based-agent-development\install.ps1 -Target C:\MyWork\_project\novy-projekt `
+.\v0.11.0\install.ps1 -Target C:\MyWork\_project\novy-projekt `
   -Popis 'Jedna až tři věty o tom, co projekt je.' `
   -Stack 'C# / .NET 9' -Build 'dotnet build' -Test 'dotnet test'
 ```
@@ -37,15 +36,13 @@ ole-based-agent-development\install.ps1 -Target C:\MyWork\_project\novy-projekt 
 Existující projekt po zlepšení RBAD:
 
 ```powershell
-C:\MyWork\_project
-ole-based-agent-development\install.ps1 -Target C:\MyWork\_project\novy-projekt -Update
+.\v0.11.0\install.ps1 -Target C:\MyWork\_project\novy-projekt -Update
 ```
 
 Nanečisto (nic nezapíše):
 
 ```powershell
-C:\MyWork\_project
-ole-based-agent-development\install.ps1 -Target C:\MyWork\_project\novy-projekt -WhatIf
+.\v0.11.0\install.ps1 -Target C:\MyWork\_project\novy-projekt -WhatIf
 ```
 
 ### Parametry
@@ -65,7 +62,7 @@ ole-based-agent-development\install.ps1 -Target C:\MyWork\_project\novy-projekt 
 
 ## Co instalátor zapisuje
 
-**Generované** (`generovane/`, při `-Update` se přepisují):
+**Generované** (`v0.11.0/generovane/`, při `-Update` se přepisují):
 
 ```
 AGENTS.md                ← projektová část za značkou RBAD:PROJEKTOVA-CAST se zachovává
@@ -79,7 +76,7 @@ tools/claim-role.ps1
 dev/revize/README.md
 ```
 
-**Seed** (`seed/`, jen při instalaci, nikdy se nepřepisují):
+**Seed** (`v0.11.0/seed/`, jen při instalaci, nikdy se nepřepisují):
 
 ```
 CLAUDE.md  CHANGES.md  BUGS.md  CHANGELOG.md  ARCHITEKTURA.md
@@ -95,8 +92,8 @@ vypíše varování. Změnu pak přenes do RBAD a spusť `-Update` znovu.
 ## Jak RBAD udržovat
 
 1. Zlepšení se objeví při práci v konkrétním projektu.
-2. Uprav odpovídající soubor v `generovane/` nebo `seed/` **tady**, ne v projektu.
-3. Zvyš `$RBADVerze` v `install.ps1` a přidej řádek do [VERZE.md](VERZE.md).
+2. Uprav odpovídající soubor v `generovane/` nebo `seed/` **rozpracované verze tady**, ne v projektu.
+3. Zvyš `$RBADVerze` v `install.ps1` téže verze a přidej řádek do [VERZE.md](VERZE.md).
 4. Spusť `-Update` nad projekty, kterých se to týká.
 
 Co je projektově specifické, patří do zástupných symbolů `{{…}}`, ne natvrdo do šablony.
