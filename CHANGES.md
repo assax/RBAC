@@ -15,21 +15,92 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 5 | 2026-09-21 | **F05/P2** `check-dev` přijme duplicitní ID tasků a rozpor mezi stavem v souboru a v registru | čeká |
 | 6 | 2026-09-21 | **F06/P2** Koncept jako jediný soubor a vlastní `-Architektura` nejsou dotažené — `new-citace` a odkazy míří na neexistující cesty | čeká |
 | 7 | 2026-09-21 | **F07/P2** Pravidla vlastnictví mají navzájem neslučitelné výjimky; chybí jedna tabulka s předností konkrétní cesty | čeká |
-| 8 | 2026-09-21 | **F08/P2** Seed nese procesní pravidla, která `-Update` nikdy neaktualizuje → drift mezi projekty | čeká |
+| 8 | 2026-09-21 | **F08/P2** Seed nese procesní pravidla, která `-Update` nikdy neaktualizuje → drift mezi projekty (viz 23) | čeká |
 | 9 | 2026-09-21 | **F09/P3** Kopírovatelné příkazy mají rozžrané escape sekvence; chybí lint na řídicí znaky | částečně — README opraveno, zbývá `seed/koncept/citace-autora.md` |
 | 10 | 2026-09-21 | **A01** Sdílený pracovní strom nemá serializaci procesních zápisů (citace, sprinty, role) | čeká |
 | 11 | 2026-09-21 | **A02** Vlastnictví souborů neřeší společný git index a přepínání větví | čeká |
 | 12 | 2026-09-21 | **A03** Stavový model nepokrývá blokaci, převzetí proti kritériím a změnu zadání za běhu | čeká |
 | 13 | 2026-09-21 | **A04** Jeden výsledek má víc ručně udržovaných kopií stavu; chybí kanonický zdroj | čeká |
-| 14 | 2026-09-21 | **A05** Migrace existujícího projektu nemá kontrakt; `-Force` není migrační strategie | čeká |
+| 14 | 2026-09-21 | **A05** Migrace existujícího projektu nemá kontrakt; `-Force` není migrační strategie (viz 23) | čeká |
 | 15 | 2026-09-21 | **A06** Některé zásady jsou příliš absolutní pro obecný framework (~99 %, zákaz čtení konceptu, SemVer 0.x, čeština) | čeká |
 | 16 | 2026-09-21 | **Pre-commit hook na vlastnictví souborů** — „jeden soubor = jeden zapisovatel“ dnes drží jen paměť modelu | čeká |
 | 17 | 2026-09-21 | **Kontrola, že položka `CHANGES.md` nezůstala `čeká`, když ji uzavřený sprint hlásí hotovou** — vyžaduje spolehlivé párování sprintu s položkou | čeká |
 | 18 | 2026-09-21 | **Regresní sada** — v repu není žádná automatická kontrola; F01 je regrese, kterou by test zachytil | čeká |
 | 19 | 2026-09-21 | **`{{RBAD_CESTA}}` na kořen repa + řízená migrace podle verze v manifestu** | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | čeká |
-| 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 23 | 2026-09-21 | **Kontrakt migrace mezi verzemi** — zastřešuje 8 a 14; rozbor, co je deterministické a co potřebuje člověka | čeká |
+
+---
+
+## 23 — Kontrakt migrace mezi verzemi
+
+**Zadáno:** 2026-09-21. **Zastřešuje položky 8 (F08) a 14 (A05).** Nezapracováno, jde o rozbor.
+
+Otázka autora: zvládneme přechod projektu mezi verzemi RBAD deterministicky skriptem, nebo na to
+je potřeba asistence AI?
+
+**Odpověď: deterministické to je.** AI je potřeba jen na konflikty, ne na verzové přechody.
+
+### Důkaz z historie
+
+Klasifikace všech 15 vydání podle toho, co by vyžadovala v už nainstalovaném projektu:
+
+| Co se dělo | Kolikrát | Deterministické |
+|---|---|---|
+| Změna textu pravidla nebo nový nástroj v `generovane/` | ~12 | ano, funguje dnes |
+| Nové pole ve struktuře statusu (0.9.0) | 1 | ano, **už vyřešené** |
+| Přejmenování souboru s projektovými daty (0.2.0, role `K`/`P`) | 1 | ano, s explicitním krokem |
+| Změna konfigurované cesty (0.7.0, `-Architektura`) | 1 | ano, s explicitním krokem |
+
+Řádek 0.9.0 je průkazný: `Set-Pole` v `claim-role.ps1` má větev „pole ještě není“ a chybějící
+řádek do tabulky doplní. Status založený v 0.8.0 se při prvním použití sám dorovná. Migrace
+v RBAD tedy **už existuje** — jen nepojmenovaná a zabudovaná v jednom nástroji.
+
+### Hranice
+
+Deterministická je každá **transformace struktury**: přejmenovat soubor a přepsat odkazy,
+přidat nebo odebrat pole s výchozí hodnotou, doplnit chybějící seed soubor, přemapovat hodnotu
+stavu na novou sadu, přepsat procesní hlavičku a nechat datovou část.
+
+Asistenci potřebují dvě věci, a ani jedna není migrace:
+
+1. **Adopce cizího projektu** s vlastním `AGENTS.md`/`CLAUDE.md` neznámé struktury — slučuje se
+   text, ne struktura (položka 14).
+2. **Projekt ručně změnil generovaný soubor** — merge dvou verzí pravidla je rozhodnutí. Dnes to
+   `-Force` zahodí.
+
+Obojí jsou **konflikty**. Migrace má běžet skriptem a při konfliktu se zastavit a předat člověku.
+
+### Co chybí
+
+- **a) Verze schématu v manifestu, oddělená od verze RBAD.** Dnes je v `dev/.rbad.json` jen
+  `verze`. Schéma se hýbe zhruba jednou za pět vydání; bez něj nelze poznat tvar dat v projektu.
+- **b) Značka v seed souborech.** Generované soubory mají `<!-- RBAD:PROJEKTOVA-CAST -->`
+  a `-Update` za ni nesahá. Seedy ji nemají, proto v nich procesní hlavička driftuje (položka 8).
+  Se značkou se hlavička přegeneruje a data zůstanou.
+- **c) Řetěz kroků `migrace/X.Y.Z.ps1`.** Jeden skript na vydání, idempotentní, s `-WhatIf`.
+  Instalátor je spustí v pořadí od verze v manifestu po svoji.
+
+Klíčová vlastnost **není**, že instalátor migraci uhodne — to neumí a umět nemá. Je to, že
+**pozná, že krok chybí**, a místo tichého přeskočení se zastaví. To je dnešní díra: seed se
+při `-Update` neřeší vůbec a projekt zůstane se starými pravidly, zatímco manifest hlásí
+novou verzi.
+
+### Závislost na pořadí
+
+Migrace musí běžet **uvnitř transakce z položky 2 (F02)**. Migrační krok mění projektová data;
+když spadne v půlce, je projekt rozbitý hůř než dnes. Pořadí je tedy dané: nejdřív obnovitelný
+zápis, pak migrace. Opačně to nemá smysl dělat.
+
+### Otázky na autora
+
+- 23.1 — Má být `schema` v manifestu číslo (`3`), nebo verze RBAD, ve které se schéma naposledy
+  změnilo (`0.9.0`)? Druhé je čitelnější, první se snáz porovnává.
+- 23.2 — Co když projekt přeskočí víc verzí naráz: pustit řetěz kroků, nebo vyžadovat průchod
+  po jedné? Řetěz je pohodlnější, průchod po jedné se líp ladí.
+- 23.3 — Má si migrace dělat zálohu celého `dev/`, nebo stačí obnovovací záznam z položky 2?
 
 ---
 
@@ -101,7 +172,7 @@ tedy včetně seedu, ne jen v kořeni repozitáře. Jméno se uvolnilo položkou
 existující projekt. Každý nainstalovaný projekt má vlastní `CHANGES.md` s projektovými daty;
 `-Update` se seedu nedotýká, takže přejmenování **samo neproběhne** a projekt zůstane se starým
 souborem, na který už nic neodkazuje. Vydání tedy vyžaduje migrační krok, který soubor v projektu
-přejmenuje a zachová jeho obsah — dnes takový mechanismus neexistuje (souvisí s položkami 8 a 14).
+přejmenuje a zachová jeho obsah — dnes takový mechanismus neexistuje — kontrakt je rozebraný v položce 23.
 
 **Otázky na autora:**
 
