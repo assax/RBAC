@@ -96,8 +96,8 @@ zápis, pak migrace. Opačně to nemá smysl dělat.
 
 ### Otázky na autora — s doporučením
 
-Otázky 23.1–23.3 zůstávají otevřené; níž je ke každé doporučení revizora a jeho odůvodnění.
-**Stav: čeká na potvrzení autorem.**
+Ke každé otázce je doporučení revizora a jeho odůvodnění.
+**Stav: 23.3 potvrzena autorem 2026-09-21; 23.1 a 23.2 čekají.**
 
 **23.1 — doporučuji celé číslo, ne verzi RBAD.** Klíčové je, že jde o **jinou práci** než
 `verze`: `verze` vybírá, které kroky migrace pustit, `schema` hlídá, jaký tvar data reálně mají.
@@ -124,7 +124,7 @@ chyba, která se projeví až za týden. Strojové řazení tuhle třídu chyb o
 Složení kroků je pak testovatelné: kromě jednotlivých přechodů otestovat i nejdelší skok
 z nejstarší podporované verze.
 
-**23.3 — doporučuji žádnou plošnou zálohu `dev/`: obnovovací záznam z položky 2 plus čistý git.**
+**23.3 — ROZHODNUTO (autor, 2026-09-21): žádná plošná záloha `dev/`, obnovovací záznam z položky 2 plus čistý git.**
 
 Zálohovat celé `dev/` má tři vady: duplikuje to, co git umí líp; archiv sprintů může být velký;
 a složka se zálohou zůstane v projektu ležet, dokud ji někdo omylem nezacommituje. Je to nepořádek,
@@ -137,6 +137,10 @@ cokoli pokazí, `git checkout` vrátí všechno, a to i to, na co žurnál nedos
 Jediná výjimka: **cíl, který není git repozitář.** Instalátor na to dnes umí upozornit. Tam
 před migrací udělat zip `dev/` vedle projektu a cestu vypsat. Je to náhrada za git, ne doplněk
 k němu.
+
+Autor potvrdil s odůvodněním, že čistý strom před migrací **je** zálohou stavu před pokusem.
+Oproti kopii `dev/` navíc pokrývá i soubory mimo `dev/`, kterých se migrace dotkne — například
+přejmenovaný `CHANGES.md` z položky 20 nebo kořenové `README.md`.
 
 ---
 
