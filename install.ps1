@@ -46,7 +46,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$RBADVerze = '0.10.0'
+$RBADVerze = '0.10.1'
 $RBADRoot = $PSScriptRoot
 $Utf8 = [Text.UTF8Encoding]::new($false)
 
@@ -251,7 +251,13 @@ if (-not $Update) {
         $relative = $file.FullName.Substring($seedRoot.Length).TrimStart('\', '/').Replace('\', '/')
         # Zdroje pravdy se nezakládají, když je projekt už má jinde (migrace zralého projektu).
         if ($relative -like 'koncept/*') {
-            if (Test-Path -LiteralPath (Join-Path $targetRoot $values['KONCEPT']) -PathType Leaf) {
+            $konceptCesta = Join-Path $targetRoot $values['KONCEPT']
+            # Zdroj pravdy se nezakládá, když projekt svůj už má – ať je to soubor,
+            # nebo složka, ve které něco je (migrace zralého projektu).
+            $obsazeno = (Test-Path -LiteralPath $konceptCesta -PathType Leaf) -or
+                ((Test-Path -LiteralPath $konceptCesta -PathType Container) -and
+                 @(Get-ChildItem -LiteralPath $konceptCesta -File).Count -gt 0)
+            if ($obsazeno) {
                 $preskoceno.Add("$relative — projekt má koncept v $($values['KONCEPT'])")
                 continue
             }

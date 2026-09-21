@@ -5,6 +5,14 @@ Semver: **major** = změna, která rozbije existující projekt (přejmenování
 
 Po každé změně zvyš `$RBADVerze` v `install.ps1` a přidej řádek sem.
 
+## [0.10.1] – 2026-09-21
+
+### Opraveno
+
+- **Seed konceptu se nezakládá ani do neprázdné složky.** Dosud se přeskočil, jen když `-Koncept`
+  mířil na soubor; při migraci projektu, který má `concept/` jako složku s vlastními soubory, by
+  do ní instalátor nasypal `01-cile.md`, `otevrene-otazky.md` a `citace-autora.md`.
+
 ## [0.10.0] – 2026-09-21
 
 ### Přidáno
