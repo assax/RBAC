@@ -17,9 +17,10 @@ Rozpracováno ve `v0.11.0/`.
 ### Přidáno
 
 - **Repozitář RBAD používá svůj vlastní proces.** `CHANGES.md` pro plánované změny, `CHANGELOG.md`
-  (dřív `VERZE.md`) pro to, co se změnilo, `AGENTS.md` pro pravidla a popis. `BACKLOG.md` zůstává
-  jen pro naměřená data procesu.
+  (dřív `VERZE.md`) pro to, co se změnilo, `AGENTS.md` pro pravidla a popis. Dosavadní `BACKLOG.md`
+  se zúžil na naměřená data a přejmenoval na `MERENI.md`; slovo „backlog“ se tím v repu uvolnilo.
 - **Verzované složky `vX.Y.Z/`.** Vydaná verze se zmrazí, práce jde vedle ní.
+- **`MERENI.md`** (dřív `BACKLOG.md`) — jen naměřená data procesu, žádné plány.
 
 ### Změněno
 

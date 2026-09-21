@@ -12,7 +12,7 @@ jsou v šabloně `vX.Y.Z/generovane/AGENTS.md` — ta se odsud needitují, mají
 |---|---|
 | plánované změny, nálezy, požadavky | [CHANGES.md](CHANGES.md) |
 | co se změnilo, po verzích | [CHANGELOG.md](CHANGELOG.md) |
-| naměřená data procesu | [BACKLOG.md](BACKLOG.md) |
+| naměřená data procesu | [MERENI.md](MERENI.md) |
 | nezávislé revize frameworku | [revize/](revize/), [arch-review.md](arch-review.md) |
 | pravidla pro práci tady | tenhle soubor |
 

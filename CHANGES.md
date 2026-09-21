@@ -27,6 +27,41 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 17 | 2026-09-21 | **Kontrola, že položka `CHANGES.md` nezůstala `čeká`, když ji uzavřený sprint hlásí hotovou** — vyžaduje spolehlivé párování sprintu s položkou | čeká |
 | 18 | 2026-09-21 | **Regresní sada** — v repu není žádná automatická kontrola; F01 je regrese, kterou by test zachytil | čeká |
 | 19 | 2026-09-21 | **`{{RBAD_CESTA}}` na kořen repa + řízená migrace podle verze v manifestu** | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | čeká |
+| 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+
+---
+
+## 20 — Přejmenovat CHANGES.md na BACKLOG.md
+
+**Zadáno:** 2026-09-21. **Stav:** čeká na rozhodnutí o vydání.
+
+Autor považuje `BACKLOG.md` za srozumitelnější název než `CHANGES.md` a chce ho i v RBAD,
+tedy včetně seedu, ne jen v kořeni repozitáře. Jméno se uvolnilo položkou 21.
+
+**Rozsah:**
+
+- kořen: `CHANGES.md` → `BACKLOG.md`, úprava odkazů v `AGENTS.md` a `CHANGELOG.md`,
+- seed: `seed/CHANGES.md` → `seed/BACKLOG.md`,
+- generované: odkazy v `generovane/AGENTS.md` a `generovane/dev/**`,
+- rozcestník `seed/README.md` řádek „co čeká na zapracování“,
+- položka 17 (kontrola nedokončené položky) se musí psát proti novému názvu.
+
+**Dopad — je to major.** Podle semver pravidel RBAD je přejmenování souboru změna, která rozbije
+existující projekt. Každý nainstalovaný projekt má vlastní `CHANGES.md` s projektovými daty;
+`-Update` se seedu nedotýká, takže přejmenování **samo neproběhne** a projekt zůstane se starým
+souborem, na který už nic neodkazuje. Vydání tedy vyžaduje migrační krok, který soubor v projektu
+přejmenuje a zachová jeho obsah — dnes takový mechanismus neexistuje (souvisí s položkami 8 a 14).
+
+**Otázky na autora:**
+
+- 20.1 — Má se z toho stát `1.0.0`, nebo zůstat v `0.x` a přejmenování vydat jako `0.12.0`
+  s tím, že `0.x` smí rozbíjet? (Dnešní pravidlo v `CHANGELOG.md` říká major = rozbije projekt.)
+- 20.2 — Má migraci umět `install.ps1 -Update` sám, nebo stačí popsaný ruční krok v `CHANGELOG.md`?
+- 20.3 — Přejmenovat spolu s tím i `BUGS.md` a ostatní, ať je názvosloví konzistentní, nebo jen tenhle jeden?
+
+**Doporučení revizora:** spojit s položkami 8 a 14 do jednoho vydání „migrace“, ať se existující
+projekty nemigrují dvakrát. Samotné přejmenování je levné; chybí kolem něj kontrakt.
 
 ---
 
