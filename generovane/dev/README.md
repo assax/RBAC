@@ -54,14 +54,14 @@ Příklad uzavření taskového sprintu:
 | Soubor | Účel | Vlastník |
 |---|---|---|
 | `README.md` | tato pravidla a šablona | RBAD (generováno) |
-| `SPRINTY.md` | stručný index všech sprintů | vývojář |
-| `OTEVRENE.md` | blokace a rozhodnutí vyžadující autora | vývojář |
-| `agent-architekt.md` | status session architekt | architekt |
-| `agent-vyvojar.md` | status session vývojář | vývojář |
-| `zadani/` | tasky `Z-NNN` | architekt (obsah), vývojář (stav a výsledek) |
-| `sprint-NNN-YYYY-MM-DD-nazev.md` | jediný aktivní sprint | vývojář |
-| `sprinty/sprint-NNN-YYYY-MM-DD-nazev.md` | archiv uzavřených sprintů | vývojář |
-| `revize/` | nálezy nezávislých revizí (`R-NNN`) | revizor |
+| `SPRINTY.md` | stručný index všech sprintů | `DEV` |
+| `OTEVRENE.md` | blokace a rozhodnutí vyžadující autora | `DEV` |
+| `agent-architekt.md` | status session architekta | `ARCH` |
+| `agent-vyvojar.md` | status session vývojáře | `DEV` |
+| `zadani/` | tasky `Z-NNN` | `ARCH` (obsah), `DEV` (stav a výsledek) |
+| `sprint-NNN-YYYY-MM-DD-nazev.md` | jediný aktivní sprint | `DEV` |
+| `sprinty/sprint-NNN-YYYY-MM-DD-nazev.md` | archiv uzavřených sprintů | `DEV` |
+| `revize/` | nálezy nezávislých revizí (`R-NNN`) | `REV` |
 
 ## Šablona
 

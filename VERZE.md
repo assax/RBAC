@@ -5,6 +5,15 @@ Semver: **major** = změna, která rozbije existující projekt (přejmenování
 
 Po každé změně zvyš `$RBADVerze` v `install.ps1` a přidej řádek sem.
 
+## [0.8.1] – 2026-09-21
+
+### Změněno
+
+- **Volací znaky dotaženy do zbytku šablony:** tabulka vlastníků v `dev/README.md`, hlavičky
+  `dev/zadani/README.md` a `dev/revize/README.md` a přehled rolí v `README.md`. Znak se používá
+  tam, kde je to krátký údaj v tabulce; v souvislém textu zůstává celé slovo, aby se to dalo číst
+  bez klíče.
+
 ## [0.8.0] – 2026-09-21
 
 ### Přidáno

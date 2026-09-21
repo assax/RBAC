@@ -7,12 +7,12 @@ z `game-2d-platformer` (2026-09-21). Tady se flow **udržuje**; do projektů se 
 
 Dvě session nad jedním pracovním stromem, každá s jasně vymezeným vlastnictvím souborů:
 
-| Role | Vlastní | Nesahá na |
+| Volací znak | Vlastní | Nesahá na |
 |---|---|---|
-| **architekt** | zdroje pravdy o obsahu, zadání `Z-NNN`, `README.md` | kód |
-| **vývojář** | `src/`, `tests/`, sprinty, `CHANGES.md`, `BUGS.md`, `CHANGELOG.md`, `ARCHITEKTURA.md` | zdroje pravdy o obsahu |
+| **ARCH** — architekt | zdroje pravdy o obsahu, zadání `Z-NNN`, `README.md` | kód |
+| **DEV** — vyvojar | `src/`, `tests/`, sprinty, `CHANGES.md`, `BUGS.md`, `CHANGELOG.md`, `ARCHITEKTURA.md` | zdroje pravdy o obsahu |
 
-K tomu **revizor**: jednorázová nezávislá kontrola na vyžádání. Vlastní jen `dev/revize/**`, nic
+K tomu **REV** — revizor: jednorázová nezávislá kontrola na vyžádání. Vlastní jen `dev/revize/**`, nic
 neopravuje a **musí ji dělat jiný model v čerstvé session, ideálně od jiného dodavatele** — jinak
 jen potvrdí vlastní předpoklady. Vlastní revize RBAD jsou v `revize/`.
 

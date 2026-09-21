@@ -1,6 +1,6 @@
 <!-- Generováno z RBAD v{{RBAD_VERZE}} ({{DATUM}}). Needituj v projektu – oprav v {{RBAD_CESTA}} a spusť install.ps1 -Update. -->
 
-# Revize – nezávislá kontrola hotové práce
+# Revize (`REV`) – nezávislá kontrola hotové práce
 
 Vymezení role je v `AGENTS.md` § *Revizor*. Tady je postup a šablona záznamu.
 
@@ -31,7 +31,7 @@ Na hranicích, ne po každém sprintu – je to nejdražší role v procesu:
 | reprodukovat chování na dočasných kopiích | commitovat nebo pushovat |
 | hlásit rozpor mezi pravidly a skutečností | rozhodovat, co má produkt být |
 
-Opravy zařazuje **architekt** jako `Z-NNN` nebo položku `BUGS`; provádí je **vývojář**. Záznam
+Opravy zařazuje **`ARCH`** jako `Z-NNN` nebo položku `BUGS`; provádí je **`DEV`**. Záznam
 revize zůstává kanonickým zápisem o revizi samotné, ne o opravě.
 
 ## Nález musí být reprodukovatelný

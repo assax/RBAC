@@ -1,8 +1,8 @@
 <!-- Generováno z RBAD v{{RBAD_VERZE}} ({{DATUM}}). Needituj v projektu – oprav v {{RBAD_CESTA}} a spusť install.ps1 -Update. Seznam níž je projektový a při aktualizaci se zachová. -->
 
-# Zadání pro vývoj (tasky)
+# Zadání pro vývoj (tasky) — `ARCH` píše, `DEV` plní
 
-> **Obsah zadání vlastní architekt.** Vývojář ho čte a nesmí měnit cíl, hodnoty ani rozsah.
+> **Obsah zadání vlastní `ARCH`.** Vývojář ho čte a nesmí měnit cíl, hodnoty ani rozsah.
 > U tasku, který plní, smí měnit pouze pole `Stav`, `Výsledek` a odpovídající stav v tabulce níže.
 
 ## Proč to existuje
