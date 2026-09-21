@@ -94,13 +94,49 @@ Migrace musí běžet **uvnitř transakce z položky 2 (F02)**. Migrační krok 
 když spadne v půlce, je projekt rozbitý hůř než dnes. Pořadí je tedy dané: nejdřív obnovitelný
 zápis, pak migrace. Opačně to nemá smysl dělat.
 
-### Otázky na autora
+### Otázky na autora — s doporučením
 
-- 23.1 — Má být `schema` v manifestu číslo (`3`), nebo verze RBAD, ve které se schéma naposledy
-  změnilo (`0.9.0`)? Druhé je čitelnější, první se snáz porovnává.
-- 23.2 — Co když projekt přeskočí víc verzí naráz: pustit řetěz kroků, nebo vyžadovat průchod
-  po jedné? Řetěz je pohodlnější, průchod po jedné se líp ladí.
-- 23.3 — Má si migrace dělat zálohu celého `dev/`, nebo stačí obnovovací záznam z položky 2?
+Otázky 23.1–23.3 zůstávají otevřené; níž je ke každé doporučení revizora a jeho odůvodnění.
+**Stav: čeká na potvrzení autorem.**
+
+**23.1 — doporučuji celé číslo, ne verzi RBAD.** Klíčové je, že jde o **jinou práci** než
+`verze`: `verze` vybírá, které kroky migrace pustit, `schema` hlídá, jaký tvar data reálně mají.
+Kdyby se do `schema` psala verze RBAD, oba údaje vypadají zaměnitelně a někdo je dřív nebo
+později začne porovnávat mezi sebou. Celé číslo se navíc porovná bez parsování semveru.
+
+Čitelnost se neztratí: co které číslo znamená, patří do tabulky v `CHANGELOG.md`.
+
+Zavést ho **až s prvním skutečným krokem migrace** (položka 8), ne teď — do té doby by to byla
+jen ceremonie. Chybějící `schema` ve starším manifestu se čte jako `1`.
+
+**23.2 — doporučuji řetěz; je bezpečnější než průchod po jedné.** Zní to opačně, ale rizika nejsou
+symetrická. Řetěz řídí stroj: pořadí je dané, žádný krok se nevynechá. Průchod po jedné řídí
+člověk, a ten verzi přeskočí, pustí je v jiném pořadí nebo v půlce skončí — a to je tichá
+chyba, která se projeví až za týden. Strojové řazení tuhle třídu chyb odstraňuje celou.
+
+Řetěz je ale bezpečnější jen se třemi vlastnostmi, bez nich ne:
+
+1. **Každý krok idempotentní** — opakované spuštění nic nerozbije.
+2. **Celý řetěz v jedné transakci** (položka 2) a `-WhatIf`, který vypíše plánované kroky dřív,
+   než se sáhne na první soubor.
+3. **Čistý pracovní strom jako podmínka.** Migrace odmítne běžet nad rozdělanou prací.
+
+Složení kroků je pak testovatelné: kromě jednotlivých přechodů otestovat i nejdelší skok
+z nejstarší podporované verze.
+
+**23.3 — doporučuji žádnou plošnou zálohu `dev/`: obnovovací záznam z položky 2 plus čistý git.**
+
+Zálohovat celé `dev/` má tři vady: duplikuje to, co git umí líp; archiv sprintů může být velký;
+a složka se zálohou zůstane v projektu ležet, dokud ji někdo omylem nezacommituje. Je to nepořádek,
+který sám plodí další nálezy.
+
+Správně je rozšířit mechanismus z položky 2 i na soubory, kterých se dotkne migrace — stejný
+žurnál, stejná obnova. Vnější záchranná síť je **čistý pracovní strom** z bodu 23.2: když se
+cokoli pokazí, `git checkout` vrátí všechno, a to i to, na co žurnál nedosáhl.
+
+Jediná výjimka: **cíl, který není git repozitář.** Instalátor na to dnes umí upozornit. Tam
+před migrací udělat zip `dev/` vedle projektu a cestu vypsat. Je to náhrada za git, ne doplněk
+k němu.
 
 ---
 
