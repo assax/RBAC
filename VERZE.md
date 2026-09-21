@@ -5,6 +5,31 @@ Semver: **major** = změna, která rozbije existující projekt (přejmenování
 
 Po každé změně zvyš `$RBADVerze` v `install.ps1` a přidej řádek sem.
 
+## [0.10.0] – 2026-09-21
+
+### Přidáno
+
+- **Kdo předává práci, přihlásí se k oznámení o dokončení.** Pravidlo „pošli živou zprávu zadavateli“
+  drží jen kázeň protistrany a zpráva může uvíznout na schválení. V praxi se architekt o hotovém
+  tasku dozvěděl až tím, že se sám podíval do gitu. Umí-li to prostředí, zapne se odběr při předání;
+  jinak se počítá s tím, že se stav zjistí z registru. Vývojáře to z hlášení neomlouvá — je to
+  pojistka, ne náhrada.
+
+## [0.9.2] – 2026-09-21
+
+### Změněno
+
+- **Složka RBAD přejmenována na `_role-based-agent-development`.** Cesta se do projektů propisuje
+  až při instalaci, takže stačilo spustit `-Update` z nového umístění; odkazy v `README.md`
+  a `BACKLOG.md` opraveny ručně.
+
+## [0.9.1] – 2026-09-21
+
+### Opraveno
+
+- **Tabulátor v příkazu `claim-role`.** Cesta `.	ools\` se při zápisu pravidla rozpadla na
+  tabulátor, takže `AGENTS.md` ukazoval nespustitelný příkaz.
+
 ## [0.9.0] – 2026-09-21
 
 ### Přidáno
