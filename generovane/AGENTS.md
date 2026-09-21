@@ -49,7 +49,7 @@ práci, aniž se to dozvědí. Držení role se proto zapisuje do **hlavičky st
 1. **Roli si agent nikdy nebere sám.** Bere ji **jen na přímý pokyn autora** („jsi DEV“). Bez pokynu
    pracuje bez role a do souborů rolí nesahá.
 2. **Po pokynu se držení zapíše**, ještě než agent cokoli změní:
-   `.	ools\claim-role.ps1 -Role dev -Session '<jméno téhle session>' -Model '<model>'`
+   `.\tools\claim-role.ps1 -Role dev -Session '<jméno téhle session>' -Model '<model>'`
    Skript **odmítne**, když roli drží někdo jiný a jeho značka je čerstvá — pak se **nezapisuje nic**
    a agent se ozve autorovi. Převzít jde jen s `-Force` a zapíše se, po kom.
 3. **Před zápisem do cizího registru si držení ověř** (`claim-role.ps1 -Show`). Sebral-li ji mezitím
@@ -98,8 +98,7 @@ jen odkaz sem.
 
 `AGENTS.md`, `dev/README.md`, `dev/zadani/README.md`, `dev/revize/README.md` a procesní skripty
 `tools/new-sprint.ps1`, `tools/close-sprint.ps1`, `tools/check-dev.ps1`, `tools/new-citace.ps1`
-a `tools/claim-role.ps1`
-jsou **generované z RBAD**. Obě role je čtou, **ani jedna do nich nepíše.**
+a `tools/claim-role.ps1` jsou **generované z RBAD**. Obě role je čtou, **ani jedna do nich nepíše.**
 
 Vadí-li agentovi pravidlo nebo v něm najde chybu, **napíše žádost do svého statusu a upozorní autora**.
 Oprava se provede v RBAD (`{{RBAD_CESTA}}`) a do projektu se vrátí přegenerováním. Tím se zlepšení
@@ -199,8 +198,7 @@ a jakékoli ověření, které by se jinak dělalo očima.
 - Skript **selže hlasitě a nic nedokončí napůl**: ověří vstupy, při chybě vrátí soubory do původního
   stavu a nikdy sám necommituje ani neodesílá.
 - Skripty kolem **procesu** (`new-sprint.ps1`, `close-sprint.ps1`, `check-dev.ps1`, `new-citace.ps1`,
-  `claim-role.ps1`) nemá v projektu
-  nikdo jako vlastníka a opravují se v RBAD. Skripty kolem **obsahu** vlastní vývojář a žijí s kódem.
+  `claim-role.ps1`) nemá v projektu nikdo jako vlastníka a opravují se v RBAD. Skripty kolem **obsahu** vlastní vývojář a žijí s kódem.
 - Nový nástroj se ohlásí v `dev/README.md` nebo `docs/VYVOJ-A-OVEROVANI.md` podle toho, čeho se týká –
   neohlášený nástroj příští session nenajde a udělá tu práci znovu ručně.
 

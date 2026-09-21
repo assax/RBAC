@@ -46,7 +46,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$RBADVerze = '0.9.0'
+$RBADVerze = '0.9.1'
 $RBADRoot = $PSScriptRoot
 $Utf8 = [Text.UTF8Encoding]::new($false)
 
