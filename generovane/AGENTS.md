@@ -121,6 +121,11 @@ může převzít doložené testy vývojáře, commit a kanonický registr. Opra
   pracovní strom či výsledek. Samotná vyšší priorita nového nápadu nestačí.
 - Toto oprávnění **nerozšiřuje zadání autora**: architekt smí řídit běžné kroky nutné k dosažení
   schváleného cíle, ale nové rozhodnutí o obsahu dál předkládá autorovi.
+- **Kdo předává práci, přihlásí se k oznámení o jejím dokončení.** Pravidlo „po zápisu stavu pošli
+  živou zprávu zadavateli“ drží jen kázeň protistrany a zpráva navíc může uvíznout na schválení.
+  Umí-li prostředí ohlásit, že druhá session dokončila práci, **zapni to při předání**; jinak počítej
+  s tím, že se o hotové práci dozvíš, až se sám podíváš do registru a do gitu. Ani jedno neomlouvá
+  vývojáře z hlášení — je to pojistka, ne náhrada.
 
 ### Status soubory – jak se agenti vidí
 
