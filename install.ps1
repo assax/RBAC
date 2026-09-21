@@ -46,7 +46,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$RBADVerze = '0.8.1'
+$RBADVerze = '0.9.0'
 $RBADRoot = $PSScriptRoot
 $Utf8 = [Text.UTF8Encoding]::new($false)
 
@@ -59,6 +59,7 @@ $Generovane = @(
     'tools/close-sprint.ps1',
     'tools/check-dev.ps1',
     'tools/new-citace.ps1',
+    'tools/claim-role.ps1',
     'dev/revize/README.md'
 )
 

@@ -41,6 +41,28 @@ a ve zprávách mezi session („DEV: hotovo, Z-007“), ne v názvech souborů 
 ve svém status souboru) – nesahá tam sám. Jediná úzká výjimka je registrace výsledku tasku: architekt
 vlastní text zadání, vývojář smí v přiděleném tasku a jeho řádku v registru měnit pouze `Stav` a `Výsledek`.
 
+### Roli drží vždy jen jedna session
+
+Nad stromem běží víc session a **poslední zápis vyhrává**, takže dva agenti v téže roli si přepisují
+práci, aniž se to dozvědí. Držení role se proto zapisuje do **hlavičky status souboru** té role.
+
+1. **Roli si agent nikdy nebere sám.** Bere ji **jen na přímý pokyn autora** („jsi DEV“). Bez pokynu
+   pracuje bez role a do souborů rolí nesahá.
+2. **Po pokynu se držení zapíše**, ještě než agent cokoli změní:
+   `.	ools\claim-role.ps1 -Role dev -Session '<jméno téhle session>' -Model '<model>'`
+   Skript **odmítne**, když roli drží někdo jiný a jeho značka je čerstvá — pak se **nezapisuje nic**
+   a agent se ozve autorovi. Převzít jde jen s `-Force` a zapíše se, po kom.
+3. **Před zápisem do cizího registru si držení ověř** (`claim-role.ps1 -Show`). Sebral-li ji mezitím
+   někdo jiný, zastav se a ohlas to — nepřepisuj. Když končíš, uvolni ji: `-Role dev -Release`.
+4. **Zapomenuté držení stárne.** Starší než **12 h** bez oživení je volné; kdo je přebírá, má to
+   v zápisu uvedené. Jinak by jedno spadlé okno zablokovalo roli navždy.
+
+**`REV` se nezamlouvá** — je jednorázový a jednosměrný: vlastní jen `dev/revize/**`, nic neopravuje
+a do sdílených registrů nepíše, takže si dvě revize nemají co přepsat.
+
+Není to zámek. Dvě session mohou skript spustit ve stejnou chvíli a pracovní strom nemá transakce.
+Chytá to roztržitost — typicky když autor střídá nástroje — ne souběh.
+
 ### REV — revizor: nezávislá kontrola na vyžádání
 
 Kromě dvou stálých session existuje **revizor** (`REV`): jednorázová kontrola hotové práce, kterou spouští
@@ -75,7 +97,8 @@ jen odkaz sem.
 ### Procesní soubory nemá v projektu nikdo
 
 `AGENTS.md`, `dev/README.md`, `dev/zadani/README.md`, `dev/revize/README.md` a procesní skripty
-`tools/new-sprint.ps1`, `tools/close-sprint.ps1`, `tools/check-dev.ps1` a `tools/new-citace.ps1`
+`tools/new-sprint.ps1`, `tools/close-sprint.ps1`, `tools/check-dev.ps1`, `tools/new-citace.ps1`
+a `tools/claim-role.ps1`
 jsou **generované z RBAD**. Obě role je čtou, **ani jedna do nich nepíše.**
 
 Vadí-li agentovi pravidlo nebo v něm najde chybu, **napíše žádost do svého statusu a upozorní autora**.
@@ -175,7 +198,8 @@ a jakékoli ověření, které by se jinak dělalo očima.
   ne odhad.
 - Skript **selže hlasitě a nic nedokončí napůl**: ověří vstupy, při chybě vrátí soubory do původního
   stavu a nikdy sám necommituje ani neodesílá.
-- Skripty kolem **procesu** (`new-sprint.ps1`, `close-sprint.ps1`, `check-dev.ps1`, `new-citace.ps1`) nemá v projektu
+- Skripty kolem **procesu** (`new-sprint.ps1`, `close-sprint.ps1`, `check-dev.ps1`, `new-citace.ps1`,
+  `claim-role.ps1`) nemá v projektu
   nikdo jako vlastníka a opravují se v RBAD. Skripty kolem **obsahu** vlastní vývojář a žijí s kódem.
 - Nový nástroj se ohlásí v `dev/README.md` nebo `docs/VYVOJ-A-OVEROVANI.md` podle toho, čeho se týká –
   neohlášený nástroj příští session nenajde a udělá tu práci znovu ručně.

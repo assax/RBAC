@@ -75,6 +75,7 @@ tools/new-sprint.ps1
 tools/close-sprint.ps1
 tools/check-dev.ps1
 tools/new-citace.ps1
+tools/claim-role.ps1
 dev/revize/README.md
 ```
 

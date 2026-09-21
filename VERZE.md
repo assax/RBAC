@@ -5,6 +5,27 @@ Semver: **major** = změna, která rozbije existující projekt (přejmenování
 
 Po každé změně zvyš `$RBADVerze` v `install.ps1` a přidej řádek sem.
 
+## [0.9.0] – 2026-09-21
+
+### Přidáno
+
+- **Roli drží vždy jen jedna session.** Nad sdíleným stromem vyhrává poslední zápis, takže dva agenti
+  v téže roli si přepisují práci, aniž se to dozvědí. Držení se zapisuje do **hlavičky status souboru**
+  té role — tam, kam se každý agent stejně dívá na začátku úkolu.
+- **`claim-role.ps1`** zapíše držení, **odmítne ho sebrat živému držiteli** (nezapíše nic a skončí
+  kódem 1), umí `-Show`, `-Release` a `-Force` (zapíše, po kom se přebíralo). Chybějící řádky
+  v hlavičce si doplní sám.
+- **Čtyři pravidla v `AGENTS.md`:** roli si agent **nikdy nebere sám**, jen na přímý pokyn autora ·
+  držení se zapíše dřív, než agent cokoli změní · před zápisem do cizího registru se ověří · držení
+  starší než **12 h** bez oživení je zapomenuté a smí se převzít.
+- `check-dev.ps1` hlásí **zapomenuté držení** a držení bez času oživení.
+
+**`REV` se nezamlouvá** — je jednorázový a jednosměrný, vlastní jen `dev/revize/**` a do sdílených
+registrů nepíše, takže si dvě revize nemají co přepsat.
+
+Není to zámek: dvě session mohou skript spustit ve stejnou chvíli a pracovní strom nemá transakce.
+Chytá to roztržitost při střídání nástrojů, ne souběh.
+
 ## [0.8.1] – 2026-09-21
 
 ### Změněno

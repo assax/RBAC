@@ -17,7 +17,10 @@ Nic neopravuje ani nezapisuje. Končí kódem 1, když najde chybu.
 [CmdletBinding()]
 param(
     # Kolik řádků smí mít status, než se ohlásí jako archiv místo delty.
-    [int] $StatusLimit = 120
+    [int] $StatusLimit = 120,
+
+    # Po kolika hodinách bez oživení je držení role považované za zapomenuté.
+    [int] $StaleHours = 12
 )
 
 Set-StrictMode -Version Latest
@@ -156,6 +159,29 @@ foreach ($status in @(Get-ChildItem -LiteralPath $devDir -Filter 'agent-*.md' -F
     $pocet = @([IO.File]::ReadAllLines($status.FullName)).Count
     if ($pocet -gt $StatusLimit) {
         $varovani.Add("$($status.Name) má $pocet řádků (limit $StatusLimit) – status je delta, ne archiv.")
+    }
+}
+
+# --- držení rolí ----------------------------------------------------------
+# Jedna role = jedna session. Konflikt nejde z jednoho souboru poznat, ale zapomenuté
+# držení ano – a to je ta chyba, která blokuje práci druhého nástroje.
+foreach ($status in @(Get-ChildItem -LiteralPath $devDir -Filter 'agent-*.md' -File)) {
+    $obsah = [IO.File]::ReadAllText($status.FullName)
+    $drzi = [regex]::Matches($obsah, '(?m)^\|\s*\*\*Drží roli\*\*\s*\|\s*(.*?)\s*\|\s*$')
+    if ($drzi.Count -ne 1) { continue }
+    $kdo = $drzi[0].Groups[1].Value
+    $ocistene = ($kdo -replace '[—–-]', '').Trim()
+    if ([string]::IsNullOrWhiteSpace($ocistene) -or $ocistene -in @('volné', 'volne')) { continue }
+    $ozila = [regex]::Matches($obsah, '(?m)^\|\s*\*\*Naposledy ožila\*\*\s*\|\s*(.*?)\s*\|\s*$')
+    $cas = [datetime]::MinValue
+    $ok = $ozila.Count -eq 1 -and [datetime]::TryParseExact(
+        $ozila[0].Groups[1].Value, 'yyyy-MM-dd HH:mm',
+        [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref] $cas)
+    if (-not $ok) {
+        $varovani.Add("$($status.Name) — roli drží '$kdo', ale chybí čas posledního oživení.")
+    }
+    elseif (((Get-Date) - $cas).TotalHours -gt $StaleHours) {
+        $varovani.Add("$($status.Name) — roli drží '$kdo' od $($ozila[0].Groups[1].Value); zapomenuté držení (přes $StaleHours h).")
     }
 }
 

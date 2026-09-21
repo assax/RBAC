@@ -6,6 +6,9 @@
 | | |
 |---|---|
 | **Volací znak** | `ARCH` |
+| **Drží roli** | — volné |
+| **Obsazeno od** | – |
+| **Naposledy ožila** | – |
 | **Role** | návrh, rozhodnutí, zadání – **nesahá na kód** |
 | **Vlastní** | `{{KONCEPT}}/**`, `README.md`, `dev/agent-architekt.md`, obsah zadání v `dev/zadani/**` |
 | **Poslední aktualizace** | {{DATUM}} |

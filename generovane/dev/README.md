@@ -15,6 +15,8 @@ Každý ucelený sprint má právě jeden aktivní záznam v `dev/`. Po uzavřen
 - `tools/check-dev.ps1` zkontroluje mezisouborové invarianty `dev/`: nejvýš jeden otevřený sprint a jeho
   shodu s indexem, duplicitní čísla včetně archivu, existenci odkazovaných záznamů, platné stavy tasků
   a delta limit statusů. Nic neopravuje; při nálezu končí kódem 1. **Spusť ho před commitem sprintu.**
+- `tools/claim-role.ps1` zapíše do hlavičky statusu, kdo roli drží, a odmítne ji sebrat živému
+  držiteli. Spouští se **jen na přímý pokyn autora**; `-Show` vypíše obsazení obou rolí.
 - `tools/new-citace.ps1` přidělí citaci autora další volné číslo, zapíše ji a ověří, že se žádné číslo
   neopakuje; při kolizi zápis vrátí. Číslo je sdílený čítač mezi session a **nesmí se brát z paměti**.
 
