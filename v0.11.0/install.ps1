@@ -103,14 +103,27 @@ function Expand-Placeholders {
 }
 
 function Assert-InsideTarget {
+    # Lexikální kontrola sama nestačí: '<cíl>/dev' může vypadat jako vnitřní cesta a přitom být
+    # junction mířící jinam. Proto se navíc ověří, že žádná existující složka na cestě od hranice
+    # dolů není reparse point. Cíl samotný odkaz být smí – tam uživatel ukázal vědomě.
     param([string] $Path)
     $full = [IO.Path]::GetFullPath($Path)
-    $hranice = [IO.Path]::GetFullPath($script:targetRoot)
+    $hranice = $script:targetRootFyzicky
     if (-not $hranice.EndsWith([IO.Path]::DirectorySeparatorChar)) {
         $hranice += [IO.Path]::DirectorySeparatorChar
     }
     if (-not $full.StartsWith($hranice, [StringComparison]::OrdinalIgnoreCase)) {
         throw "Cesta míří mimo cílovou složku: $full"
+    }
+
+    $probe = Split-Path -Parent $full
+    while ($probe -and $probe.Length -ge $hranice.Length) {
+        $item = Get-Item -LiteralPath $probe -Force -ErrorAction SilentlyContinue
+        if ($null -ne $item -and -not [string]::IsNullOrEmpty($item.LinkType)) {
+            throw ("Cesta vede přes odkaz ($($item.LinkType)) a zapisovalo by se mimo cíl: $probe → " +
+                "$($item.Target -join ', '). Odstraň odkaz, nebo instaluj přímo do skutečné složky.")
+        }
+        $probe = Split-Path -Parent $probe
     }
     return $full
 }
@@ -126,11 +139,97 @@ function Write-TextFile {
     [IO.File]::WriteAllText($Path, $Text.Replace("`r`n", "`n"), $kodovani)
 }
 
+# --- transakční zápis -----------------------------------------------------
+# Postupný WriteAllText přes víc souborů není transakce: když pozdější soubor selže, dřívější
+# už mají novou podobu, manifest pořád starou, a další běh označí vlastní předchozí zápis za
+# ruční změnu (nález F02). Proto: celý plán se připraví v paměti, žurnál se zapíše před prvním
+# dotykem a každý soubor se nahradí atomicky se zálohou.
+
+function Set-FileAtomic {
+    param([string] $Path, [string] $Text)
+    $dir = Split-Path -Parent $Path
+    if (-not (Test-Path -LiteralPath $dir -PathType Container)) {
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+    }
+    $kodovani = if ([IO.Path]::GetExtension($Path) -eq '.ps1') { $Utf8Bom } else { $Utf8 }
+    $tmp = "$Path.rbad-tmp"
+    [IO.File]::WriteAllText($tmp, $Text.Replace("`r`n", "`n"), $kodovani)
+    if (Test-Path -LiteralPath $Path -PathType Leaf) {
+        [IO.File]::Replace($tmp, $Path, "$Path.rbad-bak", $true)
+    }
+    else {
+        [IO.File]::Move($tmp, $Path)
+    }
+}
+
+function Restore-FromJournal {
+    param([object[]] $Polozky, [string] $Duvod)
+    $selhalo = [Collections.Generic.List[string]]::new()
+    # Pozpátku: kdyby se někde vytvořila složka, ruší se v opačném pořadí než vznikala.
+    for ($i = $Polozky.Count - 1; $i -ge 0; $i--) {
+        $polozka = $Polozky[$i]
+        $cesta = [string] $polozka.cesta
+        $bak = "$cesta.rbad-bak"
+        $tmp = "$cesta.rbad-tmp"
+        try {
+            if (Test-Path -LiteralPath $tmp -PathType Leaf) { Remove-Item -LiteralPath $tmp -Force }
+            if ($polozka.existoval) {
+                if (Test-Path -LiteralPath $bak -PathType Leaf) {
+                    # Ne Replace se zálohou $null – ta se ve Windows PowerShellu předá jako
+                    # prázdný řetězec a volání selže. Smazat a přesunout projde v obou runtimes.
+                    if (Test-Path -LiteralPath $cesta -PathType Leaf) {
+                        Remove-Item -LiteralPath $cesta -Force
+                    }
+                    [IO.File]::Move($bak, $cesta)
+                }
+            }
+            elseif (Test-Path -LiteralPath $cesta -PathType Leaf) {
+                Remove-Item -LiteralPath $cesta -Force
+            }
+        }
+        catch {
+            $selhalo.Add("$cesta — $($_.Exception.Message)")
+        }
+    }
+    if ($selhalo.Count -gt 0) {
+        Write-Warning "Obnova po ${Duvod}: nepodařilo se vrátit $($selhalo.Count) souborů."
+        $selhalo | ForEach-Object { Write-Warning "  ! $_" }
+    }
+    return $selhalo.Count -eq 0
+}
+
+function Remove-JournalArtifacts {
+    param([object[]] $Polozky, [string] $ZurnalPath)
+    foreach ($polozka in $Polozky) {
+        foreach ($pripona in @('.rbad-bak', '.rbad-tmp')) {
+            $x = [string] $polozka.cesta + $pripona
+            if (Test-Path -LiteralPath $x -PathType Leaf) {
+                Remove-Item -LiteralPath $x -Force -ErrorAction SilentlyContinue
+            }
+        }
+    }
+    if (Test-Path -LiteralPath $ZurnalPath -PathType Leaf) {
+        Remove-Item -LiteralPath $ZurnalPath -Force -ErrorAction SilentlyContinue
+    }
+}
+
 $targetRoot = [IO.Path]::GetFullPath($Target)
 if (-not (Test-Path -LiteralPath $targetRoot -PathType Container)) {
     if ($Update) { throw "Cílová složka neexistuje: $targetRoot" }
     if ($PSCmdlet.ShouldProcess($targetRoot, 'Vytvořit cílovou složku')) {
         New-Item -ItemType Directory -Path $targetRoot -Force | Out-Null
+    }
+}
+
+# Hranicí je fyzická cesta cíle. Když je cíl sám odkaz, rozluskne se – uživatel na něj ukázal
+# vědomě. Odkazy uvnitř cíle se pak odmítají proti téhle rozluštěné hranici.
+$targetRootFyzicky = $targetRoot
+$cilItem = Get-Item -LiteralPath $targetRoot -Force -ErrorAction SilentlyContinue
+if ($null -ne $cilItem -and -not [string]::IsNullOrEmpty($cilItem.LinkType)) {
+    $skutecny = @($cilItem.Target)[0]
+    if (-not [string]::IsNullOrWhiteSpace($skutecny)) {
+        $targetRootFyzicky = [IO.Path]::GetFullPath($skutecny)
+        Write-Warning "Cíl je odkaz ($($cilItem.LinkType)); hranicí je $targetRootFyzicky."
     }
 }
 foreach ($vlastni in @($RBADRoot, $RBADRepo)) {
@@ -140,6 +239,23 @@ foreach ($vlastni in @($RBADRoot, $RBADRepo)) {
 }
 
 $manifestPath = Join-Path $targetRoot 'dev/.rbad.json'
+$zurnalPath = Join-Path $targetRoot 'dev/.rbad-journal.json'
+
+# Přerušená operace se pozná podle žurnálu a vrátí se dřív, než se cokoli dalšího udělá.
+# Bez toho by další běh viděl napůl zapsané soubory a označil je za ruční změnu.
+if (Test-Path -LiteralPath $zurnalPath -PathType Leaf) {
+    $stary = Get-Content -LiteralPath $zurnalPath -Raw | ConvertFrom-Json
+    Write-Warning "Předchozí operace ($($stary.operace), v$($stary.verze), $($stary.zahajeno)) skončila přerušená."
+    Write-Host 'Vracím projekt do stavu před ní…'
+    $ok = Restore-FromJournal @($stary.polozky) 'přerušené operaci'
+    if (-not $ok) {
+        throw 'Obnovu přerušené operace se nepodařilo dokončit. Zálohy *.rbad-bak zůstaly; zkontroluj soubory výš a spusť znovu.'
+    }
+    Remove-JournalArtifacts @($stary.polozky) $zurnalPath
+    Write-Host 'Hotovo, pokračuji.'
+    Write-Host ''
+}
+
 $manifestExists = Test-Path -LiteralPath $manifestPath -PathType Leaf
 
 if ($Update -and -not $manifestExists) {
@@ -256,7 +372,7 @@ foreach ($relative in $Generovane) {
         $rendered = (Get-RBADHead $rendered) + $existing.Substring($existing.IndexOf($Marker))
     }
 
-    $plan.Add(@{ Relative = $relative; Destination = $destination; Rendered = $rendered })
+    $plan.Add(@{ Druh = 'generovany'; Relative = $relative; Destination = $destination; Rendered = $rendered })
 }
 
 if ($konflikty.Count -gt 0) {
@@ -268,28 +384,28 @@ if ($konflikty.Count -gt 0) {
     exit 1
 }
 
+# Otisky se počítají z plánu, ne až ze zápisu – plán je to, co se zapíše.
 foreach ($polozka in $plan) {
-    if ($PSCmdlet.ShouldProcess($polozka.Destination, 'Zapsat generovaný soubor')) {
-        Write-TextFile $polozka.Destination $polozka.Rendered
-        $zapsano.Add($polozka.Relative)
-    }
     $hashes[$polozka.Relative] = Get-TextHash (Get-RBADHead $polozka.Rendered)
 }
 
 # --- seed soubory (jen při instalaci, nikdy se nepřepisují) ---------------
 if (-not $Update) {
     $seedRoot = Join-Path $RBADRoot 'seed'
+
+    # Obsazenost konceptu se zjišťuje JEDNOU, před jakýmkoli zápisem. Dokud byl test uvnitř
+    # smyčky, první zapsaný soubor složku zaplnil a všechny další se vyhodnotily jako cizí
+    # obsah – čistá instalace pak vytvořila jen 01-cile.md (nález F01).
+    $konceptCesta = Join-Path $targetRoot $values['KONCEPT']
+    $konceptObsazen = (Test-Path -LiteralPath $konceptCesta -PathType Leaf) -or
+        ((Test-Path -LiteralPath $konceptCesta -PathType Container) -and
+         @(Get-ChildItem -LiteralPath $konceptCesta -Force).Count -gt 0)
+
     foreach ($file in Get-ChildItem -LiteralPath $seedRoot -Recurse -File) {
         $relative = $file.FullName.Substring($seedRoot.Length).TrimStart('\', '/').Replace('\', '/')
         # Zdroje pravdy se nezakládají, když je projekt už má jinde (migrace zralého projektu).
         if ($relative -like 'koncept/*') {
-            $konceptCesta = Join-Path $targetRoot $values['KONCEPT']
-            # Zdroj pravdy se nezakládá, když projekt svůj už má – ať je to soubor,
-            # nebo složka, ve které něco je (migrace zralého projektu).
-            $obsazeno = (Test-Path -LiteralPath $konceptCesta -PathType Leaf) -or
-                ((Test-Path -LiteralPath $konceptCesta -PathType Container) -and
-                 @(Get-ChildItem -LiteralPath $konceptCesta -File).Count -gt 0)
-            if ($obsazeno) {
+            if ($konceptObsazen) {
                 $preskoceno.Add("$relative — projekt má koncept v $($values['KONCEPT'])")
                 continue
             }
@@ -308,29 +424,80 @@ if (-not $Update) {
             continue
         }
         $rendered = Expand-Placeholders ([IO.File]::ReadAllText($file.FullName)) $values
-        if ($PSCmdlet.ShouldProcess($destination, 'Zapsat seed soubor')) {
-            Write-TextFile $destination $rendered
-            $zapsano.Add($relative)
-        }
+        $plan.Add(@{ Druh = 'seed'; Relative = $relative; Destination = $destination; Rendered = $rendered })
     }
-
 }
 
 # --- manifest -------------------------------------------------------------
-$ulozene = @{}
+# Pořadí klíčů musí být stabilní, jinak i -Update beze změn vyrobí jiný soubor
+# a v gitu z toho je šum, který se nedá odlišit od skutečné změny.
+$ulozene = [ordered]@{}
 foreach ($key in @('PROJEKT', 'POPIS', 'STACK', 'BUILD', 'TEST', 'KONCEPT', 'ARCHITEKTURA', 'VETEV_VYVOJ', 'VETEV_VYDANI')) {
     $ulozene[$key] = $values[$key]
 }
+$serazeneHashe = [ordered]@{}
+foreach ($key in @($hashes.Keys | Sort-Object)) { $serazeneHashe[$key] = $hashes[$key] }
 $novyManifest = [ordered]@{
     RBAD       = 'https://local/_dev'
     verze       = $RBADVerze
     instalovano = if ($null -ne $manifest -and $manifest.PSObject.Properties.Name -contains 'instalovano') { $manifest.instalovano } else { $values['DATUM'] }
     aktualizace = $values['DATUM']
     hodnoty     = $ulozene
-    generovane  = $hashes
+    generovane  = $serazeneHashe
 }
-if ($PSCmdlet.ShouldProcess($manifestPath, 'Zapsat manifest RBAD')) {
-    Write-TextFile $manifestPath (($novyManifest | ConvertTo-Json -Depth 5) + "`n")
+$plan.Add(@{
+    Druh        = 'manifest'
+    Relative    = 'dev/.rbad.json'
+    Destination = Assert-InsideTarget $manifestPath
+    Rendered    = ($novyManifest | ConvertTo-Json -Depth 5) + "`n"
+})
+
+# --- provedení plánu v jedné transakci ------------------------------------
+# Manifest je v plánu záměrně poslední: když cokoli selže, vrátí se všechno včetně něj,
+# takže projekt nikdy nezůstane mezi starým manifestem a novými soubory.
+if ($PSCmdlet.ShouldProcess($targetRoot, "Zapsat $($plan.Count) souborů RBAD")) {
+    $zurnalPolozky = @($plan | ForEach-Object {
+            @{
+                cesta     = $_.Destination
+                existoval = Test-Path -LiteralPath $_.Destination -PathType Leaf
+            }
+        })
+
+    $zurnal = [ordered]@{
+        operace  = if ($Update) { 'update' } else { 'install' }
+        verze    = $RBADVerze
+        zahajeno = (Get-Date).ToString('s')
+        polozky  = $zurnalPolozky
+    }
+    Write-TextFile $zurnalPath (($zurnal | ConvertTo-Json -Depth 5) + "`n")
+
+    try {
+        foreach ($polozka in $plan) {
+            Set-FileAtomic $polozka.Destination $polozka.Rendered
+            $zapsano.Add($polozka.Relative)
+        }
+    }
+    catch {
+        $chyba = $_
+        Write-Host ''
+        Write-Host "Zápis selhal na $($polozka.Relative): $($chyba.Exception.Message)" -ForegroundColor Red
+        Write-Host 'Vracím projekt do stavu před spuštěním…'
+        $ok = Restore-FromJournal $zurnalPolozky 'chybě zápisu'
+        Write-Host ''
+        if ($ok) {
+            Remove-JournalArtifacts $zurnalPolozky $zurnalPath
+            Write-Host 'Projekt je ve stavu před spuštěním. Odstraň příčinu a spusť znovu; -Force není potřeba.'
+        }
+        else {
+            # Zálohy ani žurnál se nemažou: .rbad-bak je jediná kopie původního souboru
+            # a žurnál řekne dalšímu běhu, že má obnovu dokončit.
+            Write-Host 'Obnova nebyla úplná. Původní podoba zůstala v souborech *.rbad-bak;' -ForegroundColor Red
+            Write-Host 'další spuštění install.ps1 se ji pokusí dokončit.' -ForegroundColor Red
+        }
+        exit 1
+    }
+
+    Remove-JournalArtifacts $zurnalPolozky $zurnalPath
 }
 
 # --- shrnutí --------------------------------------------------------------
@@ -362,3 +529,7 @@ if (-not $Update) {
 }
 Write-Host ''
 Write-Host 'Skript nic necommitoval.'
+
+# Výslovná nula: bez ní zůstane $LASTEXITCODE z předchozího běhu a volající
+# nepozná úspěch od cizího selhání.
+exit 0

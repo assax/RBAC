@@ -8,9 +8,9 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 
 | # | Zadáno | Shrnutí | Stav |
 |---|---|---|---|
-| 1 | 2026-09-21 | **F01/P1** Čistá instalace vytvoří jen první soubor konceptu — test obsazenosti je uvnitř smyčky seedu | čeká |
-| 2 | 2026-09-21 | **F02/P1** Aktualizace není transakční; po chybě zůstane projekt mezi starým manifestem a novými soubory a blokuje vlastní opakování | čeká |
-| 3 | 2026-09-21 | **F03/P1** `Assert-InsideTarget` je jen lexikální, propustí zápis přes adresářový junction mimo cíl | čeká |
+| 1 | 2026-09-21 | **F01/P1** Čistá instalace vytvoří jen první soubor konceptu — test obsazenosti je uvnitř smyčky seedu | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 2 | 2026-09-21 | **F02/P1** Aktualizace není transakční; po chybě zůstane projekt mezi starým manifestem a novými soubory a blokuje vlastní opakování | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 3 | 2026-09-21 | **F03/P1** `Assert-InsideTarget` je jen lexikální, propustí zápis přes adresářový junction mimo cíl | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 4 | 2026-09-21 | **F04/P2** `claim-role -Release` neověřuje držitele; identita session není stabilní | čeká |
 | 5 | 2026-09-21 | **F05/P2** `check-dev` přijme duplicitní ID tasků a rozpor mezi stavem v souboru a v registru | čeká |
 | 6 | 2026-09-21 | **F06/P2** Koncept jako jediný soubor a vlastní `-Architektura` nejsou dotažené — `new-citace` a odkazy míří na neexistující cesty | čeká |
@@ -25,11 +25,12 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 15 | 2026-09-21 | **A06** Některé zásady jsou příliš absolutní pro obecný framework (~99 %, zákaz čtení konceptu, SemVer 0.x, čeština) | čeká |
 | 16 | 2026-09-21 | **Pre-commit hook na vlastnictví souborů** — „jeden soubor = jeden zapisovatel“ dnes drží jen paměť modelu | čeká |
 | 17 | 2026-09-21 | **Kontrola, že položka `CHANGES.md` nezůstala `čeká`, když ji uzavřený sprint hlásí hotovou** — vyžaduje spolehlivé párování sprintu s položkou | čeká |
-| 18 | 2026-09-21 | **Regresní sada** — v repu není žádná automatická kontrola; F01 je regrese, kterou by test zachytil | čeká |
+| 18 | 2026-09-21 | **Regresní sada** — v repu není žádná automatická kontrola; F01 je regrese, kterou by test zachytil | částečně — `tests/` pokrývá vlnu 1, chybí scénáře rolí, souběhu a konzistence |
 | 19 | 2026-09-21 | **`{{RBAD_CESTA}}` na kořen repa + řízená migrace podle verze v manifestu** | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | čeká |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 24 | 2026-09-21 | **Pořadí klíčů v manifestu nebylo stabilní** — `-Update` beze změn mohl vyrobit jiný soubor; nalezeno regresní sadou | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 23 | 2026-09-21 | **Kontrakt migrace mezi verzemi** — zastřešuje 8 a 14; rozbor, co je deterministické a co potřebuje člověka | čeká |
 
 ---

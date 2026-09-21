@@ -30,6 +30,25 @@ Rozpracováno ve `v0.11.0/`.
 
 ### Opraveno
 
+- **Čistá instalace založí celý koncept.** Test obsazenosti složky běžel uvnitř smyčky seedu,
+  takže první zapsaný `01-cile.md` ji zaplnil a zbylé tři soubory se vyhodnotily jako cizí
+  obsah. Stav se teď zjišťuje jednou před prvním zápisem, a to včetně skrytých položek
+  a podadresářů. Nález F01, regrese z 0.10.1.
+- **Aktualizace je transakční a po chybě se vrátí.** Postupný zápis bez záloh nechával projekt
+  mezi starým manifestem a novými soubory a další běh označil vlastní předchozí zápis za ruční
+  změnu. Nově se celý plán připraví v paměti, žurnál `dev/.rbad-journal.json` se zapíše před
+  prvním dotykem a každý soubor se nahrazuje atomicky se zálohou. Při chybě se projekt vrátí
+  do stavu před spuštěním a opakování nepotřebuje `-Force`; přerušený běh se pozná podle
+  žurnálu a dokončí se při dalším spuštění. Nedokončená obnova zálohy `*.rbad-bak` nemaže.
+  Nález F02.
+- **Zápis neuteče přes adresářový junction.** Kontrola hranice byla jen lexikální, takže
+  `<cíl>/dev` mohl být odkaz mířící do jiného projektu. Nově se odmítne každý reparse point
+  na cestě pod cílem; cíl samotný odkaz být smí a rozluskne se na fyzickou hranici. Nález F03.
+- **Pořadí klíčů v manifestu je stabilní.** `generovane` a `hodnoty` se serializovaly
+  z neuspořádané hashtable, takže i `-Update` beze změn mohl vyrobit jiný soubor a dělat šum
+  v gitu. Našla to regresní sada.
+- **Instalátor vrací výslovnou nulu.** Bez ní zůstal `$LASTEXITCODE` z předchozího běhu
+  a volající nepoznal úspěch od cizího selhání.
 - **Skripty jdou spustit ve Windows PowerShell 5.1.** Zapisovaly se v UTF-8 bez BOM, takže je
   PS 5.1 četl v systémové kódové stránce a diakritika mu rozbila parsování — neprošel ani
   `install.ps1`. `.ps1` se nově zapisují s BOM, `.md` a `.json` zůstávají bez něj. Otisky
@@ -38,8 +57,13 @@ Rozpracováno ve `v0.11.0/`.
 
 ### Přidáno (nástroje repa)
 
+- **`tests/run.ps1`** — spustí všechny sady a vrátí nenulový kód, když některá selže.
 - **`tests/test-parser.ps1`** — ověří, že každý skript nejvyšší verze má BOM a projde parserem
-  v pwsh 7 i ve Windows PowerShell 5.1. První kus regresní sady (položka 18).
+  v pwsh 7 i ve Windows PowerShell 5.1.
+- **`tests/test-instalace.ps1`** — 10 scénářů instalátoru v dočasných projektech: celý koncept,
+  neprázdný koncept, nástroj citací, junction, cesta mimo cíl, obnova po selhání zápisu,
+  opakování bez `-Force`, dokončení přerušené operace, `-WhatIf` a migrace verzí. Ověřuje
+  výsledný stav souborů, ne jen návratový kód (položka 18).
 
 ## [0.10.1] – 2026-09-21
 
