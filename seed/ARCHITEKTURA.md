@@ -1,7 +1,7 @@
 # Architektura — {{PROJEKT}}
 
 Vlastní **vývojář**. *Jak* se to staví: struktura, technologie a trvalá technická rozhodnutí
-s dopadem na kód. Rozhodnutí o obsahu patří do `{{KONCEPT}}/`, ne sem.
+s dopadem na kód. Rozhodnutí o obsahu patří do `{{KONCEPT}}`, ne sem.
 
 Technologie: **{{STACK}}**.
 

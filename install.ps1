@@ -30,9 +30,13 @@ param(
     [string] $Stack,
     [string] $Build,
     [string] $Test,
-    # Jediný bezpečný název složky, bez oddělovačů a bez '..'.
+    # Zdroj pravdy o obsahu: složka, nebo jediný soubor. Bezpečný název bez oddělovačů a bez '..'.
     [ValidatePattern('^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$')]
     [string] $Koncept,
+
+    # Zdroj pravdy o architektuře: soubor, nebo složka. Stejné omezení.
+    [ValidatePattern('^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$')]
+    [string] $Architektura,
     [string] $VetevVyvoj,
     [string] $VetevVydani,
 
@@ -42,7 +46,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$RBADVerze = '0.6.0'
+$RBADVerze = '0.7.0'
 $RBADRoot = $PSScriptRoot
 $Utf8 = [Text.UTF8Encoding]::new($false)
 
@@ -150,6 +154,7 @@ $defaults = @{
     BUILD        = 'doplň příkaz stavby'
     TEST         = 'doplň příkaz testů'
     KONCEPT      = 'koncept'
+    ARCHITEKTURA = 'ARCHITEKTURA.md'
     VETEV_VYVOJ  = 'dev'
     VETEV_VYDANI = 'main'
 }
@@ -164,6 +169,7 @@ $overrides = @{
     BUILD        = $Build
     TEST         = $Test
     KONCEPT      = $Koncept
+    ARCHITEKTURA = $Architektura
     VETEV_VYVOJ  = $VetevVyvoj
     VETEV_VYDANI = $VetevVydani
 }
@@ -242,8 +248,20 @@ if (-not $Update) {
     $seedRoot = Join-Path $RBADRoot 'seed'
     foreach ($file in Get-ChildItem -LiteralPath $seedRoot -Recurse -File) {
         $relative = $file.FullName.Substring($seedRoot.Length).TrimStart('\', '/').Replace('\', '/')
+        # Zdroje pravdy se nezakládají, když je projekt už má jinde (migrace zralého projektu).
         if ($relative -like 'koncept/*') {
+            if (Test-Path -LiteralPath (Join-Path $targetRoot $values['KONCEPT']) -PathType Leaf) {
+                $preskoceno.Add("$relative — projekt má koncept v $($values['KONCEPT'])")
+                continue
+            }
             $relative = $values['KONCEPT'] + $relative.Substring('koncept'.Length)
+        }
+        if ($relative -eq 'ARCHITEKTURA.md') {
+            $relative = $values['ARCHITEKTURA']
+            if (Test-Path -LiteralPath (Join-Path $targetRoot $relative)) {
+                $preskoceno.Add("$relative — projekt už architekturu má")
+                continue
+            }
         }
         $destination = Assert-InsideTarget (Join-Path $targetRoot $relative)
         if (Test-Path -LiteralPath $destination -PathType Leaf) {
@@ -261,7 +279,7 @@ if (-not $Update) {
 
 # --- manifest -------------------------------------------------------------
 $ulozene = @{}
-foreach ($key in @('PROJEKT', 'POPIS', 'STACK', 'BUILD', 'TEST', 'KONCEPT', 'VETEV_VYVOJ', 'VETEV_VYDANI')) {
+foreach ($key in @('PROJEKT', 'POPIS', 'STACK', 'BUILD', 'TEST', 'KONCEPT', 'ARCHITEKTURA', 'VETEV_VYVOJ', 'VETEV_VYDANI')) {
     $ulozene[$key] = $values[$key]
 }
 $novyManifest = [ordered]@{
@@ -293,8 +311,8 @@ if ($preskoceno.Count -gt 0) {
 if (-not $Update) {
     Write-Host ''
     Write-Host 'Dál doplň ručně:'
-    Write-Host "  1. $($values['KONCEPT'])/01-cile.md — kritéria, kterými se poměřuje každý nápad"
-    Write-Host '  2. ARCHITEKTURA.md — strukturu řešení'
+    Write-Host "  1. $($values['KONCEPT']) — cíle a kritéria, kterými se poměřuje každý nápad"
+    Write-Host "  2. $($values['ARCHITEKTURA']) — strukturu řešení"
     Write-Host '  3. AGENTS.md § Zásady projektu — pokud pro tenhle projekt platí jiné'
     $gitDir = Join-Path $targetRoot '.git'
     if (-not (Test-Path -LiteralPath $gitDir)) {

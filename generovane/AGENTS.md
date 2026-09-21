@@ -8,20 +8,19 @@ Technologie: **{{STACK}}**.
 
 ## Zdroje pravdy
 
-- **`{{KONCEPT}}/`** – *co* se staví a proč: rozhodnutí o obsahu, rozsahu a chování.
-  Vstupní bod je `{{KONCEPT}}/README.md` (mapa složky + pravidla, kam co zapsat).
+- **`{{KONCEPT}}`** – *co* se staví a proč: rozhodnutí o obsahu, rozsahu a chování.
   Vlastní **architekt**; vývojář sem nezapisuje a při plnění zadání sem ani nechodí.
-- **`ARCHITEKTURA.md`** – *jak* se to staví: struktura, technická rozhodnutí s dopadem na kód.
+- **`{{ARCHITEKTURA}}`** – *jak* se to staví: struktura, technická rozhodnutí s dopadem na kód.
   Vlastní **vývojář**.
 - Historie změn `CHANGELOG.md`, chyby `BUGS.md`, připomínky k zapracování `CHANGES.md`,
   sprinty a zadání `dev/`, rozcestník `README.md`.
-- Nápady a rozhodnutí autora k obsahu se zapisují do `{{KONCEPT}}/`. Technické dopady
-  do `ARCHITEKTURA.md`.
+- Nápady a rozhodnutí autora k obsahu se zapisují do `{{KONCEPT}}`. Technické dopady
+  do `{{ARCHITEKTURA}}`.
 - **Rozpor nebo nejasnost agenta nezastavuje.** Je-li si řešením prakticky jistý (~99 %) a zapadá do
-  konceptu i architektury, použije ho; trvalé technické rozhodnutí zapíše do `ARCHITEKTURA.md`.
+  konceptu i architektury, použije ho; trvalé technické rozhodnutí zapíše do `{{ARCHITEKTURA}}`.
   Jinak bod zapíše do `dev/OTEVRENE.md` (co, proč nejisté, varianty, doporučení), dotčenou část
   přeskočí a pokračuje vším ostatním. Rozhodnutí o obsahu a chování jsou ale **autorova** –
-  agent navrhuje, nerozhoduje; otázky k nim patří do `{{KONCEPT}}/otevrene-otazky.md`.
+  agent navrhuje, nerozhoduje; otázky k nim se značí `[?]` a patří do `{{KONCEPT}}`.
 
 ## Dvě session nad jedním repem
 
@@ -32,8 +31,8 @@ merge – **poslední zápis vyhrává**. Proto platí pravidla níž. Jsou záv
 
 | | Role | Vlastní (a jen sem píše) |
 |---|---|---|
-| **architekt** | návrh, rozhodnutí, zadání; **nesahá na kód** | `{{KONCEPT}}/**`, `README.md`, `dev/agent-architekt.md`, obsah zadání v `dev/zadani/**` |
-| **vyvojar** | kód, sprinty, změny, chyby; **nesahá na `{{KONCEPT}}/`** | `src/`, `tests/`, `docs/**`, obsahové skripty v `tools/`, `CHANGES.md`, `BUGS.md`, `CHANGELOG.md`, `ARCHITEKTURA.md`, `dev/**` kromě `agent-architekt.md`; v `dev/zadani/**` pouze stav a krátký výsledek přiděleného tasku |
+| **architekt** | návrh, rozhodnutí, zadání; **nesahá na kód** | `{{KONCEPT}}`, `README.md`, `dev/agent-architekt.md`, obsah zadání v `dev/zadani/**` |
+| **vyvojar** | kód, sprinty, změny, chyby; **nesahá na `{{KONCEPT}}`** | `src/`, `tests/`, `docs/**`, obsahové skripty v `tools/`, `CHANGES.md`, `BUGS.md`, `CHANGELOG.md`, `{{ARCHITEKTURA}}`, `dev/**` kromě `agent-architekt.md`; v `dev/zadani/**` pouze stav a krátký výsledek přiděleného tasku |
 
 **Jeden soubor = jeden zapisovatel.** Kdo potřebuje změnu v cizím souboru, **požádá** (sekce „Žádosti“
 ve svém status souboru) – nesahá tam sám. Jediná úzká výjimka je registrace výsledku tasku: architekt
@@ -115,21 +114,21 @@ a `git status --short`. Status říká, co se **chystá**; git říká, co se **
 ### Zadání pro vývoj – `dev/zadani/`
 
 **Zadání pro vývojáře se píšou jako samostatné tasky do `dev/zadani/`**, ne do statusu a ne odkazem
-do `{{KONCEPT}}/`. Soubor na úkol: `dev/zadani/Z-NNN-kratky-nazev.md`; čísla přiděluje **architekt**.
+do `{{KONCEPT}}`. Soubor na úkol: `dev/zadani/Z-NNN-kratky-nazev.md`; čísla přiděluje **architekt**.
 Šablona a stavy jsou v `dev/zadani/README.md`.
 
 - **Zadání píše jen architekt.** Vývojář je přečte a nesmí měnit jejich cíl, hodnoty ani rozsah.
   U přiděleného tasku smí po práci změnit jen `Stav`, `Výsledek` a odpovídající řádek registru.
 - **Železné pravidlo: zadání je sebestačné.** Vývojář ho musí splnit, **aniž otevře jediný soubor
-  v `{{KONCEPT}}/`**. Hodnoty, rozměry, názvy položek a cesty k podkladům se **opisují do zadání**,
+  v `{{KONCEPT}}`**. Hodnoty, rozměry, názvy položek a cesty k podkladům se **opisují do zadání**,
   neodkazují se.
 - Chybí-li vývojáři při práci údaj, **napíše žádost do svého statusu** a architekt zadání doplní;
-  neimprovizuje a nechodí do `{{KONCEPT}}/`.
+  neimprovizuje a nechodí do `{{KONCEPT}}`.
 - `CHANGES.md` zůstává **vývojářův**: zadání říká *co a proč*, `CHANGES.md` drží *rozbor, dopady a stav*.
 
 ### Krátký pracovní cyklus vývojáře
 
-1. **Přečti právě jedno přidělené sebestačné zadání.** Neprocházej kvůli němu `{{KONCEPT}}/` ani historii.
+1. **Přečti právě jedno přidělené sebestačné zadání.** Neprocházej kvůli němu `{{KONCEPT}}` ani historii.
 2. **Naprogramuj, lokálně ověř a commitni.** Chybí-li údaj, zastav jen dotčenou část a požádej architekta.
 3. **Zapiš krátký výsledek do jediného kanonického registru:**
    - task `Z-NNN` → jeho `Stav` a `Výsledek`; tabulka `dev/zadani/README.md` a `FRONTA.md` drží jen stav a odkaz,
@@ -234,12 +233,17 @@ a jakékoli ověření, které by se jinak dělalo očima.
 - Stavba: `{{BUILD}}`
 - Testy: `{{TEST}}`
 
-Podrobné příkazy, scénáře a struktura řešení patří do `docs/VYVOJ-A-OVEROVANI.md`, který vlastní
-vývojář a udržuje jej spolu s kódem.
+Podrobné příkazy, scénáře a struktura řešení patří do `{{ARCHITEKTURA}}`, kterou vlastní vývojář
+a udržuje ji spolu s kódem. Sem patří jen ty dva příkazy, kterými se ověřuje každý sprint.
+
+<!-- RBAD:PROJEKTOVA-CAST — od tohoto řádku dál patří obsah projektu a RBAD ho při aktualizaci nepřepisuje. -->
 
 ## Zásady projektu
 
+Sem patří pravidla, která platí **jen v tomhle projektu**: testovací scénáře, zvyklosti rozhraní,
+způsob vydání, cokoli dalšího. Procesní pravidla výš se generují z RBAD a mění se tam, tahle část
+je projektová a zůstane při `install.ps1 -Update` netknutá.
+
 - Dokumentace a komentáře v kódu česky; identifikátory anglicky.
 - Texty pro uživatele **z lokalizačních souborů** od prvního textu.
-- Náhoda vždy se **semínkem** (deterministické generování i testy).
 - Licence nástrojů a knihoven kontrolovat s ohledem na způsob vydání.

@@ -12,8 +12,8 @@ Technologie: **{{STACK}}**.
 | Chci vědět | Soubor |
 |---|---|
 | jak se tu pracuje (role, sprinty, zadání) | [AGENTS.md](AGENTS.md) |
-| co se staví a proč | [{{KONCEPT}}/README.md]({{KONCEPT}}/README.md) |
-| jak je to postavené | [ARCHITEKTURA.md](ARCHITEKTURA.md) |
+| co se staví a proč | [{{KONCEPT}}]({{KONCEPT}}) |
+| jak je to postavené | [{{ARCHITEKTURA}}]({{ARCHITEKTURA}}) |
 | co se změnilo | [CHANGELOG.md](CHANGELOG.md) |
 | co čeká na zapracování | [CHANGES.md](CHANGES.md) |
 | známé chyby | [BUGS.md](BUGS.md) |

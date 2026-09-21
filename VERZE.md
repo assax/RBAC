@@ -5,6 +5,29 @@ Semver: **major** = změna, která rozbije existující projekt (přejmenování
 
 Po každé změně zvyš `$RBADVerze` v `install.ps1` a přidej řádek sem.
 
+## [0.7.0] – 2026-09-21
+
+### Přidáno
+
+- **Projektová část `AGENTS.md`.** Za značkou `RBAD:PROJEKTOVA-CAST` si projekt píše vlastní pravidla
+  (testy, vydání, zvyklosti rozhraní) a `-Update` je nikdy nepřepíše. Procesní část nad značkou
+  zůstává generovaná. Bez toho by zralý projekt musel volit mezi aktualizovatelností a vlastními
+  pravidly.
+- **Parametr `-Architektura`** (výchozí `ARCHITEKTURA.md`). Zdroj pravdy o architektuře může být
+  soubor i složka — symbolon má `architecture/` s devíti soubory.
+- **Zdroje pravdy se při instalaci nezakládají, když je projekt už má.** Seed přeskočí `koncept`,
+  míří-li `-Koncept` na existující soubor, a přeskočí architekturu, existuje-li cíl. Tím jde RBAD
+  nasadit na zralý projekt, ne jen na prázdnou složku.
+
+### Změněno
+
+- `{{KONCEPT}}` se v textech píše bez natvrdo přidaného lomítka, aby zástupný symbol snesl složku
+  i jediný soubor.
+- Odkaz na podrobné příkazy vede na `{{ARCHITEKTURA}}` místo natvrdo psaného
+  `docs/VYVOJ-A-OVEROVANI.md`, který v každém projektu neexistuje.
+
+Ověřeno nasazením na `symbolon` (Electron + Svelte, 13 archivovaných sprintů, vlastní `architecture/`).
+
 ## [0.6.0] – 2026-09-21
 
 ### Přidáno

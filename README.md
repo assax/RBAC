@@ -57,7 +57,8 @@ ole-based-agent-development\install.ps1 -Target C:\MyWork\_project\novy-projekt 
 | `-Popis` | výzva k doplnění | úvod `AGENTS.md` |
 | `-Stack` | výzva k doplnění | `AGENTS.md`, `ARCHITEKTURA.md` |
 | `-Build`, `-Test` | výzva k doplnění | pravidlo lokálního ověřování |
-| `-Koncept` | `koncept` | název složky se zdroji pravdy (v platformeru je to `concept`) |
+| `-Koncept` | `koncept` | zdroj pravdy o obsahu — složka, nebo jediný soubor |
+| `-Architektura` | `ARCHITEKTURA.md` | zdroj pravdy o architektuře — soubor, nebo složka |
 | `-VetevVyvoj`, `-VetevVydani` | `dev`, `main` | pravidla větví |
 | `-Update` | – | přegeneruje jen procesní soubory |
 | `-Force` | – | přepíše i ručně změněné generované soubory |
@@ -67,7 +68,7 @@ ole-based-agent-development\install.ps1 -Target C:\MyWork\_project\novy-projekt 
 **Generované** (`generovane/`, při `-Update` se přepisují):
 
 ```
-AGENTS.md
+AGENTS.md                ← projektová část za značkou RBAD:PROJEKTOVA-CAST se zachovává
 dev/README.md
 dev/zadani/README.md     ← seznam tasků za značkou RBAD:PROJEKTOVA-CAST se zachovává
 tools/new-sprint.ps1
