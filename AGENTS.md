@@ -11,6 +11,7 @@ jsou v šabloně `vX.Y.Z/generovane/AGENTS.md` — ta se odsud needitují, mají
 | Co | Soubor |
 |---|---|
 | plánované změny, nálezy, požadavky | [CHANGES.md](CHANGES.md) |
+| příchozí žádosti z jiných projektů | [REQUESTS.md](REQUESTS.md) |
 | co se změnilo, po verzích | [CHANGELOG.md](CHANGELOG.md) |
 | naměřená data procesu | [MERENI.md](MERENI.md) |
 | nezávislé revize frameworku | [revize/](revize/), [arch-review.md](arch-review.md) |
@@ -25,6 +26,10 @@ Implementovat se začne teprve, až autor řekne **„pusť sprint“** nebo **�
 
 To platí i pro zjevně správné opravy. Zapsat nález a čekat je správný výsledek, ne polovičatá práce.
 Výjimkou je jen bod, který autor v téže zprávě výslovně označí k opravě.
+
+Žádost přiletěvší z jiného projektu se zapíše do `REQUESTS.md`, **ověří se** a teprve ověřená
+se přetřídí do `CHANGES.md`; žádost pak dostane odkaz na číslo položky. Ověřením se často
+ukáže, že je problém jinde nebo širší, než hlásí zdroj.
 
 Hotová položka se z `CHANGES.md` **nemaže** — dostane stav `hotovo` a odkaz do `CHANGELOG.md`.
 Otázky na autora mají stálé číslo „změna.otázka“ (26.3) a nepřečíslovávají se.

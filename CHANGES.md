@@ -28,7 +28,53 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 18 | 2026-09-21 | **Regresní sada** — v repu není žádná automatická kontrola; F01 je regrese, kterou by test zachytil | čeká |
 | 19 | 2026-09-21 | **`{{RBAD_CESTA}}` na kořen repa + řízená migrace podle verze v manifestu** | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | čeká |
+| 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | čeká |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+
+---
+
+## 22 — Skripty neprojdou parserem ve Windows PowerShell 5.1
+
+**Zadáno:** 2026-09-21 z [REQUESTS.md](REQUESTS.md) (DEV symbolonu). **Ověřeno běhově.**
+
+`install.ps1` zapisuje všechny soubory v UTF-8 **bez BOM**. Windows PowerShell 5.1 čte skript
+bez BOM v systémové kódové stránce, takže česká diakritika v komentářích i řetězcích rozbije
+parsování. `pwsh` 7 čte UTF-8 vždy, proto je tam ticho.
+
+**Naměřeno** parserem PS 5.1.26100 nad `v0.11.0`:
+
+| Skript | Chyb v PS 5.1 |
+|---|---|
+| `new-sprint.ps1` | 14 |
+| `check-dev.ps1` | 13 |
+| `install.ps1` | 8 |
+| `claim-role.ps1` | 1 |
+| `close-sprint.ps1` | 0 |
+| `new-citace.ps1` | 0 |
+
+Žádost mluvila jen o `claim-role.ps1`; ve skutečnosti neprojde ani samotný instalátor. Nuly
+u posledních dvou jsou náhoda — jejich výpisy se v PS 5.1 stejně zobrazí rozsypaně.
+
+**Varianty:**
+
+- **a) BOM u `.ps1`.** Zapisovat skripty s `UTF8Encoding($true)`. Nejmenší zásah, PS 5.1 i pwsh
+  čtou správně. Mění se tím otisky všech generovaných skriptů → při `-Update` je potřeba
+  ošetřit, aby to nevypadalo jako ruční změna. `.gitattributes` drží LF, BOM tím nekolabuje.
+- **b) ASCII v kódu.** Diakritiku vypustit ze skriptů a nechat ji jen v `.md`. Zhorší čitelnost
+  výpisů pro uživatele.
+- **c) Vyžadovat pwsh 7.** Deklarovat minimální runtime a v seedu to napsat. Nejlevnější, ale
+  odřízne projekty na PS 5.1 — což je přesně ten, který žádost poslal.
+
+**Otázky na autora:**
+
+- 22.1 — Má RBAD Windows PowerShell 5.1 vůbec podporovat, nebo deklarovat pwsh 7 jako minimum?
+- 22.2 — Pokud podporovat: varianta a), nebo b)?
+
+**Doporučení revizora:** a) plus `#Requires -Version 5.1` a přidat do regresní sady (položka 18)
+kontrolu, že každý skript projde parserem obou runtimes. Bez testu se to vrátí.
+
+**Pozor:** tohle není jen plán do budoucna — láme to už nainstalované projekty. Pokud symbolon
+běží na PS 5.1, nemá tam dnes funkční `claim-role.ps1` ani `install.ps1`.
 
 ---
 
