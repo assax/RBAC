@@ -242,6 +242,70 @@ Test-Scenar 'F06 — evidence uvnitř konceptu-souboru se odmítne' {
     Assert-True ($r.Kod -ne 0) 'Cesta dovnitř souboru prošla.'
 }
 
+# --- F08: procesní hlavičky seedu -----------------------------------------
+Test-Scenar 'F08 — změna procesního pravidla dorazí do založeného projektu' {
+    $p = New-Projekt 'f08a'
+    $null = Invoke-Instalator @('-Target', $p, '-Popis', 'test')
+    $backlog = Join-Path $p 'BACKLOG.md'
+    [IO.File]::AppendAllText($backlog, "| 1 | 2026-01-01 | moje polozka | čeká |`n")
+
+    # Dočasná změna pravidla v seedu RBAD; po testu se vrátí.
+    $seed = Join-Path $repo "$Verze/seed/BACKLOG.md"
+    $puvodni = [IO.File]::ReadAllText($seed)
+    try {
+        [IO.File]::WriteAllText($seed, $puvodni.Replace('Vlastní **vývojář**.', 'Vlastní **vývojář**. ZKOUŠKA F08.'),
+            [Text.UTF8Encoding]::new($false))
+        $r = Invoke-Instalator @('-Target', $p, '-Update')
+        Assert-True ($r.Kod -eq 0) "Update selhal: $($r.Vystup)"
+    }
+    finally {
+        [IO.File]::WriteAllText($seed, $puvodni, [Text.UTF8Encoding]::new($false))
+    }
+
+    $text = [IO.File]::ReadAllText($backlog)
+    Assert-True ($text -match 'ZKOUŠKA F08') 'Nové pravidlo do projektu nedorazilo.'
+    Assert-True ($text -match 'moje polozka') 'Update smazal projektová data.'
+}
+
+Test-Scenar 'F08 — ručně změněná hlavička zastaví update místo přepsání' {
+    $p = New-Projekt 'f08b'
+    $null = Invoke-Instalator @('-Target', $p, '-Popis', 'test')
+    $backlog = Join-Path $p 'BACKLOG.md'
+    $text = [IO.File]::ReadAllText($backlog)
+    [IO.File]::WriteAllText($backlog, $text.Replace('Vlastní **vývojář**.', 'Vlastní **architekt**.'),
+        [Text.UTF8Encoding]::new($false))
+
+    $seed = Join-Path $repo "$Verze/seed/BACKLOG.md"
+    $puvodni = [IO.File]::ReadAllText($seed)
+    try {
+        [IO.File]::WriteAllText($seed, $puvodni.Replace('Vlastní **vývojář**.', 'Vlastní **vývojář**. ZKOUŠKA F08B.'),
+            [Text.UTF8Encoding]::new($false))
+        $r = Invoke-Instalator @('-Target', $p, '-Update')
+        Assert-True ($r.Kod -ne 0) 'Ručně změněná hlavička se přepsala bez varování.'
+        Assert-True ($r.Vystup -match 'ručně změněna') "Chybí vysvětlení: $($r.Vystup)"
+    }
+    finally {
+        [IO.File]::WriteAllText($seed, $puvodni, [Text.UTF8Encoding]::new($false))
+    }
+
+    $po = [IO.File]::ReadAllText($backlog)
+    Assert-True ($po -match 'Vlastní \*\*architekt\*\*') 'Projektová úprava se přesto přepsala.'
+}
+
+Test-Scenar 'F08 — soubor bez značky se jen vypíše, nepřepisuje se' {
+    $p = New-Projekt 'f08c'
+    $null = Invoke-Instalator @('-Target', $p, '-Popis', 'test')
+    $backlog = Join-Path $p 'BACKLOG.md'
+    $text = [IO.File]::ReadAllText($backlog)
+    $bezZnacky = ($text -split "`n" | Where-Object { $_ -notmatch 'RBAD:PROJEKTOVA-CAST' }) -join "`n"
+    [IO.File]::WriteAllText($backlog, $bezZnacky, [Text.UTF8Encoding]::new($false))
+
+    $r = Invoke-Instalator @('-Target', $p, '-Update')
+    Assert-True ($r.Kod -eq 0) "Update selhal: $($r.Vystup)"
+    Assert-True ($r.Vystup -match 'značku projektové části') "Chybí upozornění: $($r.Vystup)"
+    Assert-True ([IO.File]::ReadAllText($backlog) -eq $bezZnacky) 'Soubor bez značky se přepsal.'
+}
+
 # --- ostatní --------------------------------------------------------------
 Test-Scenar 'WhatIf nevytvoří nic' {
     $p = Join-Path $koren 'whatif'

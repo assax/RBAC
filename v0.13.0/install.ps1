@@ -88,6 +88,17 @@ $Generovane = @(
 # Značka, za kterou v generovaném souboru začíná projektový obsah; ten se při -Update zachová.
 $Marker = '<!-- RBAD:PROJEKTOVA-CAST'
 
+# Seed soubory, jejichž *procesní hlavička* patří RBAD, zatímco data pod značkou patří projektu.
+# Bez tohohle seznamu se procesní pravidla uvnitř seedu nikdy neaktualizovala: -Update seed
+# vůbec neprocházel, takže změna pravidla v RBAD nedorazila do založených projektů, přestože
+# manifest hlásil novou verzi (nález F08).
+$SeedRizeneHlavicky = @(
+    'BACKLOG.md',
+    'BUGS.md',
+    'CHANGELOG.md',
+    'dev/zadani/FRONTA.md'
+)
+
 function Get-TextHash {
     param([string] $Text)
     $bytes = $Utf8.GetBytes($Text)
@@ -402,6 +413,13 @@ if ($null -ne $manifest -and $manifest.PSObject.Properties.Name -contains 'verze
     }
 }
 
+$hlavicky = @{}
+if ($null -ne $manifest -and $manifest.PSObject.Properties.Name -contains 'hlavicky') {
+    foreach ($property in $manifest.hlavicky.PSObject.Properties) {
+        $hlavicky[$property.Name] = $property.Value
+    }
+}
+
 $hashes = @{}
 if ($null -ne $manifest -and $manifest.PSObject.Properties.Name -contains 'generovane') {
     foreach ($property in $manifest.generovane.PSObject.Properties) {
@@ -506,7 +524,68 @@ if (-not $Update) {
             continue
         }
         $rendered = Expand-Placeholders ([IO.File]::ReadAllText($file.FullName)) $values
+        if ($SeedRizeneHlavicky -contains $relative -and $rendered.Contains($Marker)) {
+            $hlavicky[$relative] = Get-TextHash (Get-RBADHead $rendered)
+        }
         $plan.Add(@{ Druh = 'seed'; Relative = $relative; Destination = $destination; Rendered = $rendered })
+    }
+}
+
+# --- řízené hlavičky seedu (jen při -Update) ------------------------------
+# Při instalaci se soubor založí celý ze seedu; při aktualizaci se přepíše jen hlavička
+# a data pod značkou zůstanou. Kdo značku nemá, je z doby před 0.13.0 a jen se vypíše.
+$bezZnacky = [Collections.Generic.List[string]]::new()
+if ($Update) {
+    $seedRoot2 = Join-Path $RBADRoot 'seed'
+    foreach ($relative in $SeedRizeneHlavicky) {
+        $source = Join-Path $seedRoot2 $relative
+        if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { continue }
+        $destination = Assert-InsideTarget (Join-Path $targetRoot $relative)
+        if (-not (Test-Path -LiteralPath $destination -PathType Leaf)) { continue }
+
+        $existing = [IO.File]::ReadAllText($destination)
+        if (-not $existing.Contains($Marker)) {
+            $bezZnacky.Add($relative)
+            continue
+        }
+
+        $rendered = Expand-Placeholders ([IO.File]::ReadAllText($source)) $values
+        if (-not $rendered.Contains($Marker)) { continue }
+
+        $novaHlavicka = Get-RBADHead $rendered
+        $staraHlavicka = Get-RBADHead $existing
+        if ($novaHlavicka -eq $staraHlavicka) { continue }
+
+        if (-not $Force) {
+            $znamy = if ($hlavicky.ContainsKey($relative)) { $hlavicky[$relative] } else { $null }
+            $soucasny = Get-TextHash $staraHlavicka
+            if ($null -eq $znamy) {
+                $bezZnacky.Add("$relative — hlavičku RBAD zatím neeviduje")
+                continue
+            }
+            if ($soucasny -ne $znamy) {
+                $konflikty.Add("$relative — procesní hlavička byla v projektu ručně změněna")
+                continue
+            }
+        }
+
+        $novy = $novaHlavicka + $existing.Substring($existing.IndexOf($Marker))
+        $plan.Add(@{
+                Druh        = 'hlavicka'
+                Relative    = "$relative (hlavička)"
+                Destination = $destination
+                Rendered    = $novy
+            })
+        $hlavicky[$relative] = Get-TextHash $novaHlavicka
+    }
+
+    if ($konflikty.Count -gt 0) {
+        Write-Host ''
+        Write-Host 'Nic se nezapsalo. Procesní hlavičky se v projektu rozešly s RBAD:' -ForegroundColor Red
+        $konflikty | ForEach-Object { Write-Host "  ~ $_" }
+        Write-Host ''
+        Write-Host 'Přenes změnu do RBAD a spusť znovu, nebo použij -Force.'
+        exit 1
     }
 }
 
@@ -540,6 +619,8 @@ foreach ($key in @('PROJEKT', 'POPIS', 'STACK', 'BUILD', 'TEST', 'KONCEPT', 'ARC
 }
 $serazeneHashe = [ordered]@{}
 foreach ($key in @($hashes.Keys | Sort-Object)) { $serazeneHashe[$key] = $hashes[$key] }
+$serazeneHlavicky = [ordered]@{}
+foreach ($key in @($hlavicky.Keys | Sort-Object)) { $serazeneHlavicky[$key] = $hlavicky[$key] }
 $novyManifest = [ordered]@{
     RBAD       = 'https://local/_dev'
     verze       = $RBADVerze
@@ -547,6 +628,7 @@ $novyManifest = [ordered]@{
     aktualizace = $values['DATUM']
     hodnoty     = $ulozene
     generovane  = $serazeneHashe
+    hlavicky    = $serazeneHlavicky
 }
 $plan.Add(@{
     Druh        = 'manifest'
@@ -623,6 +705,12 @@ if ($preskoceno.Count -gt 0) {
     Write-Host ''
     Write-Host 'Přeskočeno:'
     $preskoceno | ForEach-Object { Write-Warning "  ~ $_" }
+}
+if ($bezZnacky.Count -gt 0) {
+    Write-Host ''
+    Write-Warning 'Tyhle soubory nemají značku projektové části, takže jejich procesní hlavičku'
+    Write-Warning 'RBAD neaktualizuje. Vlož do nich řádek se značkou nad projektová data:'
+    $bezZnacky | ForEach-Object { Write-Warning "  ~ $_" }
 }
 if ($migracniKroky.Count -gt 0) {
     Write-Host ''

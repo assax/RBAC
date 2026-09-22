@@ -30,9 +30,26 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 26 | 2026-09-22 | **Test souběhu jednou selhal a nešel reprodukovat** — `test-role-soubeh.ps1` v jednom běhu celé sady spadl, samostatně i v dalších pěti bězích prošel; příčina neznámá | čeká |
 | 25 | 2026-09-22 | **Projekt nedostával `.gitattributes`** — git na Windows převáděl zapsané LF na CRLF; nalezeno testem souběhu | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 24 | 2026-09-21 | **Pořadí klíčů v manifestu nebylo stabilní** — `-Update` beze změn mohl vyrobit jiný soubor; nalezeno regresní sadou | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 23 | 2026-09-21 | **Kontrakt migrace mezi verzemi** — zastřešuje 8 a 14; rozbor, co je deterministické a co potřebuje člověka | čeká |
+
+---
+
+## 26 — Test souběhu jednou selhal a nešel reprodukovat
+
+**Zadáno:** 2026-09-22. **Stav:** čeká, příčina neznámá.
+
+Při jednom běhu `tests/run.ps1` skončila sada `test-role-soubeh.ps1` nenulovým kódem. Výstup
+se nepodařilo zachytit a v šesti dalších bězích — samostatně i v celé sadě — prošla.
+
+Preventivně zvýšeno čekání na zámek v `rbad-lib.ps1` z 15 na 30 sekund: start osmi procesů
+PowerShellu je na zatíženém stroji pomalý a vyčerpání timeoutu je nejpravděpodobnější
+vysvětlení. **Není to ale potvrzená příčina.**
+
+Flaky test je horší než žádný test, protože učí ignorovat červenou. Až se to zopakuje,
+zachytit celý výstup sady do souboru, ne jen návratový kód.
 
 ---
 

@@ -13,6 +13,8 @@
   jen daný řádek `blokováno`, napíše přesnou otázku architektovi a pokračuje dalším nezávislým řádkem.
 - Vývojář smí v této tabulce měnit pouze `Stav` a `Výsledek`.
 
+<!-- RBAD:PROJEKTOVA-CAST — obsah pod tímto řádkem patří projektu a RBAD ho při aktualizaci nepřepisuje. -->
+
 ## Pořadí
 
 | # | Zdroj jednoho zadání | Cíl | Stav | Výsledek |

@@ -28,7 +28,7 @@ function Invoke-Serialized {
     param(
         [Parameter(Mandatory)] [string] $Root,
         [Parameter(Mandatory)] [scriptblock] $Telo,
-        [int] $TimeoutMs = 15000
+        [int] $TimeoutMs = 30000
     )
 
     $devDir = Join-Path $Root 'dev'
