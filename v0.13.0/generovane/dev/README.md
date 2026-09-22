@@ -46,7 +46,7 @@ Příklad uzavření taskového sprintu:
   když skutečně nastaly. Průběžný deník, prázdný plán, nestihnuté body ani poznámky se nevedou.
 - Pro task `Z-NNN`, položku `BACKLOG` nebo `BUGS` obsahuje `Výsledek` jen odkaz na kanonický registr.
   Vlastní výsledkovou větu nese pouze čistý sprint bez jiné vazby.
-- Trvalé technické rozhodnutí patří do `ARCHITEKTURA.md`; sprintový záznam na něj jen odkáže.
+- Trvalé technické rozhodnutí patří do `{{ARCHITEKTURA}}`; sprintový záznam na něj jen odkáže.
   Není-li žádné, uvede se `- žádné`.
 - Aktivní a uzavřený záznam se commituje spolu s příslušnou částí práce. Živá zpráva následuje až po
   trvalém zápisu výsledku.

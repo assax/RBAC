@@ -13,7 +13,7 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 3 | 2026-09-21 | **F03/P1** `Assert-InsideTarget` je jen lexikální, propustí zápis přes adresářový junction mimo cíl | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 4 | 2026-09-21 | **F04/P2** `claim-role -Release` neověřuje držitele; identita session není stabilní | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 5 | 2026-09-21 | **F05/P2** `check-dev` přijme duplicitní ID tasků a rozpor mezi stavem v souboru a v registru | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 6 | 2026-09-21 | **F06/P2** Koncept jako jediný soubor a vlastní `-Architektura` nejsou dotažené — `new-citace` a odkazy míří na neexistující cesty | čeká |
+| 6 | 2026-09-21 | **F06/P2** Koncept jako jediný soubor a vlastní `-Architektura` nejsou dotažené — `new-citace` a odkazy míří na neexistující cesty | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 7 | 2026-09-21 | **F07/P2** Pravidla vlastnictví mají navzájem neslučitelné výjimky; chybí jedna tabulka s předností konkrétní cesty | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 8 | 2026-09-21 | **F08/P2** Seed nese procesní pravidla, která `-Update` nikdy neaktualizuje → drift mezi projekty (viz 23) | čeká |
 | 9 | 2026-09-21 | **F09/P3** Kopírovatelné příkazy mají rozžrané escape sekvence; chybí lint na řídicí znaky | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |

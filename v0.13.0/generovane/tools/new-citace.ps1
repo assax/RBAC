@@ -25,7 +25,7 @@ param(
     [string] $Note,
 
     # Soubor se seznamem citací.
-    [string] $File = '{{KONCEPT}}/citace-autora.md'
+    [string] $File = '{{CITACE}}'
 )
 
 Set-StrictMode -Version Latest

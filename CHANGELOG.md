@@ -80,6 +80,19 @@ Rozpracováno ve `v0.13.0/`.
   se rozešly, aniž něco zapisuje. Dvě ručně udržované kopie téhož stavu se vždycky rozešly.
   Nález A04.
 
+### Změněno (konfigurace)
+
+- **Evidence citací a otázek jsou samostatně konfigurovatelné.** Instalátor deklaroval, že
+  `-Koncept` smí být jediný soubor, ale nástroj citací k němu vždy připojoval
+  `/citace-autora.md` a seed otevřených bodů odkazoval na `/otevrene-otazky.md` — neplatné
+  cesty, takže výchozí postup nefungoval a `-File` byl ruční obejití. Nově jsou to vlastní
+  registry RBAD s parametry `-Citace` a `-Otazky`; hodnota `vypnuto` je nezaloží a nástroj
+  citací se pak ani nenainstaluje. Výchozí cesta je uvnitř konceptu, jen když si ho zakládá
+  RBAD — když je koncept cizí soubor nebo neprázdná složka, jdou registry do kořene, aby
+  se do cizí složky nic nesypalo. Nález F06.
+- **`-Architektura` se propisuje do všech odkazů.** `dev/README.md` a `koncept/README.md`
+  měly `ARCHITEKTURA.md` natvrdo, takže při vlastní architektuře odkazovaly jinam.
+
 ### Změněno (kontroly)
 
 - **`check-dev` kontroluje evidenci obousměrně.** Dřív ověřoval jen to, že se ID někde v textu

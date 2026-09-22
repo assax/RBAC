@@ -19,5 +19,5 @@ Další tematické soubory se přidávají podle potřeby a zapisují se sem do 
 - **Rozhodnutí o obsahu jsou autorova.** Agent navrhuje, nerozhoduje.
 - Nové rozhodnutí autora: doslovná citace na konec `citace-autora.md` (další číslo,
   **nikdy nepřečíslovávat**) + řádek do příslušného tematického souboru.
-- Technický dopad rozhodnutí patří do `ARCHITEKTURA.md`, ne sem.
+- Technický dopad rozhodnutí patří do `{{ARCHITEKTURA}}`, ne sem.
 - Otevřená otázka se značí `[?]`, přijaté rozhodnutí `[R]`.

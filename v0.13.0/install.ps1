@@ -37,6 +37,16 @@ param(
     # Zdroj pravdy o architektuře: soubor, nebo složka. Stejné omezení.
     [ValidatePattern('^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$')]
     [string] $Architektura,
+
+    # Evidence citací autora. Je to vlastní evidence RBAD, ne část konceptu, proto se
+    # konfiguruje zvlášť: když je -Koncept jediný soubor, nedá se do něj nic vnořit.
+    # Hodnota 'vypnuto' evidenci nezaloží a nástroj citací se nenainstaluje.
+    [ValidatePattern('^(vypnuto|[A-Za-z0-9](?:[A-Za-z0-9._/-]*[A-Za-z0-9])?)$')]
+    [string] $Citace,
+
+    # Evidence otevřených otázek na autora. Stejná pravidla jako -Citace.
+    [ValidatePattern('^(vypnuto|[A-Za-z0-9](?:[A-Za-z0-9._/-]*[A-Za-z0-9])?)$')]
+    [string] $Otazky,
     [string] $VetevVyvoj,
     [string] $VetevVydani,
 
@@ -291,10 +301,14 @@ if (-not $Update -and $manifestExists -and -not $Force) {
 
 # Hodnoty: z manifestu (při -Update), přepsané tím, co bylo zadáno na příkazové řádce.
 $values = @{}
+# Co už projekt jednou dostal, se neodvozuje znovu: jinak by -Update přepsal uloženou
+# konfiguraci odhadem z aktuálního stavu složek.
+$zManifestu = [Collections.Generic.HashSet[string]]::new()
 if ($manifestExists) {
     $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
     foreach ($property in $manifest.hodnoty.PSObject.Properties) {
         $values[$property.Name] = $property.Value
+        $null = $zManifestu.Add($property.Name)
     }
 }
 else {
@@ -309,6 +323,8 @@ $defaults = @{
     TEST         = 'doplň příkaz testů'
     KONCEPT      = 'koncept'
     ARCHITEKTURA = 'ARCHITEKTURA.md'
+    CITACE       = 'koncept/citace-autora.md'
+    OTAZKY       = 'koncept/otevrene-otazky.md'
     VETEV_VYVOJ  = 'dev'
     VETEV_VYDANI = 'main'
 }
@@ -324,11 +340,43 @@ $overrides = @{
     TEST         = $Test
     KONCEPT      = $Koncept
     ARCHITEKTURA = $Architektura
+    CITACE       = $Citace
+    OTAZKY       = $Otazky
     VETEV_VYVOJ  = $VetevVyvoj
     VETEV_VYDANI = $VetevVydani
 }
 foreach ($key in $overrides.Keys) {
     if (-not [string]::IsNullOrWhiteSpace($overrides[$key])) { $values[$key] = $overrides[$key].Trim() }
+}
+
+# Koncept může být jediný soubor; do souboru se nedá nic vnořit, takže evidence citací
+# a otázek se v tom případě zakládá vedle něj v kořeni (nález F06). Výslovně zadané
+# -Citace / -Otazky mají přednost.
+$konceptCesta = Join-Path $targetRoot $values['KONCEPT']
+$konceptObsazen = (Test-Path -LiteralPath $konceptCesta -PathType Leaf) -or
+    ((Test-Path -LiteralPath $konceptCesta -PathType Container) -and
+     @(Get-ChildItem -LiteralPath $konceptCesta -Force).Count -gt 0)
+$konceptJeSoubor = [IO.Path]::HasExtension($values['KONCEPT'])
+foreach ($dvojice in @(@('CITACE', 'citace-autora.md'), @('OTAZKY', 'otevrene-otazky.md'))) {
+    $klic = $dvojice[0]
+    $jmeno = $dvojice[1]
+    $zadano = if ($klic -eq 'CITACE') { $Citace } else { $Otazky }
+    if (-not [string]::IsNullOrWhiteSpace($zadano)) { continue }
+    if ($zManifestu.Contains($klic)) { continue }
+    # Do cizího konceptu se nesype: když si ho RBAD nezakládá (je to soubor, nebo už
+    # v něm něco je), jdou registry do kořene projektu.
+    if ($konceptJeSoubor -or $konceptObsazen) { $values[$klic] = $jmeno }
+    elseif ($values[$klic] -like 'koncept/*') {
+        $values[$klic] = $values['KONCEPT'] + $values[$klic].Substring('koncept'.Length)
+    }
+}
+foreach ($klic in @('CITACE', 'OTAZKY')) {
+    if ($values[$klic] -eq 'vypnuto') { continue }
+    $null = Assert-InsideTarget (Join-Path $targetRoot $values[$klic])
+    if ($konceptJeSoubor -and $values[$klic] -like ($values['KONCEPT'] + '/*')) {
+        throw ("Koncept $($values['KONCEPT']) je soubor, ale -$klic míří dovnitř něj: " +
+            "$($values[$klic]). Zadej cestu vedle konceptu, nebo 'vypnuto'.")
+    }
 }
 
 $values['RBAD_VERZE'] = $RBADVerze
@@ -369,6 +417,10 @@ $preskoceno = [Collections.Generic.List[string]]::new()
 # prvním zápisem, aby manifest nehlásil verzi, kterou projekt ve skutečnosti nemá.
 $plan = [Collections.Generic.List[hashtable]]::new()
 $konflikty = [Collections.Generic.List[string]]::new()
+
+if ($values['CITACE'] -eq 'vypnuto') {
+    $Generovane = @($Generovane | Where-Object { $_ -ne 'tools/new-citace.ps1' })
+}
 
 foreach ($relative in $Generovane) {
     $source = Join-Path $RBADRoot (Join-Path 'generovane' $relative)
@@ -417,18 +469,24 @@ foreach ($polozka in $plan) {
 if (-not $Update) {
     $seedRoot = Join-Path $RBADRoot 'seed'
 
-    # Obsazenost konceptu se zjišťuje JEDNOU, před jakýmkoli zápisem. Dokud byl test uvnitř
-    # smyčky, první zapsaný soubor složku zaplnil a všechny další se vyhodnotily jako cizí
-    # obsah – čistá instalace pak vytvořila jen 01-cile.md (nález F01).
-    $konceptCesta = Join-Path $targetRoot $values['KONCEPT']
-    $konceptObsazen = (Test-Path -LiteralPath $konceptCesta -PathType Leaf) -or
-        ((Test-Path -LiteralPath $konceptCesta -PathType Container) -and
-         @(Get-ChildItem -LiteralPath $konceptCesta -Force).Count -gt 0)
+    # Obsazenost konceptu se zjišťuje JEDNOU, před jakýmkoli zápisem (viz výš). Dokud byl
+    # test uvnitř téhle smyčky, první zapsaný soubor složku zaplnil a všechny další se
+    # vyhodnotily jako cizí obsah – čistá instalace pak vytvořila jen 01-cile.md (nález F01).
 
     foreach ($file in Get-ChildItem -LiteralPath $seedRoot -Recurse -File) {
         $relative = $file.FullName.Substring($seedRoot.Length).TrimStart('\', '/').Replace('\', '/')
         # Zdroje pravdy se nezakládají, když je projekt už má jinde (migrace zralého projektu).
-        if ($relative -like 'koncept/*') {
+        # Evidence citací a otázek jsou vlastní registry RBAD, ne část konceptu.
+        # Zakládají se podle své konfigurace i tehdy, když projekt svůj koncept už má.
+        if ($relative -eq 'koncept/citace-autora.md' -or $relative -eq 'koncept/otevrene-otazky.md') {
+            $klic = if ($relative -like '*citace*') { 'CITACE' } else { 'OTAZKY' }
+            if ($values[$klic] -eq 'vypnuto') {
+                $preskoceno.Add("$relative — evidence je vypnutá (-$klic vypnuto)")
+                continue
+            }
+            $relative = $values[$klic]
+        }
+        elseif ($relative -like 'koncept/*') {
             if ($konceptObsazen) {
                 $preskoceno.Add("$relative — projekt má koncept v $($values['KONCEPT'])")
                 continue
@@ -477,7 +535,7 @@ if ($Update) {
 # Pořadí klíčů musí být stabilní, jinak i -Update beze změn vyrobí jiný soubor
 # a v gitu z toho je šum, který se nedá odlišit od skutečné změny.
 $ulozene = [ordered]@{}
-foreach ($key in @('PROJEKT', 'POPIS', 'STACK', 'BUILD', 'TEST', 'KONCEPT', 'ARCHITEKTURA', 'VETEV_VYVOJ', 'VETEV_VYDANI')) {
+foreach ($key in @('PROJEKT', 'POPIS', 'STACK', 'BUILD', 'TEST', 'KONCEPT', 'ARCHITEKTURA', 'CITACE', 'OTAZKY', 'VETEV_VYVOJ', 'VETEV_VYDANI')) {
     $ulozene[$key] = $values[$key]
 }
 $serazeneHashe = [ordered]@{}

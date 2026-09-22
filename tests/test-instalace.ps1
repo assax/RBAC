@@ -195,6 +195,53 @@ Test-Scenar 'F02 — přerušená operace se dokončí obnovou při dalším bě
     Assert-BezZbytku $p
 }
 
+# --- F06: konfigurace cest ------------------------------------------------
+Test-Scenar 'F06 — koncept jako jediný soubor: evidence vznikne vedle něj' {
+    $p = New-Projekt 'f06a'
+    [IO.File]::WriteAllText((Join-Path $p 'SPEC.md'), "# Spec`n", [Text.UTF8Encoding]::new($false))
+    $r = Invoke-Instalator @('-Target', $p, '-Popis', 'test', '-Koncept', 'SPEC.md')
+    Assert-True ($r.Kod -eq 0) "Instalace s konceptem v souboru selhala: $($r.Vystup)"
+    Assert-True (Test-Path -LiteralPath (Join-Path $p 'citace-autora.md') -PathType Leaf) `
+        'Evidence citací nevznikla vedle konceptu.'
+    Assert-True (Test-Path -LiteralPath (Join-Path $p 'otevrene-otazky.md') -PathType Leaf) `
+        'Evidence otázek nevznikla vedle konceptu.'
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $p 'SPEC.md/citace-autora.md'))) `
+        'Něco se pokusilo vnořit do souboru.'
+
+    $vystup = & pwsh -NoProfile -File (Join-Path $p 'tools/new-citace.ps1') -Text 'zkouska' 2>&1 | Out-String
+    Assert-True ($LASTEXITCODE -eq 0) "new-citace s konceptem v souboru selhal: $vystup"
+}
+
+Test-Scenar 'F06 — vlastní architektura se propíše do všech odkazů' {
+    $p = New-Projekt 'f06b'
+    $r = Invoke-Instalator @('-Target', $p, '-Popis', 'test', '-Architektura', 'architecture')
+    Assert-True ($r.Kod -eq 0) "Instalace selhala: $($r.Vystup)"
+    Assert-True (Test-Path -LiteralPath (Join-Path $p 'architecture')) 'Zdroj architektury nevznikl.'
+    foreach ($f in @('dev/README.md', 'koncept/README.md')) {
+        $cesta = Join-Path $p $f
+        if (-not (Test-Path -LiteralPath $cesta -PathType Leaf)) { continue }
+        $text = [IO.File]::ReadAllText($cesta)
+        Assert-True ($text -notmatch 'ARCHITEKTURA\.md') "$f pořád odkazuje na ARCHITEKTURA.md."
+    }
+}
+
+Test-Scenar 'F06 — vypnutá evidence citací nenainstaluje ani nástroj' {
+    $p = New-Projekt 'f06c'
+    $r = Invoke-Instalator @('-Target', $p, '-Popis', 'test', '-Citace', 'vypnuto')
+    Assert-True ($r.Kod -eq 0) "Instalace s vypnutými citacemi selhala: $($r.Vystup)"
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $p 'tools/new-citace.ps1'))) `
+        'Nástroj citací se nainstaloval, přestože evidence je vypnutá.'
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $p 'koncept/citace-autora.md'))) `
+        'Evidence citací vznikla, přestože je vypnutá.'
+}
+
+Test-Scenar 'F06 — evidence uvnitř konceptu-souboru se odmítne' {
+    $p = New-Projekt 'f06d'
+    [IO.File]::WriteAllText((Join-Path $p 'SPEC.md'), "# Spec`n", [Text.UTF8Encoding]::new($false))
+    $r = Invoke-Instalator @('-Target', $p, '-Popis', 'test', '-Koncept', 'SPEC.md', '-Citace', 'SPEC.md/citace.md')
+    Assert-True ($r.Kod -ne 0) 'Cesta dovnitř souboru prošla.'
+}
+
 # --- ostatní --------------------------------------------------------------
 Test-Scenar 'WhatIf nevytvoří nic' {
     $p = Join-Path $koren 'whatif'

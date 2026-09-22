@@ -5,7 +5,7 @@ v `AGENTS.md`, sekce *Zdroje pravdy*). Autor je projde a rozhodne; vyřešený b
 do *Vyřešeno* s rozhodnutím a datem.
 
 Otevřené otázky k **obsahu** (co se staví, jak se to chová) patří do
-`{{KONCEPT}}/otevrene-otazky.md`, ne sem.
+`{{OTAZKY}}`, ne sem.
 
 ## Otevřené
 
