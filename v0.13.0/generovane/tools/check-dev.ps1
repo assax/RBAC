@@ -153,6 +153,81 @@ foreach ($soubor in $archiv) {
     }
 }
 
+
+# --- uzavřené sprinty versus jejich položky --------------------------------
+# Poslední bod z původního zadání check-dev: uzavřený sprint hlásí hotovou práci, ale
+# položka v registru zůstala 'čeká'. Odběratel pak čte, že se nic nestalo. Párování
+# vede přes sloupec Rozsah v indexu sprintů (položka 17 backlogu).
+$sloupecRozsahu = -1
+if ($hlavicka.Count -eq 1) {
+    $nazvy = @($hlavicka[0] -split '\|')
+    for ($i = 0; $i -lt $nazvy.Count; $i++) {
+        if ($nazvy[$i].Trim() -eq 'Rozsah') { $sloupecRozsahu = $i; break }
+    }
+}
+
+function Get-StavZTabulky {
+    param([string] $Cesta, [string] $Cislo)
+    if (-not (Test-Path -LiteralPath $Cesta -PathType Leaf)) { return $null }
+    $text = [IO.File]::ReadAllText($Cesta)
+    $radkyT = @($text -split "`r?`n" | Where-Object { $_ -match '^\|' })
+    if ($radkyT.Count -eq 0) { return $null }
+    $sloupec = -1
+    foreach ($r in $radkyT) {
+        $bunky = @($r -split '\|')
+        for ($i = 0; $i -lt $bunky.Count; $i++) {
+            if ($bunky[$i].Trim() -eq 'Stav') { $sloupec = $i; break }
+        }
+        if ($sloupec -ge 0) { break }
+    }
+    if ($sloupec -lt 0) { return $null }
+    foreach ($r in $radkyT) {
+        $bunky = @($r -split '\|')
+        if ($bunky.Count -le $sloupec) { continue }
+        if ($bunky[1].Trim() -ne $Cislo) { continue }
+        return $bunky[$sloupec].Trim()
+    }
+    return $null
+}
+
+if ($sloupecStavu -ge 0 -and $sloupecRozsahu -ge 0) {
+    $backlogPath = Join-Path $repoRoot 'BACKLOG.md'
+    foreach ($radek in $radky) {
+        $bunky = @($radek -split '\|')
+        if ($bunky.Count -le [Math]::Max($sloupecStavu, $sloupecRozsahu)) { continue }
+        if ($bunky[$sloupecStavu].Trim() -ne 'hotovo') { continue }
+        $cisloSprintu = $bunky[1].Trim()
+        $rozsah = $bunky[$sloupecRozsahu].Trim()
+
+        # BACKLOG 3 nebo BACKLOG 3, 5–7
+        $mB = [regex]::Match($rozsah, '\b(?:BACKLOG|CHANGES)\s+([0-9,– -]+)')
+        if ($mB.Success) {
+            foreach ($cislo in [regex]::Matches($mB.Groups[1].Value, '\d+')) {
+                $stavPolozky = Get-StavZTabulky $backlogPath $cislo.Value
+                if ($null -eq $stavPolozky) {
+                    $varovani.Add("Sprint $cisloSprintu je hotový a hlásí BACKLOG $($cislo.Value), ale taková položka v BACKLOG.md není.")
+                }
+                elseif ($stavPolozky -eq 'čeká') {
+                    $chyby.Add("Sprint $cisloSprintu je hotový, ale položka $($cislo.Value) v BACKLOG.md pořád hlásí 'čeká'.")
+                }
+            }
+        }
+
+        # Z-007
+        $mZ = [regex]::Match($rozsah, '\bZ-(\d{3})\b')
+        if ($mZ.Success -and (Test-Path -LiteralPath $zadaniDir -PathType Container)) {
+            $id = 'Z-' + $mZ.Groups[1].Value
+            $soubor = @(Get-ChildItem -LiteralPath $zadaniDir -Filter "$id-*.md" -File)
+            if ($soubor.Count -eq 1) {
+                $m = [regex]::Match([IO.File]::ReadAllText($soubor[0].FullName), '(?m)^\|\s*\*\*Stav\*\*\s*\|\s*(.+?)\s*\|\s*$')
+                if ($m.Success -and $m.Groups[1].Value -eq 'čeká') {
+                    $chyby.Add("Sprint $cisloSprintu je hotový, ale zadání $id pořád hlásí 'čeká'.")
+                }
+            }
+        }
+    }
+}
+
 # --- zadání ---------------------------------------------------------------
 # Kontrola je obousměrná: ID ↔ právě jeden soubor ↔ právě jeden řádek registru, a stav
 # v souboru se musí shodovat se stavem v registru. Dřív se ověřoval jen výskyt ID v textu

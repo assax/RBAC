@@ -213,6 +213,41 @@ Test-Scenar 'A04 — sync-zadani -Check pozná rozejití' {
     Assert-True ($LASTEXITCODE -ne 0) '-Check nepoznal, že se registr rozešel s hlavičkou.'
 }
 
+Test-Scenar '17 — hotový sprint s položkou BACKLOG ve stavu čeká se odmítne' {
+    $p = New-Projekt 'sprintbacklog'
+    $backlog = Join-Path $p 'BACKLOG.md'
+    $text = [IO.File]::ReadAllText($backlog).TrimEnd() + "`n| 3 | 2026-01-01 | zkouška | čeká |`n"
+    [IO.File]::WriteAllText($backlog, $text, [Text.UTF8Encoding]::new($false))
+
+    $zaznam = Join-Path $p 'dev/sprinty/sprint-001-zkouska.md'
+    [IO.File]::WriteAllText($zaznam, "# Sprint 001`n", [Text.UTF8Encoding]::new($false))
+    $index = Join-Path $p 'dev/SPRINTY.md'
+    $it = [IO.File]::ReadAllText($index).TrimEnd() +
+        "`n| 001 | zkouška | 2026-01-01 | 2026-01-02 | 1d | hotovo | – | BACKLOG 3 | [sprint-001](sprinty/sprint-001-zkouska.md) |`n"
+    [IO.File]::WriteAllText($index, $it, [Text.UTF8Encoding]::new($false))
+
+    $r = Invoke-Check $p
+    Assert-True ($r.Kod -ne 0) 'Hotový sprint s čekající položkou prošel.'
+    Assert-True ($r.Vystup -match "pořád hlásí") "Chybí vysvětlení: $($r.Vystup)"
+}
+
+Test-Scenar '17 — hotový sprint s hotovou položkou projde' {
+    $p = New-Projekt 'sprintbacklogok'
+    $backlog = Join-Path $p 'BACKLOG.md'
+    $text = [IO.File]::ReadAllText($backlog).TrimEnd() + "`n| 3 | 2026-01-01 | zkouška | hotovo |`n"
+    [IO.File]::WriteAllText($backlog, $text, [Text.UTF8Encoding]::new($false))
+
+    $zaznam = Join-Path $p 'dev/sprinty/sprint-001-zkouska.md'
+    [IO.File]::WriteAllText($zaznam, "# Sprint 001`n", [Text.UTF8Encoding]::new($false))
+    $index = Join-Path $p 'dev/SPRINTY.md'
+    $it = [IO.File]::ReadAllText($index).TrimEnd() +
+        "`n| 001 | zkouška | 2026-01-01 | 2026-01-02 | 1d | hotovo | – | BACKLOG 3 | [sprint-001](sprinty/sprint-001-zkouska.md) |`n"
+    [IO.File]::WriteAllText($index, $it, [Text.UTF8Encoding]::new($false))
+
+    $r = Invoke-Check $p
+    Assert-True ($r.Kod -eq 0) "Srovnaný stav hlásí chyby: $($r.Vystup)"
+}
+
 Remove-Item -LiteralPath $koren -Recurse -Force -ErrorAction SilentlyContinue
 
 $selhalo = @($vysledky | Where-Object { -not $_.Ok })

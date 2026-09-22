@@ -16,8 +16,16 @@ Technologie: **{{STACK}}**.
   sprinty a zadání `dev/`, rozcestník `README.md`.
 - Nápady a rozhodnutí autora k obsahu se zapisují do `{{KONCEPT}}`. Technické dopady
   do `{{ARCHITEKTURA}}`.
-- **Rozpor nebo nejasnost agenta nezastavuje.** Je-li si řešením prakticky jistý (~99 %) a zapadá do
-  konceptu i architektury, použije ho; trvalé technické rozhodnutí zapíše do `{{ARCHITEKTURA}}`.
+- **Rozpor nebo nejasnost agenta nezastavuje.** Rozhoduje **třída rozhodnutí**, ne odhad jistoty
+  v procentech — ten se nedá ověřit ani rozporovat:
+
+  | Třída | Příklad | Co s tím |
+  |---|---|---|
+  | vratné technické rozhodnutí **uvnitř** zadání | název proměnné, rozdělení funkce, pořadí kroků | agent rozhodne sám |
+  | trvalé technické rozhodnutí | struktura modulu, volba knihovny | agent rozhodne a zapíše do `{{ARCHITEKTURA}}` |
+  | změna **chování**, datového formátu nebo rozsahu | co se uživateli zobrazí, formát uloženého souboru | rozhoduje **autor**; bod do `dev/OTEVRENE.md`, dotčená část se přeskočí |
+
+  Použije-li agent první dvě třídy, pokračuje bez ptaní.
   Jinak bod zapíše do `dev/OTEVRENE.md` (co, proč nejisté, varianty, doporučení), dotčenou část
   přeskočí a pokračuje vším ostatním. Rozhodnutí o obsahu a chování jsou ale **autorova** –
   agent navrhuje, nerozhoduje; otázky k nim se značí `[?]` a patří do `{{KONCEPT}}`.
@@ -98,9 +106,12 @@ autor. Není to třetí stálá role a **nemá vlastní frontu** – proběhne, 
 **Jsi-li spuštěn jako revizor, přečti si nejdřív `dev/revize/README.md`** – je tam povinný formát
 záznamu, priority a co do nálezu patří. Bez něj nezačínej.
 
-- **Musí být nezávislý.** Revizi dělá **jiný model v čerstvé session**, ideálně od jiného dodavatele.
-  Revize provedená toutéž session, která práci dělala, **se nepočítá**: potvrdí vlastní předpoklady.
-  Právě neznalost toho, „jak to bylo myšleno“, je celá hodnota téhle role.
+- **Musí být nezávislý.** Revize provedená toutéž session, která práci dělala, **se nepočítá**:
+  potvrdí vlastní předpoklady. Právě neznalost toho, „jak to bylo myšleno“, je celá hodnota role.
+  Proto **čerstvá session** a jiný model, ideálně od jiného dodavatele.
+
+  Jiný dodavatel je ale forma diverzity, ne měřítko kvality. Kvalitu revize dokládá **čerstvý
+  kontext, vymezený rozsah, konkrétní reprodukce a ověření oprav** — ne rozdíl v názvu modelu.
 - **Vlastní `dev/revize/**`** s jedinou výjimkou: poslední tabulku *Zařazení nálezů* v záznamu
   doplňuje architekt (řádek 5 tabulky vlastnictví). Všechno ostatní jen čte. **Nic neopravuje** –
   jinak z něj je třetí zapisovatel do sdíleného stromu a jsme zpátky u kolizí.
@@ -184,7 +195,12 @@ do `{{KONCEPT}}`. Soubor na úkol: `dev/zadani/Z-NNN-kratky-nazev.md`; čísla p
   v `{{KONCEPT}}`**. Hodnoty, rozměry, názvy položek a cesty k podkladům se **opisují do zadání**,
   neodkazují se.
 - Chybí-li vývojáři při práci údaj, **napíše žádost do svého statusu** a architekt zadání doplní;
-  neimprovizuje a nechodí do `{{KONCEPT}}`.
+  neimprovizuje. Sebestačné zadání zůstává standardem a vývojář `{{KONCEPT}}` běžně nečte —
+  je to úspora kontextu, ne utajení.
+
+  **Úzká výjimka:** má-li vývojář podezření, že zadání je v rozporu se zdrojem pravdy,
+  smí **cílené místo přečíst**, aby rozpor doložil. Nedává mu to právo tam zapisovat ani
+  procházet `{{KONCEPT}}` kvůli doplnění chybějícího údaje — ten se pořád řeší žádostí.
 - `BACKLOG.md` zůstává **vývojářův**: zadání říká *co a proč*, `BACKLOG.md` drží *rozbor, dopady a stav*.
 
 ### Krátký pracovní cyklus vývojáře
@@ -221,6 +237,27 @@ do `{{KONCEPT}}`. Soubor na úkol: `dev/zadani/Z-NNN-kratky-nazev.md`; čísla p
    *Důvod: pravidla výš řeší kolizi mezi session navzájem, ne kolizi **autor → nesprávná session**.*
    **Autor tím není omezen** – pokyn platí vždy; mění se jen to, **kdo ho zapíše**.
 
+### Společný git index
+
+Vlastnictví souborů řeší, kdo do čeho píše. **Neřeší, co skončí v commitu** — index je nad
+sdíleným stromem společný, takže široké `git add` snadno přibalí rozdělanou práci druhé
+session a přepnutí větve ji zasáhne taky (nález A02).
+
+1. **Nikdy `git add -A` ani `git add .`** Stageuj **výslovný seznam souborů**, které jsi sám změnil.
+2. **Před commitem si přečti, co je ve stage** (`git diff --cached --name-only`) a ověř, že tam
+   není nic cizího.
+3. **Hook to hlídá za tebe.** `tools/install-hooks.ps1` nainstaluje `pre-commit`, který commit
+   s cizími soubory zastaví. Hooky se neklonují, takže si ho musí nainstalovat každý.
+   Obejít jde `git commit --no-verify`; pak to patří do statusu i s důvodem.
+4. **Cizí staged změny neodstraňuj.** `git restore --staged` nad cizím souborem je zásah do
+   práce druhé session. Ozvi se jí.
+5. **Při vydání se zastavují zápisy.** Přepnutí větve mění strom oběma; kdo vydává, řekne to
+   dopředu a druhá session do dokončení nic nezapisuje.
+
+Tahle pravidla stačí pro dvě session nad jedním stromem. **Přibudou-li další vývojáři**, tohle
+neškáluje: pak patří izolované worktrees a integrační vlastník, a pravidlo o jednom otevřeném
+sprintu se musí změnit.
+
 ## Deterministickou práci dělá skript, ne model
 
 **Co má pokaždé stejný postup a jde ověřit, patří do `tools/`** – ne do tokenů. Model skript napíše
@@ -252,7 +289,9 @@ a jakékoli ověření, které by se jinak dělalo očima.
 - **Archiv `dev/sprinty/` se při běžné práci nečte, nevypisuje ani neskenuje, a to ani plošným
   hledáním.** Otevírá se jen při retrospektivě, auditu nebo cíleném dohledání konkrétního sprintu.
 - **Ověřuje se lokálně** (`{{BUILD}}`, `{{TEST}}`); na CI se nečeká. Při zelených testech se commituje
-  a pokračuje bez čekání na autora.
+  a pokračuje bez čekání na autora. **Platí to pro pokračování v práci, ne pro převzetí a vydání:**
+  task se smí přepnout na `převzato` a verze vydat až po předepsaných integračních kontrolách.
+  Lokální zelená je podmínka nutná, ne postačující.
 - Časy zjišťuj příkazem (`Get-Date -Format 'yyyy-MM-dd HH:mm'`), nehádej je.
 - Drobné úkoly mimo sprint se do `dev/` nezapisují.
 - **Jeden souvislý cíl z jednoho zadání = jeden otevřený sprint.** Navazující malé iterace, opravy
@@ -288,6 +327,9 @@ a jakékoli ověření, které by se jinak dělalo očima.
   v sekci nejvýš jednou). Položka začíná tučným shrnutím na jeden řádek, pod ním stručně *proč*.
 - Commit popisuje totéž co CHANGELOG. CHANGELOG je česky.
 - Značení **SemVer 0.x**. Vydává se **na pokyn autora**, typicky po sprintu, když je „co vydat“.
+  SemVer 0.x, čeština a tohle rozložení složek jsou **výchozí profil RBAD**, ne vlastnost
+  metodiky. Projekt, kterému nesedí, je změní v `AGENTS.md` § *Zásady projektu*; role, vlastnictví
+  a protokol zápisu platí dál.
 - Mezi vydáními se změny dál sbírají v BACKLOG a vyvíjí sprinty; CHANGELOG plní `[Nevydáno]`.
 
 ## Stavba a ověřování

@@ -80,6 +80,36 @@ Rozpracováno ve `v0.13.0/`.
   se rozešly, aniž něco zapisuje. Dvě ručně udržované kopie téhož stavu se vždycky rozešly.
   Nález A04.
 
+### Změněno (zásady)
+
+- **Místo „prakticky jistý ~99 %“ třídy rozhodnutí.** Odhad jistoty v procentech se nedá
+  ověřit ani rozporovat. Nově rozhoduje, **o jakou třídu rozhodnutí jde**: vratné technické
+  rozhodnutí uvnitř zadání a trvalé technické rozhodnutí dělá agent sám, zatímco změna
+  chování, datového formátu nebo rozsahu patří autorovi. Nález A06.
+- **Úzká výjimka ze zákazu čtení konceptu.** Sebestáčné zadání zůstává standardem, ale
+  má-li vývojář podezření na rozpor se zdrojem pravdy, smí cílené místo přečíst, aby ho doložil.
+  Právo zápisu tím nevzniká a chybějící údaj se pořád řeší žádostí. Nález A06.
+- **„Na CI se nečeká“ platí pro pokračování v práci, ne pro převzetí a vydání.** Lokální
+  zelená je podmínka nutná, ne postačující. Nález A06.
+- **SemVer 0.x, čeština a rozložení složek jsou výchozí profil**, ne vlastnost metodiky.
+  Projekt, kterému nesedí, je změní v § *Zásady projektu*; role, vlastnictví a protokol zápisu
+  platí dál. Nález A06.
+- **Nezávislost revize se dokládá obsahem, ne jménem modelu.** Jiný dodavatel je forma
+  diverzity; kvalitu dokládá čerstvý kontext, vymezený rozsah, konkrétní reprodukce
+  a ověření oprav. Nález A06.
+
+### Přidáno (git)
+
+- **Pravidla pro společný git index.** Vlastnictví souborů neřeší, co skončí v commitu —
+  index je nad sdíleným stromem společný. `AGENTS.md` § *Společný git index* nově zakazuje
+  `git add -A`, žádá kontrolu staged diffu, zakazuje odstraňovat cizí staged změny a popisuje
+  zastavení zápisů při vydání. Navíc říká, že pro víc než dva vývojáře to nestačí. Nález A02.
+- **`tools/check-vlastnictvi.ps1`** — strojová podoba tabulky vlastnictví. Vyhodnotí staged
+  soubory proti roli, kterou session drží, se stejným pravidlem přednosti.
+- **`tools/install-hooks.ps1`** — nainstaluje `pre-commit`, který commit s cizími soubory
+  zastaví. Hooky se neklonují, takže si ho musí nainstalovat každý; obejít jde `--no-verify`.
+  Položka 16 backlogu, nedodělaná od 0.2.0.
+
 ### Změněno (konfigurace)
 
 - **Evidence citací a otázek jsou samostatně konfigurovatelné.** Instalátor deklaroval, že
@@ -103,9 +133,20 @@ Rozpracováno ve `v0.13.0/`.
   a fronta smí odkazovat jen na existující zadání. Kontroluje se také platnost stavu každého
   řádku indexu sprintů, včetně archivovaných; sloupec se hledá podle hlavičky, ne podle pevné
   pozice. Nález F05.
+- **`check-dev` páruje uzavřený sprint s jeho položkou.** Sprint ve stavu `hotovo` nesmí
+  odkazovat na položku `BACKLOG.md` nebo zadání, které pořád hlásí `čeká`. Párování vede
+  přes sloupec *Rozsah* v indexu sprintů. Položka 17 backlogu, nedodělaná od 0.3.0.
 - **`check-dev -Strict`.** Popis sliboval kód 1 při nálezu, ale delta limit statusu jen varoval
   a vracel nulu. Nově je v popisu výslovně, že upozornění návratový kód nemění, a `-Strict`
   je pro CI zpřísní na chyby.
+
+### Opraveno (spolehlivost)
+
+- **Nahrazení souboru se opakuje, když ho krátce drží jiný proces.** Na Windows drží soubor
+  i antivir nebo indexer, takže `File.Replace` občas selhalo bez jakékoli kolize mezi session.
+  Projevovalo se to jako test, který jednou za čas spadl a podruhé prošel — a takový test učí
+  ignorovat červené. Instalátor i procesní nástroje to teď zkoušejí dvanáctkrát s prodlužující
+  se pauzou.
 
 ### Přidáno
 

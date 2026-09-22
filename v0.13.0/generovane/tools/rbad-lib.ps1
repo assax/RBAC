@@ -57,6 +57,29 @@ function Invoke-Serialized {
     finally { $stream.Dispose() }
 }
 
+function Invoke-SOpakovanim {
+    <#
+    .SYNOPSIS
+    Zopakuje souborovou operaci, kterou zadržel jiný proces.
+    .DESCRIPTION
+    Na Windows drží soubor krátce i antivir nebo indexer, takže nahrazení souboru může
+    selhat, aniž by šlo o kolizi mezi session. Bez opakování z toho je test, který jednou
+    za čas spadne, a tím se vychová zvyk ignorovat červenou.
+    #>
+    param([Parameter(Mandatory)] [scriptblock] $Telo, [int] $Pokusu = 12)
+    for ($i = 1; $i -le $Pokusu; $i++) {
+        try { return & $Telo }
+        catch [IO.IOException] {
+            if ($i -eq $Pokusu) { throw }
+            Start-Sleep -Milliseconds (30 * $i)
+        }
+        catch [UnauthorizedAccessException] {
+            if ($i -eq $Pokusu) { throw }
+            Start-Sleep -Milliseconds (30 * $i)
+        }
+    }
+}
+
 function Set-TextAtomic {
     <#
     .SYNOPSIS
@@ -75,13 +98,13 @@ function Set-TextAtomic {
     [IO.File]::WriteAllText($tmp, $Text, $kodovani)
     if (Test-Path -LiteralPath $Path -PathType Leaf) {
         $bak = "$Path.rbad-bak"
-        [IO.File]::Replace($tmp, $Path, $bak, $true)
+        Invoke-SOpakovanim { [IO.File]::Replace($tmp, $Path, $bak, $true) }
         if (Test-Path -LiteralPath $bak -PathType Leaf) {
             Remove-Item -LiteralPath $bak -Force -ErrorAction SilentlyContinue
         }
     }
     else {
-        [IO.File]::Move($tmp, $Path)
+        Invoke-SOpakovanim { [IO.File]::Move($tmp, $Path) }
     }
 }
 

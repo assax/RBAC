@@ -18,18 +18,19 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 8 | 2026-09-21 | **F08/P2** Seed nese procesní pravidla, která `-Update` nikdy neaktualizuje → drift mezi projekty (viz 23) | čeká |
 | 9 | 2026-09-21 | **F09/P3** Kopírovatelné příkazy mají rozžrané escape sekvence; chybí lint na řídicí znaky | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 10 | 2026-09-21 | **A01** Sdílený pracovní strom nemá serializaci procesních zápisů (citace, sprinty, role) | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 11 | 2026-09-21 | **A02** Vlastnictví souborů neřeší společný git index a přepínání větví | čeká |
+| 11 | 2026-09-21 | **A02** Vlastnictví souborů neřeší společný git index a přepínání větví | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 12 | 2026-09-21 | **A03** Stavový model nepokrývá blokaci, převzetí proti kritériím a změnu zadání za běhu | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 13 | 2026-09-21 | **A04** Jeden výsledek má víc ručně udržovaných kopií stavu; chybí kanonický zdroj | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 14 | 2026-09-21 | **A05** Migrace existujícího projektu nemá kontrakt; `-Force` není migrační strategie (viz 23) | čeká |
-| 15 | 2026-09-21 | **A06** Některé zásady jsou příliš absolutní pro obecný framework (~99 %, zákaz čtení konceptu, SemVer 0.x, čeština) | čeká |
-| 16 | 2026-09-21 | **Pre-commit hook na vlastnictví souborů** — „jeden soubor = jeden zapisovatel“ dnes drží jen paměť modelu | čeká |
-| 17 | 2026-09-21 | **Kontrola, že položka `BACKLOG.md` nezůstala `čeká`, když ji uzavřený sprint hlásí hotovou** — vyžaduje spolehlivé párování sprintu s položkou | čeká |
+| 15 | 2026-09-21 | **A06** Některé zásady jsou příliš absolutní pro obecný framework (~99 %, zákaz čtení konceptu, SemVer 0.x, čeština) | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 16 | 2026-09-21 | **Pre-commit hook na vlastnictví souborů** — „jeden soubor = jeden zapisovatel“ dnes drží jen paměť modelu | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 17 | 2026-09-21 | **Kontrola, že položka `BACKLOG.md` nezůstala `čeká`, když ji uzavřený sprint hlásí hotovou** — vyžaduje spolehlivé párování sprintu s položkou | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 18 | 2026-09-21 | **Regresní sada** — v repu není žádná automatická kontrola; F01 je regrese, kterou by test zachytil | částečně — `tests/` pokrývá vlnu 1, chybí scénáře rolí, souběhu a konzistence |
 | 19 | 2026-09-21 | **`{{RBAD_CESTA}}` na kořen repa + řízená migrace podle verze v manifestu** | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 27 | 2026-09-22 | **Nahrazení souboru selhávalo, když ho krátce držel jiný proces** — projevovalo se jako flaky test; nalezeno během celé sady | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 26 | 2026-09-22 | **Test souběhu jednou selhal a nešel reprodukovat** — `test-role-soubeh.ps1` v jednom běhu celé sady spadl, samostatně i v dalších pěti bězích prošel; příčina neznámá | čeká |
 | 25 | 2026-09-22 | **Projekt nedostával `.gitattributes`** — git na Windows převáděl zapsané LF na CRLF; nalezeno testem souběhu | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 24 | 2026-09-21 | **Pořadí klíčů v manifestu nebylo stabilní** — `-Update` beze změn mohl vyrobit jiný soubor; nalezeno regresní sadou | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
@@ -50,6 +51,11 @@ vysvětlení. **Není to ale potvrzená příčina.**
 
 Flaky test je horší než žádný test, protože učí ignorovat červenou. Až se to zopakuje,
 zachytit celý výstup sady do souboru, ne jen návratový kód.
+
+**Doplněno 2026-09-22:** zopakovalo se to, tentokrát se zachyceným výstupem — selhalo
+`Set-TextAtomic` při `File.Replace`. Příčina je nejspíš tahle a je opravená v položce 27
+(opakování s prodlužující se pauzou). Ponecháno otevřené, protože **první pád byl v jiné
+sadě** a nevím jistě, že šlo o totéž; po několika čistých bězích celé sady to zavřít.
 
 ---
 

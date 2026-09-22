@@ -82,6 +82,8 @@ $Generovane = @(
     'tools/new-citace.ps1',
     'tools/claim-role.ps1',
     'tools/sync-zadani.ps1',
+    'tools/check-vlastnictvi.ps1',
+    'tools/install-hooks.ps1',
     'dev/revize/README.md'
 )
 
@@ -168,6 +170,21 @@ function Write-TextFile {
 # ruční změnu (nález F02). Proto: celý plán se připraví v paměti, žurnál se zapíše před prvním
 # dotykem a každý soubor se nahradí atomicky se zálohou.
 
+function Invoke-SOpakovanim {
+    param([Parameter(Mandatory)] [scriptblock] $Telo, [int] $Pokusu = 12)
+    for ($i = 1; $i -le $Pokusu; $i++) {
+        try { return & $Telo }
+        catch [IO.IOException] {
+            if ($i -eq $Pokusu) { throw }
+            Start-Sleep -Milliseconds (30 * $i)
+        }
+        catch [UnauthorizedAccessException] {
+            if ($i -eq $Pokusu) { throw }
+            Start-Sleep -Milliseconds (30 * $i)
+        }
+    }
+}
+
 function Set-FileAtomic {
     param([string] $Path, [string] $Text)
     $dir = Split-Path -Parent $Path
@@ -177,11 +194,15 @@ function Set-FileAtomic {
     $kodovani = if ([IO.Path]::GetExtension($Path) -eq '.ps1') { $Utf8Bom } else { $Utf8 }
     $tmp = "$Path.rbad-tmp"
     [IO.File]::WriteAllText($tmp, $Text.Replace("`r`n", "`n"), $kodovani)
-    if (Test-Path -LiteralPath $Path -PathType Leaf) {
-        [IO.File]::Replace($tmp, $Path, "$Path.rbad-bak", $true)
-    }
-    else {
-        [IO.File]::Move($tmp, $Path)
+    # Na Windows drží soubor krátce i antivir nebo indexer; bez opakování z toho je
+    # náhodné selhání, které vypadá jako kolize mezi session, ale žádná není.
+    Invoke-SOpakovanim {
+        if (Test-Path -LiteralPath $Path -PathType Leaf) {
+            [IO.File]::Replace($tmp, $Path, "$Path.rbad-bak", $true)
+        }
+        else {
+            [IO.File]::Move($tmp, $Path)
+        }
     }
 }
 
