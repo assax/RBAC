@@ -16,6 +16,37 @@ v `install.ps1` rozpracované verze a přidej řádek sem.
 
 Zatím nic; další verze založí vlastní složku.
 
+## [0.14.0] – 2026-09-22
+
+### Přidáno
+
+- **`docs/jak-to-funguje.md` — souvislý výklad procesu pro lidi.** Popis RBAD byl dosud
+  rozsekaný: `README.md` řešil instalaci a údržbu, kanonická pravidla ležela v šabloně
+  `vX.Y.Z/generovane/AGENTS.md` a nic na ni nesměrovalo. Kdo chtěl pochopit, jak to funguje,
+  neměl kde začít.
+
+  Dokument **není autoritativní** a říká to hned v prvním odstavci: při rozporu platí
+  `AGENTS.md`. Je to výklad, ne druhá kopie pravidel — proto vysvětluje *proč*, zatímco
+  `AGENTS.md` říká *co*.
+
+  **Jeden pro celý repozitář, ne po verzích.** Dokument, který se má udržovat, nemůže bydlet
+  ve složce, o které vlastní pravidlo říká „vydaná se už nemění"; byly by z toho zmrazené
+  kopie, které zastarají. V hlavičce nese, kterou verzi popisuje; historii drží `CHANGELOG.md`.
+
+- **Rozcestník v `README.md`.** Tabulka „chci vědět X → jdi sem“ hned nahoře, včetně
+  upozornění, že README je o instalaci a údržbě, ne o procesu.
+
+- **Odkaz na dokumentaci v rozcestníku projektu.** `seed/README.md` nově míří na
+  `{{RBAD_CESTA}}/docs/jak-to-funguje.md`, takže ho najde i ten, kdo vidí jen projekt.
+
+### Změněno (nástroje repa)
+
+- **`tests/test-texty.ps1` hlídá, že dokumentace nezastará potichu.** Prózu synchronizovat
+  automaticky nejde, strukturu ano: dokument musí zmiňovat aktuální verzi a **každý** nástroj
+  z `generovane/tools/`, a naopak nesmí zmiňovat nástroj, který už neexistuje. Kdo přidá
+  nástroj a zapomene na dokumentaci, dozví se to od testu, ne od čtenáře za půl roku.
+  Kontroluje se i platnost odkazů uvnitř `docs/`.
+
 ## [0.13.0] – 2026-09-22
 
 Vyřízen zbytek nálezů architektonické revize 0.10.1 a dva nedodělky z backlogu.

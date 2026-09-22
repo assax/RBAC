@@ -3,6 +3,19 @@
 Referenční podoba procesu, kterým se v těchto projektech vyvíjí s více agenty. Vypreparováno
 z `game-2d-platformer` (2026-09-21). Tady se flow **udržuje**; do projektů se **instaluje**.
 
+## Kudy dál
+
+| Chci vědět | Kde |
+|---|---|
+| **jak to celé funguje** — souvislý výklad pro lidi | [docs/jak-to-funguje.md](docs/jak-to-funguje.md) |
+| kanonická pravidla, kterými se řídí agent | [v0.14.0/generovane/AGENTS.md](v0.14.0/generovane/AGENTS.md) |
+| jak RBAD nainstalovat do projektu | § *Použití* níž |
+| jak pracovat na RBAD samotném | [AGENTS.md](AGENTS.md) |
+| co se měnilo a co se plánuje | [CHANGELOG.md](CHANGELOG.md), [BACKLOG.md](BACKLOG.md) |
+
+Tenhle README je o **instalaci a údržbě RBAD**. Chceš-li pochopit proces, začni prvním řádkem
+tabulky; kanonická pravidla jsou ve druhém a při rozporu platí ona.
+
 ## Co to je
 
 Dvě session nad jedním pracovním stromem, každá s jasně vymezeným vlastnictvím souborů:

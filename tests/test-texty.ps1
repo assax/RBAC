@@ -39,6 +39,11 @@ foreach ($n in @('AGENTS.md', 'BACKLOG.md', 'CHANGELOG.md', 'README.md', 'REQUES
     $c = Join-Path $repo $n
     if (Test-Path -LiteralPath $c -PathType Leaf) { $soubory.Add((Get-Item -LiteralPath $c)) }
 }
+$docsDir = Join-Path $repo 'docs'
+if (Test-Path -LiteralPath $docsDir -PathType Container) {
+    Get-ChildItem -LiteralPath $docsDir -Recurse -File -Filter '*.md' |
+        ForEach-Object { $soubory.Add($_) }
+}
 
 $chyby = [Collections.Generic.List[string]]::new()
 
@@ -73,15 +78,46 @@ foreach ($f in $soubory) {
     }
 }
 
-# 4) mrtvé relativní odkazy v kořenové dokumentaci
-foreach ($n in @('AGENTS.md', 'BACKLOG.md', 'CHANGELOG.md', 'README.md', 'REQUESTS.md', 'MERENI.md')) {
+# 4) docs/ nesmí zastarat potichu
+# Prózu synchronizovat automaticky nejde, ale strukturu ano: kdo přidá nástroj nebo vydá
+# verzi a zapomene na dokumentaci, se to dozví tady, ne od čtenáře za půl roku.
+$doc = Join-Path $repo 'docs/jak-to-funguje.md'
+if (Test-Path -LiteralPath $doc -PathType Leaf) {
+    $textDoc = [IO.File]::ReadAllText($doc)
+
+    if ($textDoc -notmatch [regex]::Escape($Verze)) {
+        $chyby.Add("docs/jak-to-funguje.md — nezmiňuje aktuální verzi $Verze; projdi ho a aktualizuj.")
+    }
+
+    $nastroje = @(Get-ChildItem -LiteralPath (Join-Path $repo "$Verze/generovane/tools") -File -Filter '*.ps1')
+    foreach ($n in $nastroje) {
+        if ($textDoc -notmatch [regex]::Escape($n.Name)) {
+            $chyby.Add("docs/jak-to-funguje.md — nezmiňuje nástroj $($n.Name); buď ho doplň, nebo napiš proč tam nepatří.")
+        }
+    }
+    foreach ($m in [regex]::Matches($textDoc, '`?(?<n>[a-z][a-z-]*\.ps1)`?')) {
+        $jmeno = $m.Groups['n'].Value
+        if ($jmeno -eq 'install.ps1') { continue }
+        if ($nastroje.Name -notcontains $jmeno) {
+            $chyby.Add("docs/jak-to-funguje.md — zmiňuje $jmeno, který ve verzi $Verze neexistuje.")
+        }
+    }
+}
+
+# 5) mrtvé relativní odkazy v kořenové dokumentaci
+$proOdkazy = @(@('AGENTS.md', $repo), @('BACKLOG.md', $repo), @('CHANGELOG.md', $repo),
+    @('README.md', $repo), @('REQUESTS.md', $repo), @('MERENI.md', $repo),
+    @('docs/jak-to-funguje.md', (Join-Path $repo 'docs')))
+foreach ($par in $proOdkazy) {
+    $n = $par[0]
+    $zaklad = $par[1]
     $c = Join-Path $repo $n
     if (-not (Test-Path -LiteralPath $c -PathType Leaf)) { continue }
     $text = [IO.File]::ReadAllText($c)
     foreach ($m in [regex]::Matches($text, '\[[^\]]*\]\(([^)#:]+?)(?:#[^)]*)?\)')) {
         $cil = $m.Groups[1].Value.Trim()
         if ($cil -match '^(https?|mailto):') { continue }
-        $plna = Join-Path $repo $cil
+        $plna = Join-Path $zaklad $cil
         if (-not (Test-Path -LiteralPath $plna)) {
             $chyby.Add("$n — mrtvý odkaz na '$cil'.")
         }
