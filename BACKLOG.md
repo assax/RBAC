@@ -30,6 +30,7 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 31 | 2026-09-23 | **Instalátor nepozná zastaralou hlavičku RBAD od ruční úpravy** — hlavička `dev/zadani/README.md` v symbolonu se vrátila na šablonu z 0.10.1 (otisk přesně sedí na starý manifest), a `-Update` ji přesto odmítl jako ruční změnu; pomohl jen `-Force` | čeká |
 | 30 | 2026-09-23 | **`dev/.rbad.lock` zůstává v projektu** — zámek z 0.13.0 se otevře s `OpenOrCreate` a nikdy nesmaže; v symbolonu se objevil jako necommitnutý soubor | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.2 |
 | 29 | 2026-09-23 | **`sync-zadani.ps1` maže značku projektové části** — přepisuje registr od `## Seznam`, značka je pod ním; příští `-Update` pak soubor odmítne jako ručně změněný. **Symbolon už je zasažený** (commit `b656a3f`) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.2 |
 | 28 | 2026-09-23 | **Zkušební migrace symbolonu 0.10.1 → 0.14.0 našla čtyři chyby** — otisk citlivý na CRLF, evidence citací odvozená mimo existující soubor, `check-dev` nerozumí registru v oddílech, `new-citace -WhatIf` hlásí zápis | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.1 |
@@ -63,6 +64,22 @@ s `OpenOrCreate` a po uvolnění ho nesmaže.
 i když proces spadne. Čekající proces pak může dostat `UnauthorizedAccessException`
 (soubor ve stavu čekajícího smazání), takže smyčka zámku ji musí chytat stejně jako
 `IOException`. Do `seed/.gitignore` to nepatří: skrýt smetí neznamená neudělat ho.
+
+---
+
+## 31 — zastaralá hlavička RBAD není ruční změna
+
+**Zadáno:** 2026-09-23. **Stav:** čeká.
+
+V symbolonu měl `dev/zadani/README.md` hlavičku přesně podle šablony 0.10.1 — otisk
+`1b13f30…` se shoduje s manifestem před migrací. Nejspíš session soubor obnovila z gitu.
+Instalátor zná jen **poslední** otisk, takže to vyhodnotil jako ruční úpravu a jediná cesta
+dál byl `-Force`. Ten je tady bezpečný, ale jen proto, že jsem otisk ručně ověřil.
+
+*Návrh:* manifest si drží i otisky z předchozích verzí (nebo je instalátor spočítá ze
+složek `vX.Y.Z/` v repu). Hlavička, která sedí na **kteroukoli** vydanou šablonu, je
+zastaralá, ne ručně změněná, a přepíše se bez `-Force`. Posiluje to i položku 23: `-Force`
+přestane být běžnou součástí migrace.
 
 ---
 
