@@ -306,6 +306,54 @@ Test-Scenar 'F08 — soubor bez značky se jen vypíše, nepřepisuje se' {
     Assert-True ([IO.File]::ReadAllText($backlog) -eq $bezZnacky) 'Soubor bez značky se přepsal.'
 }
 
+# --- A05: adopce existujícího projektu ------------------------------------
+Test-Scenar 'A05 — -Force zachová původní AGENTS.md místo zahození' {
+    $p = New-Projekt 'a05a'
+    $puvodni = "# Pokyny projektu`n`nTohle si napsal projekt sam a nechce o to prijit.`n"
+    [IO.File]::WriteAllText((Join-Path $p 'AGENTS.md'), $puvodni, [Text.UTF8Encoding]::new($false))
+
+    $r = Invoke-Instalator @('-Target', $p, '-Popis', 'test', '-Force')
+    Assert-True ($r.Kod -eq 0) "Adopce selhala: $($r.Vystup)"
+    $text = [IO.File]::ReadAllText((Join-Path $p 'AGENTS.md'))
+    Assert-True ($text -match 'nechce o to prijit') 'Původní obsah AGENTS.md se ztratil.'
+    Assert-True ($text -match 'Zachováno z původního') 'Chybí vysvětlující poznámka.'
+    Assert-True ($r.Vystup -match 'zachován') "Uživatel se to nedozvěděl: $($r.Vystup)"
+}
+
+Test-Scenar 'A05 — CLAUDE.md bez odkazu na AGENTS.md se vypíše' {
+    $p = New-Projekt 'a05b'
+    [IO.File]::WriteAllText((Join-Path $p 'CLAUDE.md'), "# Vlastni pokyny`n", [Text.UTF8Encoding]::new($false))
+    $r = Invoke-Instalator @('-Target', $p, '-Popis', 'test')
+    Assert-True ($r.Kod -eq 0) "Instalace selhala: $($r.Vystup)"
+    Assert-True ($r.Vystup -match 'neodkazuje na AGENTS.md') "Chybí upozornění: $($r.Vystup)"
+    Assert-True ([IO.File]::ReadAllText((Join-Path $p 'CLAUDE.md')) -notmatch 'AGENTS') `
+        'Seed přepsal cizí CLAUDE.md.'
+}
+
+Test-Scenar 'A05 — zrušený generovaný soubor se odstraní, změněný se jen vypíše' {
+    $p = New-Projekt 'a05c'
+    $null = Invoke-Instalator @('-Target', $p, '-Popis', 'test')
+
+    # Manifest tvrdí, že RBAD vydával i soubor, který dnes už v seznamu není.
+    $mPath = Join-Path $p 'dev/.rbad.json'
+    $m = Get-Content -LiteralPath $mPath -Raw | ConvertFrom-Json
+    $zruseny = Join-Path $p 'tools/zruseny.ps1'
+    $obsah = "# zruseny nastroj`n"
+    [IO.File]::WriteAllText($zruseny, $obsah, [Text.UTF8Encoding]::new($true))
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $otisk = [BitConverter]::ToString($sha.ComputeHash([Text.UTF8Encoding]::new($false).GetBytes($obsah))).Replace('-', '').ToLowerInvariant()
+    }
+    finally { $sha.Dispose() }
+    $m.generovane | Add-Member -NotePropertyName 'tools/zruseny.ps1' -NotePropertyValue $otisk
+    Set-Content -LiteralPath $mPath -Value ($m | ConvertTo-Json -Depth 5)
+
+    $r = Invoke-Instalator @('-Target', $p, '-Update')
+    Assert-True ($r.Kod -eq 0) "Update selhal: $($r.Vystup)"
+    Assert-True (-not (Test-Path -LiteralPath $zruseny)) 'Zrušený soubor zůstal v projektu.'
+    Assert-BezZbytku $p
+}
+
 # --- ostatní --------------------------------------------------------------
 Test-Scenar 'WhatIf nevytvoří nic' {
     $p = Join-Path $koren 'whatif'

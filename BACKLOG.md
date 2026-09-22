@@ -8,32 +8,32 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 
 | # | Zadáno | Shrnutí | Stav |
 |---|---|---|---|
-| 1 | 2026-09-21 | **F01/P1** Čistá instalace vytvoří jen první soubor konceptu — test obsazenosti je uvnitř smyčky seedu | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 2 | 2026-09-21 | **F02/P1** Aktualizace není transakční; po chybě zůstane projekt mezi starým manifestem a novými soubory a blokuje vlastní opakování | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 3 | 2026-09-21 | **F03/P1** `Assert-InsideTarget` je jen lexikální, propustí zápis přes adresářový junction mimo cíl | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 4 | 2026-09-21 | **F04/P2** `claim-role -Release` neověřuje držitele; identita session není stabilní | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 5 | 2026-09-21 | **F05/P2** `check-dev` přijme duplicitní ID tasků a rozpor mezi stavem v souboru a v registru | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 6 | 2026-09-21 | **F06/P2** Koncept jako jediný soubor a vlastní `-Architektura` nejsou dotažené — `new-citace` a odkazy míří na neexistující cesty | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 7 | 2026-09-21 | **F07/P2** Pravidla vlastnictví mají navzájem neslučitelné výjimky; chybí jedna tabulka s předností konkrétní cesty | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 1 | 2026-09-21 | **F01/P1** Čistá instalace vytvoří jen první soubor konceptu — test obsazenosti je uvnitř smyčky seedu | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 2 | 2026-09-21 | **F02/P1** Aktualizace není transakční; po chybě zůstane projekt mezi starým manifestem a novými soubory a blokuje vlastní opakování | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 3 | 2026-09-21 | **F03/P1** `Assert-InsideTarget` je jen lexikální, propustí zápis přes adresářový junction mimo cíl | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 4 | 2026-09-21 | **F04/P2** `claim-role -Release` neověřuje držitele; identita session není stabilní | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 5 | 2026-09-21 | **F05/P2** `check-dev` přijme duplicitní ID tasků a rozpor mezi stavem v souboru a v registru | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 6 | 2026-09-21 | **F06/P2** Koncept jako jediný soubor a vlastní `-Architektura` nejsou dotažené — `new-citace` a odkazy míří na neexistující cesty | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 7 | 2026-09-21 | **F07/P2** Pravidla vlastnictví mají navzájem neslučitelné výjimky; chybí jedna tabulka s předností konkrétní cesty | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 8 | 2026-09-21 | **F08/P2** Seed nese procesní pravidla, která `-Update` nikdy neaktualizuje → drift mezi projekty (viz 23) | čeká |
-| 9 | 2026-09-21 | **F09/P3** Kopírovatelné příkazy mají rozžrané escape sekvence; chybí lint na řídicí znaky | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 10 | 2026-09-21 | **A01** Sdílený pracovní strom nemá serializaci procesních zápisů (citace, sprinty, role) | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 11 | 2026-09-21 | **A02** Vlastnictví souborů neřeší společný git index a přepínání větví | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 12 | 2026-09-21 | **A03** Stavový model nepokrývá blokaci, převzetí proti kritériím a změnu zadání za běhu | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 13 | 2026-09-21 | **A04** Jeden výsledek má víc ručně udržovaných kopií stavu; chybí kanonický zdroj | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 14 | 2026-09-21 | **A05** Migrace existujícího projektu nemá kontrakt; `-Force` není migrační strategie (viz 23) | čeká |
-| 15 | 2026-09-21 | **A06** Některé zásady jsou příliš absolutní pro obecný framework (~99 %, zákaz čtení konceptu, SemVer 0.x, čeština) | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 16 | 2026-09-21 | **Pre-commit hook na vlastnictví souborů** — „jeden soubor = jeden zapisovatel“ dnes drží jen paměť modelu | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 17 | 2026-09-21 | **Kontrola, že položka `BACKLOG.md` nezůstala `čeká`, když ji uzavřený sprint hlásí hotovou** — vyžaduje spolehlivé párování sprintu s položkou | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 18 | 2026-09-21 | **Regresní sada** — v repu není žádná automatická kontrola; F01 je regrese, kterou by test zachytil | částečně — `tests/` pokrývá vlnu 1, chybí scénáře rolí, souběhu a konzistence |
-| 19 | 2026-09-21 | **`{{RBAD_CESTA}}` na kořen repa + řízená migrace podle verze v manifestu** | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 9 | 2026-09-21 | **F09/P3** Kopírovatelné příkazy mají rozžrané escape sekvence; chybí lint na řídicí znaky | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 10 | 2026-09-21 | **A01** Sdílený pracovní strom nemá serializaci procesních zápisů (citace, sprinty, role) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 11 | 2026-09-21 | **A02** Vlastnictví souborů neřeší společný git index a přepínání větví | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 12 | 2026-09-21 | **A03** Stavový model nepokrývá blokaci, převzetí proti kritériím a změnu zadání za běhu | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 13 | 2026-09-21 | **A04** Jeden výsledek má víc ručně udržovaných kopií stavu; chybí kanonický zdroj | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 14 | 2026-09-21 | **A05** Migrace existujícího projektu nemá kontrakt; `-Force` není migrační strategie (viz 23) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 15 | 2026-09-21 | **A06** Některé zásady jsou příliš absolutní pro obecný framework (~99 %, zákaz čtení konceptu, SemVer 0.x, čeština) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 16 | 2026-09-21 | **Pre-commit hook na vlastnictví souborů** — „jeden soubor = jeden zapisovatel“ dnes drží jen paměť modelu | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 17 | 2026-09-21 | **Kontrola, že položka `BACKLOG.md` nezůstala `čeká`, když ji uzavřený sprint hlásí hotovou** — vyžaduje spolehlivé párování sprintu s položkou | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 18 | 2026-09-21 | **Regresní sada** — v repu nebyla žádná automatická kontrola | hotovo — pět sad, 44 scénářů |
+| 19 | 2026-09-21 | **`{{RBAD_CESTA}}` na kořen repa + řízená migrace podle verze v manifestu** | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
-| 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 27 | 2026-09-22 | **Nahrazení souboru selhávalo, když ho krátce držel jiný proces** — projevovalo se jako flaky test; nalezeno během celé sady | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 27 | 2026-09-22 | **Nahrazení souboru selhávalo, když ho krátce držel jiný proces** — projevovalo se jako flaky test; nalezeno během celé sady | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 26 | 2026-09-22 | **Test souběhu jednou selhal a nešel reprodukovat** — `test-role-soubeh.ps1` v jednom běhu celé sady spadl, samostatně i v dalších pěti bězích prošel; příčina neznámá | čeká |
-| 25 | 2026-09-22 | **Projekt nedostával `.gitattributes`** — git na Windows převáděl zapsané LF na CRLF; nalezeno testem souběhu | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 24 | 2026-09-21 | **Pořadí klíčů v manifestu nebylo stabilní** — `-Update` beze změn mohl vyrobit jiný soubor; nalezeno regresní sadou | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 25 | 2026-09-22 | **Projekt nedostával `.gitattributes`** — git na Windows převáděl zapsané LF na CRLF; nalezeno testem souběhu | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 24 | 2026-09-21 | **Pořadí klíčů v manifestu nebylo stabilní** — `-Update` beze změn mohl vyrobit jiný soubor; nalezeno regresní sadou | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 23 | 2026-09-21 | **Kontrakt migrace mezi verzemi** — zastřešuje 8 a 14; rozbor, co je deterministické a co potřebuje člověka | čeká |
 
 ---

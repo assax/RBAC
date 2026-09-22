@@ -230,7 +230,14 @@ function Restore-FromJournal {
         $tmp = "$cesta.rbad-tmp"
         try {
             if (Test-Path -LiteralPath $tmp -PathType Leaf) { Remove-Item -LiteralPath $tmp -Force }
-            if (-not [string]::IsNullOrEmpty($presunutoZ)) {
+            if (Get-PolozkaPole $polozka 'smazano') {
+                # Smazání se dělalo přesunem do .rbad-bak, takže návrat je přesun zpátky.
+                if (Test-Path -LiteralPath $bak -PathType Leaf) {
+                    if (Test-Path -LiteralPath $cesta -PathType Leaf) { Remove-Item -LiteralPath $cesta -Force }
+                    [IO.File]::Move($bak, $cesta)
+                }
+            }
+            elseif (-not [string]::IsNullOrEmpty($presunutoZ)) {
                 # Přejmenování se vrací přesunem zpátky, ne obnovou ze zálohy.
                 if (Test-Path -LiteralPath $cesta -PathType Leaf) {
                     if (Test-Path -LiteralPath $presunutoZ -PathType Leaf) {
@@ -450,6 +457,8 @@ if ($null -ne $manifest -and $manifest.PSObject.Properties.Name -contains 'gener
 
 $zapsano = [Collections.Generic.List[string]]::new()
 $preskoceno = [Collections.Generic.List[string]]::new()
+$zachovano = [Collections.Generic.List[string]]::new()
+$zastarale = [Collections.Generic.List[string]]::new()
 
 # --- generované soubory ---------------------------------------------------
 # Nejdřív preflight nad všemi: jediný konflikt zastaví celou dávku ještě před
@@ -485,6 +494,16 @@ foreach ($relative in $Generovane) {
     # Projektový obsah za značkou se zachová.
     if ($null -ne $existing -and $rendered.Contains($Marker) -and $existing.Contains($Marker)) {
         $rendered = (Get-RBADHead $rendered) + $existing.Substring($existing.IndexOf($Marker))
+    }
+    elseif ($Force -and $null -ne $existing -and $rendered.Contains($Marker) -and
+        -not $existing.Contains($Marker) -and -not $hashes.ContainsKey($relative)) {
+        # Adopce cizího souboru: bez značky nevíme, co je čí, ale zahodit cizí text
+        # jen proto, že uživatel napsal -Force, je ztráta dat. Zachová se celý pod značkou
+        # a majitel si ho přebere (nález A05).
+        $rendered = $rendered.TrimEnd() + "`n`n" +
+            "<!-- Zachováno z původního $relative při adopci RBAD $($values['DATUM']). -->`n`n" +
+            $existing.TrimEnd() + "`n"
+        $zachovano.Add($relative)
     }
 
     $plan.Add(@{ Druh = 'generovany'; Relative = $relative; Destination = $destination; Rendered = $rendered })
@@ -549,6 +568,27 @@ if (-not $Update) {
             $hlavicky[$relative] = Get-TextHash (Get-RBADHead $rendered)
         }
         $plan.Add(@{ Druh = 'seed'; Relative = $relative; Destination = $destination; Rendered = $rendered })
+    }
+}
+
+# --- generované soubory, které už RBAD nevydává ---------------------------
+# Nová verze může soubor přejmenovat nebo zrušit. Bez tohohle kroku by v projektu
+# zůstal ležet a nikdo by nevěděl, že už neplatí (nález A05). Maže se jen to, co je
+# beze změny proti manifestu; ručně upravený soubor se jen vypíše.
+foreach ($stary in @($hashes.Keys)) {
+    if ($Generovane -contains $stary) { continue }
+    $cesta = Join-Path $targetRoot $stary
+    if (-not (Test-Path -LiteralPath $cesta -PathType Leaf)) {
+        $hashes.Remove($stary)
+        continue
+    }
+    $soucasny = Get-TextHash (Get-RBADHead ([IO.File]::ReadAllText($cesta)))
+    if ($soucasny -eq $hashes[$stary]) {
+        $plan.Add(@{ Druh = 'smazat'; Relative = "$stary (zrušen)"; Destination = (Assert-InsideTarget $cesta); Rendered = $null })
+        $hashes.Remove($stary)
+    }
+    else {
+        $zastarale.Add("$stary — RBAD ho už nevydává, ale v projektu byl ručně změněn; smaž ho sám")
     }
 }
 
@@ -667,6 +707,7 @@ if ($PSCmdlet.ShouldProcess($targetRoot, "Zapsat $($plan.Count) souborů RBAD"))
                 cesta      = $_.Destination
                 existoval  = Test-Path -LiteralPath $_.Destination -PathType Leaf
                 presunutoZ = if ($_.Druh -eq 'presun') { $_.Zdroj } else { '' }
+                smazano    = ($_.Druh -eq 'smazat')
             }
         })
 
@@ -682,6 +723,10 @@ if ($PSCmdlet.ShouldProcess($targetRoot, "Zapsat $($plan.Count) souborů RBAD"))
         foreach ($polozka in $plan) {
             if ($polozka.Druh -eq 'presun') {
                 [IO.File]::Move($polozka.Zdroj, $polozka.Destination)
+            }
+            elseif ($polozka.Druh -eq 'smazat') {
+                # Přesun do .rbad-bak, ne smazání: při chybě se soubor vrátí jako všechno ostatní.
+                Invoke-SOpakovanim { [IO.File]::Move($polozka.Destination, "$($polozka.Destination).rbad-bak") }
             }
             else {
                 Set-FileAtomic $polozka.Destination $polozka.Rendered
@@ -712,6 +757,19 @@ if ($PSCmdlet.ShouldProcess($targetRoot, "Zapsat $($plan.Count) souborů RBAD"))
     Remove-JournalArtifacts $zurnalPolozky $zurnalPath
 }
 
+# --- kontrola instrukčních souborů ---------------------------------------
+# Projekt mohl mít CLAUDE.md dřív než RBAD. Seed ho nepřepisuje, takže když neobsahuje
+# import AGENTS.md, Claude Code pravidla vůbec nenačte a nikdo se to nedozví (nález A05).
+$instrukce = [Collections.Generic.List[string]]::new()
+foreach ($jmeno in @('CLAUDE.md', '.github/copilot-instructions.md', '.cursorrules')) {
+    $cesta = Join-Path $targetRoot $jmeno
+    if (-not (Test-Path -LiteralPath $cesta -PathType Leaf)) { continue }
+    $text = [IO.File]::ReadAllText($cesta)
+    if ($text -notmatch 'AGENTS\.md') {
+        $instrukce.Add("$jmeno — neodkazuje na AGENTS.md; nástroj tím pravidla nenačte")
+    }
+}
+
 # --- shrnutí --------------------------------------------------------------
 $rezim = if ($Update) { 'Aktualizace' } else { 'Instalace' }
 Write-Host ''
@@ -726,6 +784,23 @@ if ($preskoceno.Count -gt 0) {
     Write-Host ''
     Write-Host 'Přeskočeno:'
     $preskoceno | ForEach-Object { Write-Warning "  ~ $_" }
+}
+if ($zachovano.Count -gt 0) {
+    Write-Host ''
+    Write-Warning 'Původní obsah těchto souborů byl zachován pod značkou projektové části.'
+    Write-Warning 'Projdi je a nech si jen to, co pořád platí:'
+    $zachovano | ForEach-Object { Write-Warning "  ~ $_" }
+}
+if ($zastarale.Count -gt 0) {
+    Write-Host ''
+    Write-Warning 'Zastaralé soubory:'
+    $zastarale | ForEach-Object { Write-Warning "  ~ $_" }
+}
+if ($instrukce.Count -gt 0) {
+    Write-Host ''
+    Write-Warning 'Instrukční soubory nástrojů:'
+    $instrukce | ForEach-Object { Write-Warning "  ~ $_" }
+    Write-Warning '  Do CLAUDE.md patří jediný řádek: @AGENTS.md'
 }
 if ($bezZnacky.Count -gt 0) {
     Write-Host ''

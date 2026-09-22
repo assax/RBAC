@@ -14,7 +14,28 @@ v `install.ps1` rozpracované verze a přidej řádek sem.
 
 ## [Nevydáno]
 
-Rozpracováno ve `v0.13.0/`.
+Zatím nic; další verze založí vlastní složku.
+
+## [0.13.0] – 2026-09-22
+
+Vyřízen zbytek nálezů architektonické revize 0.10.1 a dva nedodělky z backlogu.
+Z dvacetičtyř původních položek zůstávají otevřené dvě, obě jsou rozhodnutí autora,
+ne práce: 12 (zavést `převzato` do běžného cyklu) a 23.1–23.2 (tvar migračního kontraktu).
+
+### Migrace
+
+Rozbíjející není žádná změna souboru, ale přibyly **nové stavy a nová pole**:
+
+```powershell
+.\v0.13.0\install.ps1 -Target <projekt> -Update
+```
+
+- Statusy rolí dostanou pole `ID session` a `Token` až při prvním `claim-role.ps1`; nic
+  se nemusí dělat ručně.
+- `BACKLOG.md`, `BUGS.md`, `CHANGELOG.md` a `dev/zadani/FRONTA.md` z projektů založených
+  před 0.13.0 **nemají značku projektové části**, takže se jejich procesní hlavička
+  neaktualizuje. `-Update` je vypíše; značku vlož nad datovou část ručně.
+- Hook na vlastnictví se neinstaluje sám: spusť `tools/install-hooks.ps1`.
 
 ### Změněno
 
