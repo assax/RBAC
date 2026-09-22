@@ -21,6 +21,6 @@ Kód se nemění, dokud autor neřekne „pusť sprint“ / „zapracuj změny�
   pro proměnnou Role“) místo varování a `exit 0`. Hook tím zablokuje commit oběma session.
 - **Žádost:** přiřazovat do pomocné proměnné bez `ValidateSet`, nebo rozlišit, která session
   commituje (např. podle tokenu v prostředí), aby hook v tomhle stavu opravdu kontroloval.
-- **Stav:** zařazeno jako [BACKLOG.md](BACKLOG.md) č. 32.
+- **Stav:** vyřízeno — [BACKLOG.md](BACKLOG.md) č. 32, opraveno ve `v0.14.3`.
 - **Ověřeno 2026-09-23:** pád potvrzen na čisté instalaci 0.14.2. Rozsah je větší: ani po opravě
   pádu by hook při dvou držených rolích nevěděl, kdo commituje, a nekontroloval by nic.

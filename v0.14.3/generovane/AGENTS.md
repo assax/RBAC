@@ -1,4 +1,4 @@
-﻿<!-- Generováno z RBAD v{{RBAD_VERZE}} ({{DATUM}}). Needituj v projektu – oprav v {{RBAD_CESTA}} a spusť install.ps1 -Update. -->
+<!-- Generováno z RBAD v{{RBAD_VERZE}} ({{DATUM}}). Needituj v projektu – oprav v {{RBAD_CESTA}} a spusť install.ps1 -Update. -->
 
 # Pokyny pro agenty — {{PROJEKT}}
 
@@ -67,11 +67,12 @@ přesně, platí ten výš. Proto se čte odshora.
 | 6 | `dev/revize/**` | `REV` | `ARCH` ani `DEV` sem jinak nepíšou |
 | 7 | `dev/agent-architekt.md` | `ARCH` | |
 | 8 | `dev/agent-vyvojar.md` | `DEV` | |
-| 9 | `dev/**` (sprinty, `SPRINTY.md`, `OTEVRENE.md`, `zadani/FRONTA.md`) | `DEV` | |
+| 9 | `dev/zadani/FRONTA.md` | `ARCH`; `DEV` jen `Stav` a `Výsledek` | architekt zařazuje, vývojář odškrtává — tak to říká i hlavička fronty |
+| 9a | `dev/**` (sprinty, `SPRINTY.md`, `OTEVRENE.md`) | `DEV` | |
 | 10 | `{{KONCEPT}}/**`, `README.md` | `ARCH` | |
 | 11 | `src/`, `tests/`, `docs/**`, obsahové skripty v `tools/` | `DEV` | |
 | 12 | `BACKLOG.md`, `BUGS.md`, `CHANGELOG.md`, `{{ARCHITEKTURA}}` | `DEV` | `ARCH` sem nepíše ani nálezy revize – posílá žádost, nebo vydá `Z-NNN` |
-| 13 | cokoli dalšího v repu | `ARCH` | |
+| 13 | cokoli dalšího v repu — build, konfigurace, skripty, závislosti | `DEV` | do 0.14.2 tu stálo `ARCH`; v praxi to mění vývojář a replay 200 commitů to potvrdil |
 
 **Jeden soubor = jeden zapisovatel.** Kdo potřebuje změnu v cizím souboru, **požádá** (sekce „Žádosti“
 ve svém status souboru) – nesahá tam sám. Výjimky jsou jen ty, které tabulka výslovně uvádí.
@@ -280,10 +281,14 @@ sdíleným stromem společný, takže široké `git add` snadno přibalí rozdě
 session a přepnutí větve ji zasáhne taky (nález A02).
 
 1. **Nikdy `git add -A` ani `git add .`** Stageuj **výslovný seznam souborů**, které jsi sám změnil.
+   Nejbezpečnější je rovnou `git commit -m … -- <tvoje cesty>`: commitne jen je a cizí změny
+   ve stage nechá být.
 2. **Před commitem si přečti, co je ve stage** (`git diff --cached --name-only`) a ověř, že tam
    není nic cizího.
-3. **Hook to hlídá za tebe.** `tools/install-hooks.ps1` nainstaluje `pre-commit`, který commit
-   s cizími soubory zastaví. Hooky se neklonují, takže si ho musí nainstalovat každý.
+3. **Hook to hlídá za tebe.** `tools/install-hooks.ps1` nainstaluje `pre-commit`, který zastaví
+   commit **míchající soubory různých vlastníků** — to je přesně stopa přibalené cizí práce, a pozná
+   se i bez toho, aby hook věděl, kdo commituje. Chceš-li plnou kontrolu proti své roli, řekni ji:
+   `git -c rbad.role=dev commit …`. Hooky se neklonují, takže si ho musí nainstalovat každý.
    Obejít jde `git commit --no-verify`; pak to patří do statusu i s důvodem.
 4. **Cizí staged změny neodstraňuj.** `git restore --staged` nad cizím souborem je zásah do
    práce druhé session. Ozvi se jí.

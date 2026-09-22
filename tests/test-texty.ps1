@@ -72,6 +72,14 @@ foreach ($f in $soubory) {
         }
     }
 
+    # 2b) Markdown bez BOM (skripty naopak s BOM hlídá test-parser.ps1)
+    if ($f.Extension -eq '.md') {
+        $prvni = [IO.File]::ReadAllBytes($f.FullName)
+        if ($prvni.Length -ge 3 -and $prvni[0] -eq 0xEF -and $prvni[1] -eq 0xBB -and $prvni[2] -eq 0xBF) {
+            $chyby.Add("$rel — Markdown s BOM; .md se píše bez něj.")
+        }
+    }
+
     # 3) CRLF
     if ($text.Contains("`r")) {
         $chyby.Add("$rel — obsahuje CR; konce řádků mají být LF.")

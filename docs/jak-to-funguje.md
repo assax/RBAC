@@ -2,8 +2,8 @@
 
 > **Tenhle dokument není autoritativní.** Je to výklad pro lidi — souvislé vysvětlení toho,
 > co jinde stojí jako pravidla. Kanonická pravidla, kterými se agent řídí, jsou
-> v [`v0.14.2/generovane/AGENTS.md`](../v0.14.2/generovane/AGENTS.md); při rozporu platí ona.
-> Tenhle text se **udržuje a aktualizuje podle změn** a popisuje verzi **0.14.2**.
+> v [`v0.14.3/generovane/AGENTS.md`](../v0.14.3/generovane/AGENTS.md); při rozporu platí ona.
+> Tenhle text se **udržuje a aktualizuje podle změn** a popisuje verzi **0.14.3**.
 > Co se měnilo dřív, drží [CHANGELOG.md](../CHANGELOG.md).
 
 RBAD je **Role-Based Agent Development**: způsob, jak nechat dva agenty pracovat na jednom
@@ -68,12 +68,16 @@ dev/sprinty/      DEV      záznamy práce
 
 dev/revize/       REV      nálezy revizí
 
+dev/zadani/FRONTA.md  ARCH  fronta (DEV odškrtává)
+cokoli dalšího    DEV      build, konfigurace, závislosti
+
 AGENTS.md         nikdo    generuje RBAD
 tools/*.ps1       nikdo    generuje RBAD
 ```
 
-Výjimky jsou **dvě a jsou úzké**: vývojář smí ve svém tasku měnit `Stav`, `Výsledek` a `Vazba`,
-a architekt smí v záznamu revize doplnit tabulku zařazení nálezů. Nic víc.
+Výjimky jsou **úzké**: vývojář smí ve svém tasku, jeho řádku registru a ve frontě měnit `Stav`
+a `Výsledek` (u tasku i `Vazba`), a architekt smí v záznamu revize doplnit tabulku zařazení
+nálezů. Nic víc.
 
 Kdo potřebuje změnu v cizím souboru, **požádá** — napíše to do sekce *Žádosti* ve svém statusu
 a upozorní vlastníka. Nesahá tam sám, ani když je to zjevně správné.
@@ -81,8 +85,17 @@ a upozorní vlastníka. Nesahá tam sám, ani když je to zjevně správné.
 ### Jak se to vynucuje
 
 Pravidlem v textu a **pre-commit hookem**. `tools/install-hooks.ps1` nainstaluje kontrolu,
-která zastaví commit obsahující cizí soubory. Hooky se neklonují, takže si ho musí nainstalovat
-každý; obejít jde `git commit --no-verify` a patří to do statusu i s důvodem.
+která zastaví commit **míchající soubory různých vlastníků**.
+
+Proč ne prostě „soubory cizí role“? Protože když drží roli obě session — což je běžný stav —
+hook nemá jak poznat, která z nich zrovna commituje. Nehodu, kvůli které vznikl, ale pozná
+i bez toho: přibalená práce druhé session se projeví tím, že se ve stage sejdou soubory dvou
+vlastníků. Pravidlo bylo ověřené na 200 commitech skutečného projektu — běžnou práci
+neblokuje a chytí zápisy vývojáře do cizích souborů.
+
+Chce-li session kontrolu přísnější, řekne svou roli výslovně: `git -c rbad.role=dev commit …`.
+Hooky se neklonují, takže si ho musí nainstalovat každý; obejít jde `git commit --no-verify`
+a patří to do statusu i s důvodem.
 
 ## Jak proteče jeden kus práce
 
@@ -163,7 +176,7 @@ Procesní soubory v projektu **nikdo nevlastní**. Vadí-li pravidlo, opraví se
 projektu se vrátí přegenerováním:
 
 ```powershell
-.\v0.14.2\install.ps1 -Target <projekt> -Update
+.\v0.14.3\install.ps1 -Target <projekt> -Update
 ```
 
 Co se přepíše a co zůstane, řídí **značka `RBAD:PROJEKTOVA-CAST`**. Nad ní je procesní text,
@@ -184,7 +197,7 @@ při chybě se projekt vrátí do stavu před spuštěním a opakování nepotř
 
 | Chci vědět | Kde |
 |---|---|
-| kanonická pravidla, kterými se řídí agent | [`v0.14.2/generovane/AGENTS.md`](../v0.14.2/generovane/AGENTS.md) |
+| kanonická pravidla, kterými se řídí agent | [`v0.14.3/generovane/AGENTS.md`](../v0.14.3/generovane/AGENTS.md) |
 | jak RBAD nainstalovat a udržovat | [README.md](../README.md) |
 | co se v RBAD měnilo | [CHANGELOG.md](../CHANGELOG.md) |
 | co se plánuje | [BACKLOG.md](../BACKLOG.md) |

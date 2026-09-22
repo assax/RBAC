@@ -16,6 +16,42 @@ v `install.ps1` rozpracované verze a přidej řádek sem.
 
 Zatím nic; další verze založí vlastní složku.
 
+## [0.14.3] – 2026-09-23
+
+Hook na vlastnictví v běžném provozu nefungoval. Nahlásil ARCH symbolonu ([REQUESTS.md](REQUESTS.md)),
+opraveno mimo režim BACKLOG na pokyn autora — session se učily pojistku vypínat přes `--no-verify`.
+
+### Opraveno
+
+- **Hook nepadá, když drží roli obě session.** `check-vlastnictvi.ps1` přiřazoval `$null` do
+  parametru s `ValidateSet` a PowerShell to odmítl, takže hook zablokoval každý commit ve stavu,
+  pro který RBAD existuje. BACKLOG 32.
+
+### Změněno
+
+- **Hook kontroluje obsah stage, ne identitu.** I bez pádu by při dvou držených rolích nevěděl,
+  kdo commituje, a nekontroloval by nic. Nově zastaví commit, který **míchá soubory různých
+  vlastníků** — to je přesná stopa přibalené práce druhé session a pozná se bez identity.
+  Sdílené soubory s úzkou výjimkou (registr, `Z-NNN`, fronta) se nepočítají; commit jen
+  z generovaných souborů (přegenerování) projde. Plnou kontrolu proti roli dostane session,
+  která se ohlásí: `git -c rbad.role=dev commit …`. Role se neodvozuje z držení, protože
+  commitovat může i autor.
+
+  *Ověřeno na historii symbolonu:* naivní pravidlo „jeden vlastník“ by zablokovalo 16 z 80
+  commitů běžné práce; výsledné pravidlo na 200 commitech neblokuje nic legitimního a chytí
+  čtyři skutečné zápisy DEV do cizích souborů (status ARCH, koncept, manifest).
+- **Tabulka vlastnictví podle praxe.** Replay odhalil dvě chyby z 0.13.0: „cokoli dalšího
+  v repu“ patřilo ARCH, ale `package.json`, `electron-builder.yml` nebo `scripts/` mění vývojář
+  — nově DEV. A `dev/zadani/FRONTA.md` byla přiřazená DEV, přestože její hlavička říká, že
+  zařazuje architekt a vývojář jen odškrtává — nově ARCH s úzkou výjimkou.
+- **Hláška hooku neradí rozbíjet cizí stage.** Místo `git restore --staged` radí
+  `git commit -- <tvoje cesty>`, který cizí změny ve stage nechá být.
+
+### Změněno (nástroje repa)
+
+- **Lint hlídá Markdown bez BOM.** Šablona `AGENTS.md` a registr zadání ho od 0.13.0 měly;
+  do projektů se nedostal, protože ho instalátor zahodí, ale porušovalo to vlastní pravidlo.
+
 ## [0.14.2] – 2026-09-23
 
 Dvě chyby z 0.13.0, které se ukázaly až v provozu symbolonu po migraci. Opraveno mimo

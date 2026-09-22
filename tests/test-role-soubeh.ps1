@@ -207,6 +207,88 @@ Test-Scenar 'A01 — po zápisech nezůstanou zámky ani dočasné soubory' {
     }
 }
 
+# --- 32: hook na vlastnictví -----------------------------------------------
+function Invoke-Vlastnictvi {
+    # Přes -Command, ne -File: s -File se víc hodnot za -Cesty nesloží do pole.
+    param([string] $Projekt, [string[]] $Argumenty)
+    $cesty = @($Argumenty | Where-Object { $_ -ne '-Cesty' } | ForEach-Object { "'$_'" }) -join ','
+    $skript = Join-Path $Projekt 'tools/check-vlastnictvi.ps1'
+    $vystup = & pwsh -NoProfile -Command "& '$skript' -Cesty $cesty; exit `$LASTEXITCODE" 2>&1 | Out-String
+    return [pscustomobject]@{ Kod = $LASTEXITCODE; Vystup = $vystup }
+}
+
+function New-ProjektObeRole {
+    param([string] $Jmeno)
+    $p = New-Projekt $Jmeno -Git
+    $c = Join-Path $p 'tools/claim-role.ps1'
+    $null = & pwsh -NoProfile -File $c -Role arch -Session A -SessionId a 2>&1
+    $null = & pwsh -NoProfile -File $c -Role dev -Session D -SessionId d 2>&1
+    return $p
+}
+
+Test-Scenar '32 — hook nepadá, když drží roli obě session' {
+    $p = New-ProjektObeRole 'h1'
+    $r = Invoke-Vlastnictvi $p @('-Cesty', 'src/app.cs')
+    Assert-True ($r.Kod -eq 0) "Hook s oběma rolemi selhal: $($r.Vystup)"
+    Assert-True ($r.Vystup -notmatch 'platná hodnota') 'Pořád padá na ValidateSet.'
+}
+
+Test-Scenar '32 — stage míchající ARCH a DEV se odmítne i bez známé role' {
+    $p = New-ProjektObeRole 'h2'
+    $r = Invoke-Vlastnictvi $p @('-Cesty', 'src/app.cs', 'koncept/01-cile.md')
+    Assert-True ($r.Kod -ne 0) 'Smíšená stage prošla.'
+    Assert-True ($r.Vystup -match 'míchá') "Chybí vysvětlení: $($r.Vystup)"
+}
+
+Test-Scenar '32 — DEV smí v jednom commitu kód, build i stav svého tasku' {
+    $p = New-ProjektObeRole 'h3'
+    $r = Invoke-Vlastnictvi $p @('-Cesty', 'src/app.cs', 'package.json', 'CHANGELOG.md',
+        'dev/zadani/Z-001-x.md', 'dev/zadani/README.md', 'dev/zadani/FRONTA.md', 'dev/SPRINTY.md')
+    Assert-True ($r.Kod -eq 0) "Běžný commit DEV zablokován: $($r.Vystup)"
+}
+
+Test-Scenar '32 — commit jen z generovaných souborů projde, smíšený s kódem ne' {
+    $p = New-ProjektObeRole 'h4'
+    $r = Invoke-Vlastnictvi $p @('-Cesty', 'AGENTS.md', 'tools/check-dev.ps1', 'dev/.rbad.json')
+    Assert-True ($r.Kod -eq 0) "Přegenerování zablokováno: $($r.Vystup)"
+    $r = Invoke-Vlastnictvi $p @('-Cesty', 'AGENTS.md', 'src/app.cs')
+    Assert-True ($r.Kod -ne 0) 'Generovaný soubor smíchaný s kódem prošel.'
+}
+
+Test-Scenar '32 — výslovná role přes git -c chytí zápis DEV do statusu ARCH' {
+    $p = New-ProjektObeRole 'h5'
+    $null = & pwsh -NoProfile -File (Join-Path $p 'tools/install-hooks.ps1') 2>&1
+    & git -C $p add -A
+    & git -C $p -c user.email=t@t -c user.name=T commit -q --no-verify -m init 2>&1 | Out-Null
+
+    [IO.File]::AppendAllText((Join-Path $p 'dev/agent-architekt.md'), "`nzmena`n")
+    & git -C $p add dev/agent-architekt.md
+    # Bez role je to čistý commit jednoho vlastníka (ARCH), takže projde...
+    # ...ale DEV, který se výslovně ohlásí, do statusu ARCH psát nesmí.
+    $vystup = & git -C $p -c rbad.role=dev -c user.email=t@t -c user.name=T commit -q -m x 2>&1 | Out-String
+    Assert-True ($LASTEXITCODE -ne 0) "Hook s rbad.role=dev pustil zápis do statusu ARCH: $vystup"
+    Assert-True ($vystup -match 'vlastní ARCH') "Chybí vysvětlení: $vystup"
+}
+
+Test-Scenar '32 — hook v gitu: smíšený commit zastaví, čistý pustí' {
+    $p = New-ProjektObeRole 'h6'
+    $null = & pwsh -NoProfile -File (Join-Path $p 'tools/install-hooks.ps1') 2>&1
+    & git -C $p add -A
+    & git -C $p -c user.email=t@t -c user.name=T commit -q --no-verify -m init 2>&1 | Out-Null
+
+    New-Item -ItemType Directory -Path (Join-Path $p 'src') -Force | Out-Null
+    [IO.File]::WriteAllText((Join-Path $p 'src/app.cs'), "x`n")
+    [IO.File]::AppendAllText((Join-Path $p 'koncept/01-cile.md'), "`ncizi prace`n")
+    & git -C $p add src/app.cs koncept/01-cile.md
+    $null = & git -C $p -c user.email=t@t -c user.name=T commit -q -m smiseny 2>&1
+    Assert-True ($LASTEXITCODE -ne 0) 'Hook smíšený commit pustil.'
+
+    $null = & git -C $p -c user.email=t@t -c user.name=T commit -q -m jen-kod -- src/app.cs 2>&1
+    Assert-True ($LASTEXITCODE -eq 0) 'Commit jen vlastních cest přes -- neprošel.'
+    $zbyva = @(& git -C $p diff --cached --name-only)
+    Assert-True ($zbyva -contains 'koncept/01-cile.md') 'Cizí změna ze stage zmizela.'
+}
+
 # --- shrnutí --------------------------------------------------------------
 Remove-Item -LiteralPath $koren -Recurse -Force -ErrorAction SilentlyContinue
 
