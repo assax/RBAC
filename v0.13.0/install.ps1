@@ -71,6 +71,7 @@ $Generovane = @(
     'tools/check-dev.ps1',
     'tools/new-citace.ps1',
     'tools/claim-role.ps1',
+    'tools/sync-zadani.ps1',
     'dev/revize/README.md'
 )
 

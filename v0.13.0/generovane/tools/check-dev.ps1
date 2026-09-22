@@ -6,7 +6,9 @@ Zkontroluje mezisouborové invarianty složky dev/.
 .DESCRIPTION
 Ověří to, co jinak nikdo nehlídá a co by model musel zjišťovat čtením souborů: počet otevřených
 sprintů, shodu indexu se záznamy, duplicitní čísla, platné stavy tasků a delta limit statusů.
-Nic neopravuje ani nezapisuje. Končí kódem 1, když najde chybu.
+Nic neopravuje ani nezapisuje. Končí kódem 1, když najde **chybu**. Upozornění (delta limit
+statusu, zapomenuté držení role) návratový kód nemění — jsou to podněty, ne rozpory. Chceš-li,
+aby i ona znamenala selhání, spusť s `-Strict`.
 
 .EXAMPLE
 .\tools\check-dev.ps1
@@ -20,7 +22,10 @@ param(
     [int] $StatusLimit = 120,
 
     # Po kolika hodinách bez oživení je držení role považované za zapomenuté.
-    [int] $StaleHours = 12
+    [int] $StaleHours = 12,
+
+    # Upozornění se počítají jako chyby. Pro CI, kde má být zelená přísná.
+    [switch] $Strict
 )
 
 Set-StrictMode -Version Latest
@@ -74,6 +79,34 @@ if ($aktivni.Count -eq 1 -and $bezi.Count -eq 1) {
     }
 }
 
+# Stav každého řádku indexu musí být známý. Dřív se ověřoval jen počet řádků 'běží',
+# takže archivovaný sprint mohl mít v indexu libovolný nesmysl a kontrola prošla (nález F05).
+$stavySprintu = @('běží', 'hotovo', 'blokováno', 'přerušeno', 'zrušeno')
+# Sloupec se hledá podle hlavičky, ne podle pevné pozice: kdo tabulku rozšíří,
+# nerozbije tím kontrolu.
+$hlavicka = @($index -split "`r?`n" | Where-Object { $_ -match '^\|\s*#\s*\|' } | Select-Object -First 1)
+$sloupecStavu = -1
+if ($hlavicka.Count -eq 1) {
+    $nazvy = @($hlavicka[0] -split '\|')
+    for ($i = 0; $i -lt $nazvy.Count; $i++) {
+        if ($nazvy[$i].Trim() -eq 'Stav') { $sloupecStavu = $i; break }
+    }
+}
+if ($sloupecStavu -lt 0) {
+    $chyby.Add('V dev/SPRINTY.md se nepodařilo najít sloupec Stav podle hlavičky tabulky.')
+}
+else {
+    foreach ($radek in $radky) {
+        $bunky = @($radek -split '\|')
+        if ($bunky.Count -le $sloupecStavu) { continue }
+        $cislo = $bunky[1].Trim()
+        $stav = $bunky[$sloupecStavu].Trim()
+        if ($stavySprintu -notcontains $stav) {
+            $chyby.Add("Sprint $cislo má v SPRINTY.md neznámý stav '$stav'; povolené: $($stavySprintu -join ', ').")
+        }
+    }
+}
+
 # Duplicitní čísla napříč indexem, kořenem i archivem.
 $cisla = @{}
 function Add-Cislo {
@@ -121,35 +154,123 @@ foreach ($soubor in $archiv) {
 }
 
 # --- zadání ---------------------------------------------------------------
+# Kontrola je obousměrná: ID ↔ právě jeden soubor ↔ právě jeden řádek registru, a stav
+# v souboru se musí shodovat se stavem v registru. Dřív se ověřoval jen výskyt ID v textu
+# registru, takže prošly dva soubory se stejným ID i registr hlásící 'čeká' u hotového
+# tasku — odběratel pak četl jiný stav, než jaký byl pravdou (nález F05).
 if (Test-Path -LiteralPath $zadaniDir -PathType Container) {
-    $stavy = @('čeká', 'v práci', 'hotovo', 'zrušeno')
+    $stavy = @('čeká', 'v práci', 'blokováno', 'hotovo', 'převzato', 'zrušeno')
     $tasky = @(Get-ChildItem -LiteralPath $zadaniDir -Filter 'Z-*.md' -File)
     $registrPath = Join-Path $zadaniDir 'README.md'
     $registr = if (Test-Path -LiteralPath $registrPath -PathType Leaf) { [IO.File]::ReadAllText($registrPath) } else { '' }
     $seznam = if ($registr -match '(?ms)^## Seznam\s*(.*)$') { $Matches[1] } else { '' }
 
+    # Řádky registru: | # | Task | Cíl | Stav | Výsledek |
+    $radkyRegistru = @{}
+    foreach ($radek in ($seznam -split "`r?`n")) {
+        if ($radek -notmatch '^\|') { continue }
+        if ($radek -match '^\|\s*-+\s*\|') { continue }
+        $bunky = @($radek -split '\|')
+        if ($bunky.Count -lt 5) { continue }
+        $idMatch = [regex]::Match($radek, '\bZ-(\d{3})\b')
+        if (-not $idMatch.Success) { continue }
+        $id = 'Z-' + $idMatch.Groups[1].Value
+        $stavRegistru = $bunky[4].Trim()
+        if (-not $radkyRegistru.ContainsKey($id)) {
+            $radkyRegistru[$id] = [Collections.Generic.List[object]]::new()
+        }
+        $radkyRegistru[$id].Add([pscustomobject]@{ Stav = $stavRegistru; Radek = $radek })
+    }
+
+    # ID → soubory (duplicitu chytneme dřív, než na ni někdo narazí)
+    $podleId = @{}
     foreach ($task in $tasky) {
         if ($task.Name -notmatch '^(Z-\d{3})-') {
             $chyby.Add("Task nemá ve jménu číslo Z-NNN: $($task.Name)")
             continue
         }
         $id = $Matches[1]
+        if (-not $podleId.ContainsKey($id)) { $podleId[$id] = [Collections.Generic.List[object]]::new() }
+        $podleId[$id].Add($task)
+    }
+
+    foreach ($id in @($podleId.Keys | Sort-Object)) {
+        $soubory = @($podleId[$id])
+        if ($soubory.Count -gt 1) {
+            $chyby.Add("$id má víc souborů: $(($soubory | Select-Object -ExpandProperty Name) -join ', '). Zadání musí být jednoznačně adresovatelné.")
+            continue
+        }
+        $task = $soubory[0]
         $obsah = [IO.File]::ReadAllText($task.FullName)
+
         $poleStav = [regex]::Matches($obsah, '(?m)^\|\s*\*\*Stav\*\*\s*\|\s*(.+?)\s*\|\s*$')
         if ($poleStav.Count -ne 1) {
             $chyby.Add("$id nemá právě jedno pole Stav.")
+            continue
         }
-        elseif ($stavy -notcontains $poleStav[0].Groups[1].Value) {
-            $chyby.Add("$id má neznámý stav '$($poleStav[0].Groups[1].Value)'; povolené: $($stavy -join ', ').")
+        $stavSouboru = $poleStav[0].Groups[1].Value
+        if ($stavy -notcontains $stavSouboru) {
+            $chyby.Add("$id má neznámý stav '$stavSouboru'; povolené: $($stavy -join ', ').")
         }
-        if ($seznam -notmatch [regex]::Escape($id)) {
+
+        # Hotový a převzatý task musí nést důkaz, jinak je 'hotovo' jen tvrzení.
+        if ($stavSouboru -in @('hotovo', 'převzato')) {
+            $poleVysledek = [regex]::Matches($obsah, '(?m)^\|\s*\*\*Výsledek\*\*\s*\|\s*(.*?)\s*\|\s*$')
+            $vysledek = if ($poleVysledek.Count -eq 1) { $poleVysledek[0].Groups[1].Value } else { '' }
+            if ([string]::IsNullOrWhiteSpace($vysledek) -or ($vysledek -replace '[—–-]', '').Trim().Length -eq 0) {
+                $chyby.Add("$id je '$stavSouboru', ale pole Výsledek je prázdné; chybí commit/verze a věta, co z toho je.")
+            }
+        }
+
+        # ID ↔ právě jeden řádek registru
+        if (-not $radkyRegistru.ContainsKey($id)) {
             $chyby.Add("$id není uvedený v seznamu v dev/zadani/README.md.")
+            continue
+        }
+        $radky = @($radkyRegistru[$id])
+        if ($radky.Count -gt 1) {
+            $chyby.Add("$id má v registru $($radky.Count) řádky; musí mít právě jeden.")
+            continue
+        }
+
+        # stav v souboru == stav v registru
+        $stavRegistru = $radky[0].Stav
+        if ($stavRegistru -ne $stavSouboru) {
+            $chyby.Add("$id má v souboru stav '$stavSouboru', ale v registru '$stavRegistru'. Registr je kanonický přehled, ne druhá pravda.")
+        }
+
+        # odkaz z registru musí mířit na ten soubor
+        $odkazy = [regex]::Matches($radky[0].Radek, '\]\(([^)]+)\)')
+        if ($odkazy.Count -eq 0) {
+            $chyby.Add("$id nemá v registru odkaz na soubor zadání.")
+        }
+        else {
+            $cil = $odkazy[0].Groups[1].Value
+            $cilPlny = Join-Path $zadaniDir (Split-Path -Leaf $cil)
+            if (-not (Test-Path -LiteralPath $cilPlny -PathType Leaf)) {
+                $chyby.Add("$id odkazuje v registru na neexistující soubor: $cil")
+            }
+            elseif ((Split-Path -Leaf $cil) -ne $task.Name) {
+                $chyby.Add("$id odkazuje v registru na '$(Split-Path -Leaf $cil)', ale soubor se jmenuje '$($task.Name)'.")
+            }
         }
     }
 
-    foreach ($zminka in [regex]::Matches($seznam, 'Z-\d{3}')) {
-        if (-not ($tasky.Name -match "^$($zminka.Value)-")) {
-            $chyby.Add("Seznam v dev/zadani/README.md zmiňuje $($zminka.Value), ale soubor neexistuje.")
+    # registr zmiňuje task, který neexistuje
+    foreach ($id in @($radkyRegistru.Keys | Sort-Object)) {
+        if (-not $podleId.ContainsKey($id)) {
+            $chyby.Add("Seznam v dev/zadani/README.md zmiňuje $id, ale soubor neexistuje.")
+        }
+    }
+
+    # fronta smí odkazovat jen na existující tasky
+    $frontaPath = Join-Path $zadaniDir 'FRONTA.md'
+    if (Test-Path -LiteralPath $frontaPath -PathType Leaf) {
+        $fronta = [IO.File]::ReadAllText($frontaPath)
+        foreach ($m in [regex]::Matches($fronta, '\bZ-\d{3}\b')) {
+            if (-not $podleId.ContainsKey($m.Value)) {
+                $chyby.Add("Fronta zmiňuje $($m.Value), ale zadání neexistuje.")
+            }
         }
     }
 }
@@ -189,6 +310,11 @@ foreach ($status in @(Get-ChildItem -LiteralPath $devDir -Filter 'agent-*.md' -F
 foreach ($varovani_ in $varovani) { Write-Warning $varovani_ }
 foreach ($chyba in $chyby) { Write-Host "CHYBA: $chyba" -ForegroundColor Red }
 
+if ($Strict -and $varovani.Count -gt 0) {
+    Write-Host ''
+    Write-Host "Upozornění: $($varovani.Count) (-Strict je počítá jako chyby)."
+    exit 1
+}
 if ($chyby.Count -eq 0) {
     Write-Host "dev/ je v pořádku — v indexu: $($radky.Count), otevřených: $($aktivni.Count), v archivu: $($archiv.Count)."
     exit 0

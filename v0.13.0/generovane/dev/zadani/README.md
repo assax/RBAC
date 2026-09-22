@@ -1,4 +1,4 @@
-<!-- Generováno z RBAD v{{RBAD_VERZE}} ({{DATUM}}). Needituj v projektu – oprav v {{RBAD_CESTA}} a spusť install.ps1 -Update. Seznam níž je projektový a při aktualizaci se zachová. -->
+﻿<!-- Generováno z RBAD v{{RBAD_VERZE}} ({{DATUM}}). Needituj v projektu – oprav v {{RBAD_CESTA}} a spusť install.ps1 -Update. Seznam níž je projektový a při aktualizaci se zachová. -->
 
 # Zadání pro vývoj (tasky) — `ARCH` píše, `DEV` plní
 
@@ -26,15 +26,41 @@ zadání doplní.
 `dev/zadani/Z-NNN-kratky-nazev.md` – `NNN` je vzestupné číslo, **přiděluje ho architekt**.
 Čísla se nikdy nepřečíslovávají ani nerecyklují.
 
-Stav je v hlavičce souboru. `čeká` a `zrušeno` zapisuje architekt; `v práci` a `hotovo` zapisuje
-vývojář, který task skutečně provádí:
+Stav je v hlavičce souboru a je **kanonický** — registr níž je jen přehled, který se z hlaviček
+odvozuje (`tools/sync-zadani.ps1`). Kdo který stav zapisuje, říká sloupec *Zapisuje*:
 
-| Stav | Význam |
-|---|---|
-| `čeká` | připraveno, vývojář se do toho ještě nepustil |
-| `v práci` | vývojář task převzal a pracuje na něm |
-| `hotovo` | dokončeno; pole `Výsledek` obsahuje commit/verzi a jednu větu |
-| `zrušeno` | neplatí; **soubor se nemaže**, jen se napíše proč |
+| Stav | Význam | Zapisuje | Důkaz pro přechod |
+|---|---|---|---|
+| `čeká` | připraveno, vývojář se do toho ještě nepustil | `ARCH` | zadání má cíl, rozsah a kritéria dokončení |
+| `v práci` | vývojář task převzal a pracuje na něm | `DEV` | — |
+| `blokováno` | práce stojí na něčem, co vývojář nerozhodne | `DEV` | bod v `dev/OTEVRENE.md` a věta, na čem to stojí |
+| `hotovo` | vývojář dokončil a ověřil | `DEV` | `Výsledek` nese commit/verzi a jednu větu |
+| `převzato` | architekt ověřil proti kritériím | `ARCH` | `Výsledek` doplněn o výsledek převzetí |
+| `zrušeno` | neplatí; **soubor se nemaže**, jen se napíše proč | `ARCH` | věta proč |
+
+### Přechody
+
+Jiné než uvedené přechody neexistují; kdo potřebuje jiný, řeší to s autorem, ne zápisem.
+
+```
+čeká ──► v práci ──► hotovo ──► převzato
+           │  ▲         │
+           ▼  │         └──► v práci   (architekt vrátil; důvod patří do Výsledku)
+       blokováno
+```
+
+- **Zrušit** jde task v kterémkoli stavu kromě `převzato`; zapisuje `ARCH`.
+- **Z `blokováno` zpět do `v práci`** se jde, až je odpověď v `dev/OTEVRENE.md` vyřízená.
+  Blokace tasku **neuzavírá sprint** — sprint smí skončit stavem `blokováno` a pokračování
+  je nový sprint nad týmž zadáním.
+- **`hotovo` není převzetí.** Dokud architekt nepřepne na `převzato`, není ověřeno proti
+  kritériím. Vrácení je přechod `hotovo → v práci`, ne nový task; důvod se píše do `Výsledek`.
+
+### Změna zadání za běhu
+
+Mění-li se cíl, hodnoty nebo rozsah už rozpracovaného tasku, architekt **nejdřív přepne
+`v práci` na `blokováno`**, teprve pak zadání upraví a zvýší `Revize` v hlavičce. Vývojář
+si tím všimne, že pracuje podle přepsaného zadání. Tiché přepsání běžícího zadání je chyba.
 
 ## Šablona
 
@@ -44,6 +70,7 @@ vývojář, který task skutečně provádí:
 | | |
 |---|---|
 | **Stav** | čeká |
+| **Revize** | 1 |
 | **Zdroj** | odkud zadání vzešlo |
 | **Vazba** | BACKLOG NNN (doplní vývojář) |
 | **Výsledek** | – |

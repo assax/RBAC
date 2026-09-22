@@ -1,4 +1,4 @@
-<!-- Generováno z RBAD v{{RBAD_VERZE}} ({{DATUM}}). Needituj v projektu – oprav v {{RBAD_CESTA}} a spusť install.ps1 -Update. -->
+﻿<!-- Generováno z RBAD v{{RBAD_VERZE}} ({{DATUM}}). Needituj v projektu – oprav v {{RBAD_CESTA}} a spusť install.ps1 -Update. -->
 
 # Pokyny pro agenty — {{PROJEKT}}
 
@@ -127,8 +127,9 @@ jen odkaz sem.
 ### Procesní soubory nemá v projektu nikdo
 
 `AGENTS.md`, `dev/README.md`, `dev/zadani/README.md`, `dev/revize/README.md` a procesní skripty
-`tools/new-sprint.ps1`, `tools/close-sprint.ps1`, `tools/check-dev.ps1`, `tools/new-citace.ps1`
-a `tools/claim-role.ps1` jsou **generované z RBAD**. Obě role je čtou, **ani jedna do nich nepíše.**
+`tools/new-sprint.ps1`, `tools/close-sprint.ps1`, `tools/check-dev.ps1`, `tools/new-citace.ps1`,
+`tools/claim-role.ps1`, `tools/sync-zadani.ps1` a knihovna `tools/rbad-lib.ps1` jsou
+**generované z RBAD**. Obě role je čtou, **ani jedna do nich nepíše.**
 
 Vadí-li agentovi pravidlo nebo v něm najde chybu, **napíše žádost do svého statusu a upozorní autora**.
 Oprava se provede v RBAD (`{{RBAD_CESTA}}`) a do projektu se vrátí přegenerováním. Tím se zlepšení

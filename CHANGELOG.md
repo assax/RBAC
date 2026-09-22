@@ -63,18 +63,52 @@ Rozpracováno ve `v0.13.0/`.
   a `close-sprint` při úspěchu nenastavovaly návratový kód, takže `$LASTEXITCODE` zůstal
   z předchozího běhu.
 
+### Změněno (proces)
+
+- **Stavový model zadání je úplný.** Přibyly stavy `blokováno` a `převzato`. Task dosud neměl
+  jak říct, že práce stoí na nezodpovězené otázce, a `hotovo` se nerozlišovalo od „ověřeno proti
+  kritériím“ — architekt mohl práci vrátit, ale přechod zpět ani jeho vlastník nebyly popsané.
+  `dev/zadani/README.md` nově nese tabulku stavů se sloupci *Zapisuje* a *Důkaz pro přechod*,
+  diagram přechodů a pravidlo pro změnu zadání za běhu: architekt nejdřív přepne na `blokováno`,
+  pak zadání upraví a zvýší pole `Revize`. Nález A03.
+
+  **Pozor:** `převzato` je nový krok v běžném cyklu. Nechceš-li ho používat, stačí končit
+  na `hotovo` — kontroly ho nevyžadují. Zprávu o tom čekají v `BACKLOG.md` položce 12.
+
+- **Stav tasku má jeden kanonický zdroj.** Hlavička zadání je pravda, registr je odvozený
+  přehled. Nový `tools/sync-zadani.ps1` seznam přegeneruje z hlaviček a `-Check` řekne, jestli
+  se rozešly, aniž něco zapisuje. Dvě ručně udržované kopie téhož stavu se vždycky rozešly.
+  Nález A04.
+
+### Změněno (kontroly)
+
+- **`check-dev` kontroluje evidenci obousměrně.** Dřív ověřoval jen to, že se ID někde v textu
+  registru vyskytuje. Prošly tak dva soubory se stejným ID i registr hlásící `čeká` u hotového
+  tasku — obě situace revize reprodukovala s výsledkem „dev/ je v pořádku“. Nově platí
+  **ID ↔ právě jeden soubor ↔ právě jeden řádek registru**, stavy se musí shodovat, odkaz
+  z registru musí mířit na ten soubor, `hotovo` a `převzato` musí mít neprázdný `Výsledek`
+  a fronta smí odkazovat jen na existující zadání. Kontroluje se také platnost stavu každého
+  řádku indexu sprintů, včetně archivovaných; sloupec se hledá podle hlavičky, ne podle pevné
+  pozice. Nález F05.
+- **`check-dev -Strict`.** Popis sliboval kód 1 při nálezu, ale delta limit statusu jen varoval
+  a vracel nulu. Nově je v popisu výslovně, že upozornění návratový kód nemění, a `-Strict`
+  je pro CI zpřísní na chyby.
+
 ### Přidáno
 
 - **`.gitattributes` v seedu.** RBAD zapisuje soubory v LF, ale projektu žádné pravidlo
   neposlal, takže git na Windows při checkoutu převedl vše na CRLF a diffy hlásily změny,
   které nikdo neudělal. Našel to test souběhu, který si zakládá git repozitář.
 - **`tools/rbad-lib.ps1`** — společná procesní knihovna (zámek, atomický zápis, token).
+- **`tools/sync-zadani.ps1`** — přegeneruje seznam zadání z hlaviček `Z-NNN`.
 
 ### Přidáno (nástroje repa)
 
 - **`tests/test-role-soubeh.ps1`** — osm scénářů držení rolí a souběhu. Souběh se testuje
   skutečným paralelním během osmi procesů a kontroluje se výsledný stav souboru, ne návratový
   kód; proti verzi bez zámku ten scénář spolehlivě ztrácel zápisy.
+- **`tests/test-konzistence.ps1`** — jedenáct scénářů evidence; každý z nich v revidované
+  verzi 0.10.1 končil kódem 0 a hlášením „dev/ je v pořádku“.
 - **`tests/test-texty.ps1`** — hlídá řídicí znaky mimo LF, řádky začínající zbytkem rozpadlé
   cesty (`ools`, `ew-`), konce řádků a mrtvé relativní odkazy v kořenové dokumentaci.
   Hned při zavedení našel, že `README.md` odkazuje na `VERZE.md` přejmenovaný v 0.11.0.
