@@ -15,7 +15,7 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 5 | 2026-09-21 | **F05/P2** `check-dev` přijme duplicitní ID tasků a rozpor mezi stavem v souboru a v registru | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 6 | 2026-09-21 | **F06/P2** Koncept jako jediný soubor a vlastní `-Architektura` nejsou dotažené — `new-citace` a odkazy míří na neexistující cesty | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 7 | 2026-09-21 | **F07/P2** Pravidla vlastnictví mají navzájem neslučitelné výjimky; chybí jedna tabulka s předností konkrétní cesty | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
-| 8 | 2026-09-21 | **F08/P2** Seed nese procesní pravidla, která `-Update` nikdy neaktualizuje → drift mezi projekty (viz 23) | čeká |
+| 8 | 2026-09-21 | **F08/P2** Seed nese procesní pravidla, která `-Update` nikdy neaktualizuje → drift mezi projekty (viz 23) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 9 | 2026-09-21 | **F09/P3** Kopírovatelné příkazy mají rozžrané escape sekvence; chybí lint na řídicí znaky | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 10 | 2026-09-21 | **A01** Sdílený pracovní strom nemá serializaci procesních zápisů (citace, sprinty, role) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 11 | 2026-09-21 | **A02** Vlastnictví souborů neřeší společný git index a přepínání větví | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
@@ -54,8 +54,11 @@ zachytit celý výstup sady do souboru, ne jen návratový kód.
 
 **Doplněno 2026-09-22:** zopakovalo se to, tentokrát se zachyceným výstupem — selhalo
 `Set-TextAtomic` při `File.Replace`. Příčina je nejspíš tahle a je opravená v položce 27
-(opakování s prodlužující se pauzou). Ponecháno otevřené, protože **první pád byl v jiné
-sadě** a nevím jistě, že šlo o totéž; po několika čistých bězích celé sady to zavřít.
+(opakování s prodlužující se pauzou). Po opravě proběhly tři čisté běhy celé sady za sebou.
+
+Ponecháno otevřené, protože **první pád byl v jiné sadě** a jistota, že šlo o totéž, není.
+Tři běhy jsou slabý důkaz u závady, která se projevila jednou za sedm. Zavřít až po delším
+provozu, nebo až se ukáže, že to byla jiná příčina.
 
 ---
 
