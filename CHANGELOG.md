@@ -22,6 +22,17 @@ Vyřízen zbytek nálezů architektonické revize 0.10.1 a dva nedodělky z back
 Z dvacetičtyř původních položek zůstávají otevřené dvě, obě jsou rozhodnutí autora,
 ne práce: 12 (zavést `převzato` do běžného cyklu) a 23.1–23.2 (tvar migračního kontraktu).
 
+### Přidáno (dokumentace)
+
+- **Čtyři diagramy v Mermaidu.** Popis RBAD byl dosud jen prózou a jediný diagram v repu byl
+  ASCII graf přechodů. `README.md` má nově *Kdo píše do čeho* a *Co přežije aktualizaci*;
+  generovaný `AGENTS.md` má sekvenční diagram *Jak jeden kus práce proteče* a
+  `dev/zadani/README.md` stavový diagram životního cyklu zadání místo ASCII verze.
+  Poslední dva se instalují do projektů, takže je vidí i agenti, kteří v nich pracují.
+
+  Mermaid místo PlantUML proto, že se vykreslí sám v GitHubu, GitLabu i VS Code a zůstává
+  textem — diff i lint fungují a nevzniká vygenerovaný obrázek, který se rozejde se zdrojem.
+
 ### Migrace
 
 Rozbíjející není žádná změna souboru, ale přibyly **nové stavy a nová pole**:

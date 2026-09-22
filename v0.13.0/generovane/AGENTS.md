@@ -220,6 +220,42 @@ do `{{KONCEPT}}`. Soubor na úkol: `dev/zadani/Z-NNN-kratky-nazev.md`; čísla p
    Dokončení nebo blokaci posílej skutečnému zadavateli: architektovi, pokud úkol vydal on; přímo
    autorovi, pokud jej zadal autor.
 
+
+### Jak jeden kus práce proteče
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Autor
+    participant ARCH
+    participant Strom as pracovní strom
+    participant DEV
+
+    Autor->>ARCH: rozhodnutí o obsahu
+    ARCH->>Strom: zapíše do konceptu
+    ARCH->>Strom: sebestačné zadání Z-NNN (stav: čeká)
+    ARCH-->>DEV: předá a přihlásí se k oznámení
+
+    DEV->>Strom: new-sprint.ps1 (stav: v práci)
+    loop krátký pracovní cyklus
+        DEV->>Strom: kód, testy, commit
+    end
+
+    alt chybí rozhodnutí autora
+        DEV->>Strom: bod do OTEVRENE.md (stav: blokováno)
+        DEV-->>ARCH: přesná otázka
+        ARCH->>Strom: odpověď (zpět na v práci)
+    end
+
+    DEV->>Strom: close-sprint.ps1, výsledek do zadání (stav: hotovo)
+    DEV-->>ARCH: oznámí dokončení
+    ARCH->>Strom: ověří proti kritériím (stav: převzato)
+```
+
+**Trvalý zápis předchází oznámení.** Zpráva je budíček, ne nositel výsledku: co není v souboru
+a v gitu, neexistuje. Proto jsou všechny šipky do pracovního stromu plné a zprávy mezi rolemi
+tečkované.
+
 ### Protokol zápisu
 
 1. **Nikdy needituj podle zapamatovaného obsahu** – přečti soubor bezprostředně před zápisem.

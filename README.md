@@ -19,6 +19,60 @@ jen potvrdí vlastní předpoklady. Vlastní revize RBAD jsou v `revize/`.
 Kolem toho: sebestačná zadání, krátký pracovní cyklus, sprinty se záznamem a archivem, protokol
 zápisu proti přepisování mezi session, režim BACKLOG/BUGS a pravidla vydání.
 
+### Kdo píše do čeho
+
+Šipka znamená „zapisuje". Co na diagramu není, rozhoduje tabulka v `AGENTS.md`
+§ *Vlastnictví souborů*; ta je kanonická a platí v ní, že konkrétnější cesta přebíjí obecnější.
+
+```mermaid
+flowchart LR
+    AUTOR(["autor"])
+
+    subgraph role["role nad jedním pracovním stromem"]
+        ARCH["ARCH<br/>architekt"]
+        DEV["DEV<br/>vyvojar"]
+        REV["REV<br/>revizor<br/><i>jednorázově</i>"]
+    end
+
+    subgraph obsah["zdroje pravdy o obsahu"]
+        KONCEPT["koncept/"]
+        ZADANI["dev/zadani/Z-NNN"]
+        ROOTREADME["README.md"]
+    end
+
+    subgraph kod["kód a evidence"]
+        SRC["src/ tests/ docs/"]
+        ARCHIT["ARCHITEKTURA.md"]
+        REGISTRY["BACKLOG.md<br/>BUGS.md<br/>CHANGELOG.md"]
+        SPRINTY["dev/sprinty/<br/>dev/SPRINTY.md"]
+    end
+
+    REVIZE["dev/revize/"]
+
+    PROCES["AGENTS.md, dev/README.md, tools/*.ps1<br/><b>generuje RBAD, nevlastní nikdo v projektu</b>"]
+
+    AUTOR -->|rozhoduje| ARCH
+    AUTOR -->|zadává| DEV
+
+    ARCH --> KONCEPT
+    ARCH --> ZADANI
+    ARCH --> ROOTREADME
+    DEV --> SRC
+    DEV --> ARCHIT
+    DEV --> REGISTRY
+    DEV --> SPRINTY
+    REV --> REVIZE
+
+    ZADANI -.->|"jen Stav, Výsledek, Vazba<br/>svého tasku"| DEV
+    REVIZE -.->|"jen tabulka<br/>Zařazení nálezů"| ARCH
+
+    PROCES -.->|čtou, nepíšou| ARCH
+    PROCES -.->|čtou, nepíšou| DEV
+```
+
+Tečkované šipky jsou **úzké výjimky**. Jsou jen dvě a obě jsou v tabulce vlastnictví vypsané.
+
+
 **Procesní soubory nemá v projektu nikdo jako vlastníka.** Obě role je čtou, ani jedna do nich
 nepíše. Když pravidlo vadí, opraví se tady a do projektů se vrátí přegenerováním — proto
 zlepšení nedriftují po projektech.
@@ -88,6 +142,38 @@ dev/zadani/FRONTA.md  dev/sprinty/
 **Manifest** `dev/.rbad.json` — verze RBAD, použité hodnoty a otisky generovaných souborů.
 Podle otisků `-Update` pozná, že byl soubor v projektu ručně změněn, a takový soubor **nepřepíše**;
 vypíše varování. Změnu pak přenes do RBAD a spusť `-Update` znovu.
+
+
+### Co přežije aktualizaci
+
+```mermaid
+flowchart TB
+    subgraph rbad["RBAD — vX.Y.Z/"]
+        GEN["generovane/<br/><i>šablony procesu</i>"]
+        SEED["seed/<br/><i>výchozí obsah projektu</i>"]
+    end
+
+    INST["install.ps1"]
+
+    subgraph projekt["projekt"]
+        PG["generované soubory<br/>AGENTS.md, dev/README.md, tools/*.ps1"]
+        PH["seed s řízenou hlavičkou<br/>BACKLOG.md, BUGS.md, FRONTA.md, CHANGELOG.md"]
+        PD["projektová data<br/>koncept/, src/, sprinty, zadání"]
+        MAN[("dev/.rbad.json<br/>verze + otisky")]
+    end
+
+    GEN --> INST
+    SEED --> INST
+    INST -->|"install: vytvoří<br/>-Update: přepíše"| PG
+    INST -->|"install: vytvoří<br/>-Update: jen hlavičku"| PH
+    INST -->|"install: vytvoří<br/>-Update: nesahá"| PD
+    INST --> MAN
+    MAN -.->|"otisky: poznají ruční změnu<br/>a zastaví přepsání"| INST
+```
+
+Klíč je **značka `RBAD:PROJEKTOVA-CAST`**: co je pod ní, patří projektu a `-Update` se toho
+nedotkne. Nad ní je procesní text, který RBAD vlastní a rozesílá. Ruční změnu nad značkou
+pozná podle otisků v manifestu a aktualizaci **zastaví**, místo aby ji přepsal.
 
 ## Jak RBAD udržovat
 

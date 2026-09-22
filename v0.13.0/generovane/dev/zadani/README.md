@@ -42,11 +42,31 @@ odvozuje (`tools/sync-zadani.ps1`). Kdo který stav zapisuje, říká sloupec *Z
 
 Jiné než uvedené přechody neexistují; kdo potřebuje jiný, řeší to s autorem, ne zápisem.
 
-```
-čeká ──► v práci ──► hotovo ──► převzato
-           │  ▲         │
-           ▼  │         └──► v práci   (architekt vrátil; důvod patří do Výsledku)
-       blokováno
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> ceka
+
+    state "čeká" as ceka
+    state "v práci" as vpraci
+    state "blokováno" as blok
+    state "hotovo" as hotovo
+    state "převzato" as prevzato
+    state "zrušeno" as zruseno
+
+    ceka --> vpraci : DEV převzal
+    vpraci --> blok : chybí rozhodnutí autora
+    blok --> vpraci : odpověď vyřízena
+    vpraci --> hotovo : DEV dokončil a ověřil
+    hotovo --> vpraci : ARCH vrátil (důvod do Výsledku)
+    hotovo --> prevzato : ARCH ověřil proti kritériím
+    prevzato --> [*]
+
+    ceka --> zruseno : ARCH
+    vpraci --> zruseno : ARCH
+    blok --> zruseno : ARCH
+    hotovo --> zruseno : ARCH
+    zruseno --> [*]
 ```
 
 - **Zrušit** jde task v kterémkoli stavu kromě `převzato`; zapisuje `ARCH`.
