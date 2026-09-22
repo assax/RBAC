@@ -10,7 +10,7 @@
 | **Obsazeno od** | – |
 | **Naposledy ožila** | – |
 | **Role** | návrh, rozhodnutí, zadání – **nesahá na kód** |
-| **Vlastní** | `{{KONCEPT}}/**`, `README.md`, `dev/agent-architekt.md`, obsah zadání v `dev/zadani/**` |
+| **Vlastní** | podle `AGENTS.md` § *Vlastnictví souborů* — kanonicky tam, kopie se sem nepíše |
 | **Poslední aktualizace** | {{DATUM}} |
 | **Stav** | projekt založen |
 

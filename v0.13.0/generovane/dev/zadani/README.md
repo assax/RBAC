@@ -3,7 +3,8 @@
 # Zadání pro vývoj (tasky) — `ARCH` píše, `DEV` plní
 
 > **Obsah zadání vlastní `ARCH`.** Vývojář ho čte a nesmí měnit cíl, hodnoty ani rozsah.
-> U tasku, který plní, smí měnit pouze pole `Stav`, `Výsledek` a odpovídající stav v tabulce níže.
+> U tasku, který plní, smí měnit pouze pole `Stav`, `Výsledek`, `Vazba` a odpovídající stav
+> v tabulce níže. Kanonicky to říkají řádky 3 a 4 tabulky v `AGENTS.md` § *Vlastnictví souborů*.
 
 ## Proč to existuje
 

@@ -10,7 +10,7 @@
 | **Obsazeno od** | – |
 | **Naposledy ožila** | – |
 | **Role** | kód, sprinty, změny a chyby – **nesahá na `{{KONCEPT}}/`** |
-| **Vlastní** | `src/`, `tests/`, `docs/**`, `BACKLOG.md`, `BUGS.md`, `CHANGELOG.md`, `ARCHITEKTURA.md`, `dev/**` kromě `agent-architekt.md` |
+| **Vlastní** | podle `AGENTS.md` § *Vlastnictví souborů* — kanonicky tam, kopie se sem nepíše |
 | **Poslední aktualizace** | {{DATUM}} |
 | **Stav** | projekt založen |
 

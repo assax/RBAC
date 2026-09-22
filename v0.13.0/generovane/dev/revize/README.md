@@ -31,8 +31,10 @@ Na hranicích, ne po každém sprintu – je to nejdražší role v procesu:
 | reprodukovat chování na dočasných kopiích | commitovat nebo pushovat |
 | hlásit rozpor mezi pravidly a skutečností | rozhodovat, co má produkt být |
 
-Opravy zařazuje **`ARCH`** jako `Z-NNN` nebo položku `BUGS`; provádí je **`DEV`**. Záznam
-revize zůstává kanonickým zápisem o revizi samotné, ne o opravě.
+Opravy zařazuje **`ARCH`** jako `Z-NNN`, který vlastní; položku do `BUGS.md` nebo `BACKLOG.md`
+zapisuje **`DEV`** na jeho žádost, protože ty soubory vlastní (řádek 12 tabulky v `AGENTS.md`
+§ *Vlastnictví souborů*). Provádí je **`DEV`**. Záznam revize zůstává kanonickým zápisem
+o revizi samotné, ne o opravě.
 
 ## Nález musí být reprodukovatelný
 
@@ -90,3 +92,4 @@ U nepotvrzeného nálezu místo toho **Nepotvrzeno:** a důvod, proč reprodukce
 ```
 
 Poslední tabulku doplňuje **architekt** při zařazování nálezů; revizor ji nechává prázdnou.
+Je to jediné místo v `dev/revize/**`, kam architekt píše (řádek 5 tabulky vlastnictví).

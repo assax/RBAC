@@ -93,7 +93,7 @@ vypíše varování. Změnu pak přenes do RBAD a spusť `-Update` znovu.
 
 1. Zlepšení se objeví při práci v konkrétním projektu.
 2. Uprav odpovídající soubor v `generovane/` nebo `seed/` **rozpracované verze tady**, ne v projektu.
-3. Zvyš `$RBADVerze` v `install.ps1` téže verze a přidej řádek do [VERZE.md](VERZE.md).
+3. Zvyš `$RBADVerze` v `install.ps1` téže verze a přidej řádek do [CHANGELOG.md](CHANGELOG.md).
 4. Spusť `-Update` nad projekty, kterých se to týká.
 
 Co je projektově specifické, patří do zástupných symbolů `{{…}}`, ne natvrdo do šablony.

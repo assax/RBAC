@@ -7,7 +7,7 @@ Skript bez BOM čte Windows PowerShell 5.1 v systémové kódové stránce, tak�
 diakritika rozbije parsování. Tahle kontrola to chytí dřív než uživatel.
 
 .EXAMPLE
-pwsh -NoProfile -File .	ests	est-parser.ps1
+pwsh -NoProfile -File .\tests\test-parser.ps1
 #>
 [CmdletBinding()]
 param(

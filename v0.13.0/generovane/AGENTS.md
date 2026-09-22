@@ -29,17 +29,44 @@ merge – **poslední zápis vyhrává**. Proto platí pravidla níž. Jsou záv
 
 ### Identita
 
-| Volací znak | Role | Vlastní (a jen sem píše) |
+| Volací znak | Role | Čím se zabývá |
 |---|---|---|
-| **ARCH** — architekt | návrh, rozhodnutí, zadání; **nesahá na kód** | `{{KONCEPT}}`, `README.md`, `dev/agent-architekt.md`, obsah zadání v `dev/zadani/**` |
-| **DEV** — vyvojar | kód, sprinty, změny, chyby; **nesahá na `{{KONCEPT}}`** | `src/`, `tests/`, `docs/**`, obsahové skripty v `tools/`, `BACKLOG.md`, `BUGS.md`, `CHANGELOG.md`, `{{ARCHITEKTURA}}`, `dev/**` kromě `agent-architekt.md`; v `dev/zadani/**` pouze stav a krátký výsledek přiděleného tasku |
+| **ARCH** — architekt | návrh, rozhodnutí, zadání; **nesahá na kód** |
+| **DEV** — vyvojar | kód, sprinty, změny, chyby; **nesahá na `{{KONCEPT}}`** |
+| **REV** — revizor | nezávislá kontrola na vyžádání; **nic neopravuje** |
 
 **Volací znak** je krátké oslovení role: `ARCH`, `DEV`, `REV`. Používá se v chatu s autorem
 a ve zprávách mezi session („DEV: hotovo, Z-007“), ne v názvech souborů — ty zůstávají celým slovem.
 
+Kdo co smí zapisovat, říká **jediná tabulka vlastnictví** níž.
+
+### Vlastnictví souborů
+
+**Tahle tabulka je jediný zdroj pravdy o tom, kdo kam píše.** Žádný jiný soubor vlastnictví
+nedefinuje — ostatní dokumenty sem jen odkazují. Když někde najdeš pravidlo, které téhle tabulce
+odporuje, platí tabulka a rozpor patří do žádosti.
+
+**Pravidlo přednosti: konkrétnější řádek přebíjí obecnější.** Shodují-li se dva řádky stejně
+přesně, platí ten výš. Proto se čte odshora.
+
+| # | Cesta nebo sekce | Píše | Poznámka |
+|---|---|---|---|
+| 1 | generované soubory a procesní skripty (§ *Procesní soubory nemá v projektu nikdo*) | **nikdo** | oprava jde do RBAD a vrací se přegenerováním |
+| 2 | `AGENTS.md` za značkou `RBAD:PROJEKTOVA-CAST` | `ARCH` | výjimka z řádku 1 – projektová část generovaného souboru |
+| 3 | `dev/zadani/README.md` za značkou `RBAD:PROJEKTOVA-CAST` (seznam tasků) | `ARCH`; `DEV` jen `Stav` a `Výsledek` u tasku, který plní | výjimka z řádku 1 |
+| 4 | `dev/zadani/Z-NNN-*.md` | `ARCH`; `DEV` jen pole `Stav`, `Výsledek` a `Vazba` u tasku, který plní | text, cíl, hodnoty a rozsah `DEV` nemění |
+| 5 | `dev/revize/R-NNN-*.md`, poslední tabulka *Zařazení nálezů* | `ARCH` | výjimka z řádku 6 – zařazení je rozhodnutí, ne revize |
+| 6 | `dev/revize/**` | `REV` | `ARCH` ani `DEV` sem jinak nepíšou |
+| 7 | `dev/agent-architekt.md` | `ARCH` | |
+| 8 | `dev/agent-vyvojar.md` | `DEV` | |
+| 9 | `dev/**` (sprinty, `SPRINTY.md`, `OTEVRENE.md`, `zadani/FRONTA.md`) | `DEV` | |
+| 10 | `{{KONCEPT}}/**`, `README.md` | `ARCH` | |
+| 11 | `src/`, `tests/`, `docs/**`, obsahové skripty v `tools/` | `DEV` | |
+| 12 | `BACKLOG.md`, `BUGS.md`, `CHANGELOG.md`, `{{ARCHITEKTURA}}` | `DEV` | `ARCH` sem nepíše ani nálezy revize – posílá žádost, nebo vydá `Z-NNN` |
+| 13 | cokoli dalšího v repu | `ARCH` | |
+
 **Jeden soubor = jeden zapisovatel.** Kdo potřebuje změnu v cizím souboru, **požádá** (sekce „Žádosti“
-ve svém status souboru) – nesahá tam sám. Jediná úzká výjimka je registrace výsledku tasku: architekt
-vlastní text zadání, vývojář smí v přiděleném tasku a jeho řádku v registru měnit pouze `Stav` a `Výsledek`.
+ve svém status souboru) – nesahá tam sám. Výjimky jsou jen ty, které tabulka výslovně uvádí.
 
 ### Roli drží vždy jen jedna session
 
@@ -74,15 +101,18 @@ záznamu, priority a co do nálezu patří. Bez něj nezačínej.
 - **Musí být nezávislý.** Revizi dělá **jiný model v čerstvé session**, ideálně od jiného dodavatele.
   Revize provedená toutéž session, která práci dělala, **se nepočítá**: potvrdí vlastní předpoklady.
   Právě neznalost toho, „jak to bylo myšleno“, je celá hodnota téhle role.
-- **Vlastní jediné `dev/revize/**`.** Všechno ostatní jen čte. **Nic neopravuje** – jinak z něj je
-  třetí zapisovatel do sdíleného stromu a jsme zpátky u kolizí.
+- **Vlastní `dev/revize/**`** s jedinou výjimkou: poslední tabulku *Zařazení nálezů* v záznamu
+  doplňuje architekt (řádek 5 tabulky vlastnictví). Všechno ostatní jen čte. **Nic neopravuje** –
+  jinak z něj je třetí zapisovatel do sdíleného stromu a jsme zpátky u kolizí.
 - **Každý nález nese, jak byl reprodukován** (příkaz, vstup, pozorovaný výsledek). Co reprodukovat
   nešlo, se **označí jako nepotvrzené**. Bez tohohle pravidla vznikne hromada věrohodně znějícího
   šumu, jehož ověření stojí víc než přínos revize.
 - **Spouští se na hranicích, ne po každém sprintu:** před vydáním · po změně procesu · po sprintu,
   který sáhl na protokol, ukládání nebo bezpečnost · na výslovný pokyn autora.
 - **Nálezy nejsou rozhodnutí.** Revizor hlásí rozpor mezi tím, co je napsané, a tím, co se děje.
-  Co má produkt být, rozhoduje dál autor; nálezy zařazuje architekt jako `Z-NNN` nebo `BUGS`.
+  Co má produkt být, rozhoduje dál autor. Nálezy zařazuje architekt jako `Z-NNN`, který vlastní;
+  položku do `BUGS.md` nebo `BACKLOG.md` zapisuje **vývojář**, protože je vlastní (řádek 12
+  tabulky vlastnictví). Architekt o ni požádá.
 
 ### Kde pravidla žijí
 
@@ -179,8 +209,9 @@ do `{{KONCEPT}}`. Soubor na úkol: `dev/zadani/Z-NNN-kratky-nazev.md`; čísla p
 2. **Nikdy nepoužívej čísla řádků ze staršího čtení.** Soubor se mezitím mohl posunout.
 3. **Nemaž a nepřejmenovávej soubor, který nevlastníš.**
 4. **Commituj často a malé.** Necommitnutá práce je pro druhého neviditelná a nejsnáz se přepíše.
-5. Když najdeš rozpor, který způsobil druhý agent, **oprav ho a napiš to do svého statusu** –
-   nečekej a neopravuj potichu.
+5. Když najdeš rozpor, který způsobil druhý agent: **ve vlastním rozsahu ho oprav** a napiš to
+   do svého statusu – nečekej a neopravuj potichu. Je-li rozpor v cizím souboru, **oprava tam
+   nepatří** ani když je zjevná; pošli žádost. Rozsah určuje tabulka v § *Vlastnictví souborů*.
 6. **Přímý pokyn autora do cizího souboru jde přes žádost, ne přímým zápisem.** Řekne-li autor session,
    ať zapíše do souboru, který nevlastní, agent do něj **nesahá sám** – zapíše požadavek do sekce
    „Žádosti“ ve svém statusu a vlastníka upozorní. **Výjimka:** autor výslovně řekne, že pro tenhle

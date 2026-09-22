@@ -7,8 +7,7 @@ Nepřepisovat, nepřečíslovávat, nemazat. Odkazuje se na ně jako `cit. N`.
 Zapisuje se skriptem, který číslo přidělí a hned ověří, že se žádné neopakuje:
 
 ```powershell
-.	ools
-ew-citace.ps1 -Text 'doslovny text autora'
+.\tools\new-citace.ps1 -Text 'doslovny text autora'
 ```
 
 Ruční zápis je až nouzová varianta; po něm je povinná kontrola, která **musí zůstat prázdná**:

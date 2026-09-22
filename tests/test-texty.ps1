@@ -1,0 +1,98 @@
+﻿<#
+.SYNOPSIS
+Lint textů RBAD: řídicí znaky, rozpadlé cesty a mrtvé odkazy v dokumentaci.
+
+.DESCRIPTION
+Cesty jako `.\tools\new-citace.ps1` si generátory textu opakovaně rozžvýkaly na tabulátor
+a zalomení řádku (nález F09, třikrát za sebou). Tenhle lint to chytí dřív než uživatel,
+který si příkaz zkusí zkopírovat.
+
+.EXAMPLE
+pwsh -NoProfile -File .\tests\test-texty.ps1
+#>
+[CmdletBinding()]
+param([string] $Verze)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+$repo = Split-Path -Parent $PSScriptRoot
+if (-not $Verze) {
+    $Verze = (Get-ChildItem -LiteralPath $repo -Directory |
+        Where-Object Name -match '^v\d+\.\d+\.\d+$' |
+        Sort-Object { [version] $_.Name.Substring(1) } |
+        Select-Object -Last 1).Name
+}
+
+# Vydané složky se nekontrolují: jsou zmrazené a opravovat se v nich nesmí.
+$slozky = @(
+    (Join-Path $repo $Verze),
+    (Join-Path $repo 'tests')
+)
+$soubory = [Collections.Generic.List[IO.FileInfo]]::new()
+foreach ($s in $slozky) {
+    Get-ChildItem -LiteralPath $s -Recurse -File |
+        Where-Object { $_.Extension -in @('.md', '.ps1') } |
+        ForEach-Object { $soubory.Add($_) }
+}
+foreach ($n in @('AGENTS.md', 'BACKLOG.md', 'CHANGELOG.md', 'README.md', 'REQUESTS.md', 'MERENI.md')) {
+    $c = Join-Path $repo $n
+    if (Test-Path -LiteralPath $c -PathType Leaf) { $soubory.Add((Get-Item -LiteralPath $c)) }
+}
+
+$chyby = [Collections.Generic.List[string]]::new()
+
+Write-Host "Lint textů — $Verze a kořen repa, $($soubory.Count) souborů"
+Write-Host ''
+
+foreach ($f in $soubory) {
+    $text = [IO.File]::ReadAllText($f.FullName)
+    $rel = $f.FullName.Substring($repo.Length).TrimStart('\', '/')
+    $radky = $text -split "`n"
+
+    # 1) řídicí znaky mimo LF
+    for ($i = 0; $i -lt $radky.Count; $i++) {
+        foreach ($znak in $radky[$i].ToCharArray()) {
+            if ([int] $znak -lt 32) {
+                $chyby.Add("${rel}:$($i + 1) — řídicí znak 0x$('{0:x2}' -f [int] $znak) v textu; nejspíš rozžraná cesta.")
+                break
+            }
+        }
+    }
+
+    # 2) řádek, který začíná zbytkem rozpadlé cesty
+    for ($i = 0; $i -lt $radky.Count; $i++) {
+        if ($radky[$i] -match '^(ools|ew-|ests|emp)\b') {
+            $chyby.Add("${rel}:$($i + 1) — řádek začíná '$($Matches[1])'; cesta se rozpadla na předchozím řádku.")
+        }
+    }
+
+    # 3) CRLF
+    if ($text.Contains("`r")) {
+        $chyby.Add("$rel — obsahuje CR; konce řádků mají být LF.")
+    }
+}
+
+# 4) mrtvé relativní odkazy v kořenové dokumentaci
+foreach ($n in @('AGENTS.md', 'BACKLOG.md', 'CHANGELOG.md', 'README.md', 'REQUESTS.md', 'MERENI.md')) {
+    $c = Join-Path $repo $n
+    if (-not (Test-Path -LiteralPath $c -PathType Leaf)) { continue }
+    $text = [IO.File]::ReadAllText($c)
+    foreach ($m in [regex]::Matches($text, '\[[^\]]*\]\(([^)#:]+?)(?:#[^)]*)?\)')) {
+        $cil = $m.Groups[1].Value.Trim()
+        if ($cil -match '^(https?|mailto):') { continue }
+        $plna = Join-Path $repo $cil
+        if (-not (Test-Path -LiteralPath $plna)) {
+            $chyby.Add("$n — mrtvý odkaz na '$cil'.")
+        }
+    }
+}
+
+if ($chyby.Count -eq 0) {
+    Write-Host 'Texty: žádné řídicí znaky, rozpadlé cesty ani mrtvé odkazy.' -ForegroundColor Green
+    exit 0
+}
+foreach ($ch in $chyby) { Write-Host "CHYBA: $ch" -ForegroundColor Red }
+Write-Host ''
+Write-Host "Nalezeno chyb: $($chyby.Count)"
+exit 1

@@ -14,7 +14,35 @@ v `install.ps1` rozpracované verze a přidej řádek sem.
 
 ## [Nevydáno]
 
-Zatím nic; další verze založí vlastní složku.
+Rozpracováno ve `v0.13.0/`.
+
+### Změněno
+
+- **Jedna tabulka vlastnictví souborů.** Pravidla byla roztroušená v `AGENTS.md`,
+  `dev/zadani/README.md`, `dev/revize/README.md` a ve statusech rolí, a navzájem si odporovala:
+  `DEV` měl vlastnit `dev/**`, ale `REV` výhradně `dev/revize/**`; generovaný registr zadání
+  neměl editovat nikdo, ale oba do něj měli psát seznam; `DEV` směl měnit jen `Stav` a `Výsledek`,
+  ale šablona po něm chtěla i `Vazba`. Nově je v `AGENTS.md` § *Vlastnictví souborů* jediná
+  tabulka s pravidlem, že **konkrétnější řádek přebíjí obecnější**, a ostatní dokumenty na ni
+  jen odkazují. Statusy rolí už vlastnictví nekopírují. Nález F07.
+- **Nálezy revize do `BUGS.md` zapisuje vývojář, ne architekt.** Architekt je vlastníkem `Z-NNN`
+  a o položku v `BUGS.md` nebo `BACKLOG.md` žádá; dosud si protiřečily dva dokumenty.
+- **Oprava cizí chyby jen ve vlastním rozsahu.** Protokol zápisu říkal „rozpor způsobený druhým
+  agentem rovnou oprav“ bez omezení na vlastní soubory, což bylo v přímém rozporu s pravidlem
+  „do cizích souborů se nepíše“.
+
+### Opraveno
+
+- **Zbylé rozžrané cesty v příkazech.** `seed/koncept/citace-autora.md` měl v příkazu tabulátor
+  a zalomení místo `.	ools
+ew-citace.ps1`; stejnou závadu měl i historický záznam v tomhle
+  changelogu a příklad v `tests/test-parser.ps1`. Nález F09, potřetí — proto k němu přibyl lint.
+
+### Přidáno (nástroje repa)
+
+- **`tests/test-texty.ps1`** — hlídá řídicí znaky mimo LF, řádky začínající zbytkem rozpadlé
+  cesty (`ools`, `ew-`), konce řádků a mrtvé relativní odkazy v kořenové dokumentaci.
+  Hned při zavedení našel, že `README.md` odkazuje na `VERZE.md` přejmenovaný v 0.11.0.
 
 ## [0.12.0] – 2026-09-22
 
@@ -125,7 +153,7 @@ Rozbíjející změna. `install.ps1 -Update` ji provede sám:
 
 ### Opraveno
 
-- **Tabulátor v příkazu `claim-role`.** Cesta `.	ools\` se při zápisu pravidla rozpadla na
+- **Tabulátor v příkazu `claim-role`.** Cesta `.\tools\` se při zápisu pravidla rozpadla na
   tabulátor, takže `AGENTS.md` ukazoval nespustitelný příkaz.
 
 ## [0.9.0] – 2026-09-21
