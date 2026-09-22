@@ -30,6 +30,7 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 32 | 2026-09-23 | **Hook na vlastnictví padá a při dvou rolích nic nekontroluje** — `check-vlastnictvi.ps1` přiřadí `$null` do `[ValidateSet]` parametru; hlavně ale neumí zjistit, která session commituje ([REQUESTS.md](REQUESTS.md), ARCH symbolonu) | čeká |
 | 31 | 2026-09-23 | **Instalátor nepozná zastaralou hlavičku RBAD od ruční úpravy** — hlavička `dev/zadani/README.md` v symbolonu se vrátila na šablonu z 0.10.1 (otisk přesně sedí na starý manifest), a `-Update` ji přesto odmítl jako ruční změnu; pomohl jen `-Force` | čeká |
 | 30 | 2026-09-23 | **`dev/.rbad.lock` zůstává v projektu** — zámek z 0.13.0 se otevře s `OpenOrCreate` a nikdy nesmaže; v symbolonu se objevil jako necommitnutý soubor | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.2 |
 | 29 | 2026-09-23 | **`sync-zadani.ps1` maže značku projektové části** — přepisuje registr od `## Seznam`, značka je pod ním; příští `-Update` pak soubor odmítne jako ručně změněný. **Symbolon už je zasažený** (commit `b656a3f`) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.2 |
@@ -64,6 +65,30 @@ s `OpenOrCreate` a po uvolnění ho nesmaže.
 i když proces spadne. Čekající proces pak může dostat `UnauthorizedAccessException`
 (soubor ve stavu čekajícího smazání), takže smyčka zámku ji musí chytat stejně jako
 `IOException`. Do `seed/.gitignore` to nepatří: skrýt smetí neznamená neudělat ho.
+
+---
+
+## 32 — hook na vlastnictví v běžném provozu nefunguje
+
+**Zadáno:** 2026-09-23 z [REQUESTS.md](REQUESTS.md) (ARCH symbolonu). **Ověřeno běhově.**
+
+Dvě chyby, druhá je podstatná:
+
+1. **Pád.** `$Role = Get-DrzenaRole` přiřadí `$null` do parametru s `[ValidateSet]`, a to
+   PowerShell odmítne. Hook tak zablokuje každý commit, dokud drží roli obě session — což je
+   stav, pro který RBAD existuje. Session v symbolonu ho obchází `--no-verify`, tedy se učí
+   pojistku vypínat.
+2. **Návrhová chyba.** Hook odvozuje roli ze statusů. Když drží roli obě session, nemá jak
+   poznat, kdo commituje, a i po opravě pádu by jen varoval a pustil všechno. Testováno bylo
+   jen s jednou drženou rolí.
+
+*Návrh:* kontrola, která identitu nepotřebuje. Nehoda, kvůli které hook vznikl (A02), je
+commit, do kterého se přibalila cizí práce — a ta se pozná podle toho, že **stage míchá
+soubory různých vlastníků**. Pravidlo: všechny staged soubory musí mít jednoho vlastníka;
+commit jen z generovaných souborů (přegenerování autorem) je přípustný, generované soubory
+smíchané s jinými ne. Chce-li session plnou kontrolu proti své roli, řekne ji výslovně:
+`git -c rbad.role=dev commit …` (hook ji přečte přes `git config`). Úzké výjimky vlastnictví
+(stav vlastního tasku) se řeší stejně jako dnes — nejsou rozlišitelné po souborech.
 
 ---
 

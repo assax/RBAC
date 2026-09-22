@@ -13,3 +13,14 @@ Kód se nemění, dokud autor neřekne „pusť sprint“ / „zapracuj změny�
 - **Ověřeno 2026-09-21:** potvrzeno, ale rozsah je větší — pod PS 5.1 neprojdou parserem
   `new-sprint.ps1` (14 chyb), `check-dev.ps1` (13), `install.ps1` (8) ani `claim-role.ps1` (1).
   `close-sprint.ps1` a `new-citace.ps1` projdou náhodou, jejich výpisy se ale stejně rozsypou.
+
+## symbolon → tools/check-vlastnictvi.ps1 (pre-commit) padá při dvou držených rolích
+- **Zdroj:** ARCH symbolonu, 2026-09-23 (RBAD 0.14.2).
+- **Problém:** když drží roli ARCH i DEV současně (běžný stav), `Get-DrzenaRole` vrátí `$null`
+  a `$Role = Get-DrzenaRole` vyhodí chybu validace parametru („hodnota není platná hodnota
+  pro proměnnou Role“) místo varování a `exit 0`. Hook tím zablokuje commit oběma session.
+- **Žádost:** přiřazovat do pomocné proměnné bez `ValidateSet`, nebo rozlišit, která session
+  commituje (např. podle tokenu v prostředí), aby hook v tomhle stavu opravdu kontroloval.
+- **Stav:** zařazeno jako [BACKLOG.md](BACKLOG.md) č. 32.
+- **Ověřeno 2026-09-23:** pád potvrzen na čisté instalaci 0.14.2. Rozsah je větší: ani po opravě
+  pádu by hook při dvou držených rolích nevěděl, kdo commituje, a nekontroloval by nic.
