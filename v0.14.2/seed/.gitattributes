@@ -1,0 +1,4 @@
+# Procesni soubory RBAD se zapisuji v LF; drz to konzistentni bez ohledu na core.autocrlf.
+# Bez tohohle souboru git na Windows soubory pri checkoutu prevede na CRLF a diffy
+# pak hlasi zmeny, ktere nikdo neudelal.
+* text=auto eol=lf
