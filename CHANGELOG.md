@@ -14,7 +14,33 @@ v `install.ps1` rozpracované verze a přidej řádek sem.
 
 ## [Nevydáno]
 
-Rozpracováno ve `v0.12.0/`.
+Zatím nic; další verze založí vlastní složku.
+
+## [0.12.0] – 2026-09-22
+
+### Změněno
+
+- **`CHANGES.md` přejmenován na `BACKLOG.md`.** Autor považuje „backlog“ za srozumitelnější název
+  pro seznam plánovaných změn. Jméno se uvolnilo v 0.11.0, kdy se původní `BACKLOG.md` zúžil
+  na naměřená data a přejmenoval na `MERENI.md`. Změna je v seedu i ve všech generovaných
+  souborech; režim, který soubor popisuje, zůstává stejný.
+- **`new-sprint.ps1` přijímá oba názvy rozsahu.** `-Scope 'CHANGES 12'` dál funguje, ať jdou
+  opsat rozsahy z archivních sprintů, ale do záznamu se zapíše `BACKLOG 12`.
+
+### Migrace
+
+Rozbíjející změna. `install.ps1 -Update` ji provede sám:
+
+```powershell
+.\v0.12.0\install.ps1 -Target <projekt> -Update
+```
+
+- `CHANGES.md` se přejmenuje na `BACKLOG.md`; **obsah zůstává beze změny**. Běží to ve stejné
+  transakci jako zbytek, takže při chybě se vrátí i přejmenování.
+- Krok je idempotentní: když `BACKLOG.md` už existuje, neděje se nic.
+- Odkazy na `CHANGES.md` v **projektových** souborech RBAD nepřepisuje — jsou to cizí data.
+  Najde je a vypíše, aby po migraci nezůstaly mrtvé odkazy; oprav je ručně.
+- Projekt měj před migraci v čistém pracovním stromu, ať máš nezávislý návrat přes git.
 
 ## [0.11.0] – 2026-09-22
 

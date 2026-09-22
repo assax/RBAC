@@ -44,7 +44,7 @@ Příklad uzavření taskového sprintu:
   a zapisuje se jen tehdy, když ho prostředí spolehlivě poskytuje.
 - Běžný záznam má pouze `Zadání`, `Výsledek` a `Rozhodnutí`. Sekce `Odchylky / blokace` se přidává jen,
   když skutečně nastaly. Průběžný deník, prázdný plán, nestihnuté body ani poznámky se nevedou.
-- Pro task `Z-NNN`, položku `CHANGES` nebo `BUGS` obsahuje `Výsledek` jen odkaz na kanonický registr.
+- Pro task `Z-NNN`, položku `BACKLOG` nebo `BUGS` obsahuje `Výsledek` jen odkaz na kanonický registr.
   Vlastní výsledkovou větu nese pouze čistý sprint bez jiné vazby.
 - Trvalé technické rozhodnutí patří do `ARCHITEKTURA.md`; sprintový záznam na něj jen odkáže.
   Není-li žádné, uvede se `- žádné`.
@@ -82,7 +82,7 @@ Příklad uzavření taskového sprintu:
 
 ## Zadání
 
-> Jedna přesná věta zadání a vazba na Z-NNN / CHANGES / BUGS.
+> Jedna přesná věta zadání a vazba na Z-NNN / BACKLOG / BUGS.
 
 ## Výsledek
 

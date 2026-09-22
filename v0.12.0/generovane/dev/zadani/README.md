@@ -44,7 +44,7 @@ vývojář, který task skutečně provádí:
 |---|---|
 | **Stav** | čeká |
 | **Zdroj** | odkud zadání vzešlo |
-| **Vazba** | CHANGES NNN (doplní vývojář) |
+| **Vazba** | BACKLOG NNN (doplní vývojář) |
 | **Výsledek** | – |
 
 ## Cíl

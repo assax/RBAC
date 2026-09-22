@@ -12,7 +12,7 @@ Technologie: **{{STACK}}**.
   Vlastní **architekt**; vývojář sem nezapisuje a při plnění zadání sem ani nechodí.
 - **`{{ARCHITEKTURA}}`** – *jak* se to staví: struktura, technická rozhodnutí s dopadem na kód.
   Vlastní **vývojář**.
-- Historie změn `CHANGELOG.md`, chyby `BUGS.md`, připomínky k zapracování `CHANGES.md`,
+- Historie změn `CHANGELOG.md`, chyby `BUGS.md`, připomínky k zapracování `BACKLOG.md`,
   sprinty a zadání `dev/`, rozcestník `README.md`.
 - Nápady a rozhodnutí autora k obsahu se zapisují do `{{KONCEPT}}`. Technické dopady
   do `{{ARCHITEKTURA}}`.
@@ -32,7 +32,7 @@ merge – **poslední zápis vyhrává**. Proto platí pravidla níž. Jsou záv
 | Volací znak | Role | Vlastní (a jen sem píše) |
 |---|---|---|
 | **ARCH** — architekt | návrh, rozhodnutí, zadání; **nesahá na kód** | `{{KONCEPT}}`, `README.md`, `dev/agent-architekt.md`, obsah zadání v `dev/zadani/**` |
-| **DEV** — vyvojar | kód, sprinty, změny, chyby; **nesahá na `{{KONCEPT}}`** | `src/`, `tests/`, `docs/**`, obsahové skripty v `tools/`, `CHANGES.md`, `BUGS.md`, `CHANGELOG.md`, `{{ARCHITEKTURA}}`, `dev/**` kromě `agent-architekt.md`; v `dev/zadani/**` pouze stav a krátký výsledek přiděleného tasku |
+| **DEV** — vyvojar | kód, sprinty, změny, chyby; **nesahá na `{{KONCEPT}}`** | `src/`, `tests/`, `docs/**`, obsahové skripty v `tools/`, `BACKLOG.md`, `BUGS.md`, `CHANGELOG.md`, `{{ARCHITEKTURA}}`, `dev/**` kromě `agent-architekt.md`; v `dev/zadani/**` pouze stav a krátký výsledek přiděleného tasku |
 
 **Volací znak** je krátké oslovení role: `ARCH`, `DEV`, `REV`. Používá se v chatu s autorem
 a ve zprávách mezi session („DEV: hotovo, Z-007“), ne v názvech souborů — ty zůstávají celým slovem.
@@ -135,7 +135,7 @@ držím · nevyřízené žádosti na druhého · nanejvýš jeden odkaz na kano
 práce. Historie patří do příslušného registru a gitu; do statusu se nepřepisuje. Vyřízená žádost se
 při příští aktualizaci odstraní.
 
-Fronta ve statusu jen odkazuje na `Z-NNN` nebo `CHANGES NNN` a jednou větou říká, proč je bod další.
+Fronta ve statusu jen odkazuje na `Z-NNN` nebo `BACKLOG NNN` a jednou větou říká, proč je bod další.
 Nekopíruje zadání, dopady ani návrh řešení.
 
 **Na začátku každého úkolu** si přečti status druhé session a k tomu `git log --oneline -5`
@@ -154,7 +154,7 @@ do `{{KONCEPT}}`. Soubor na úkol: `dev/zadani/Z-NNN-kratky-nazev.md`; čísla p
   neodkazují se.
 - Chybí-li vývojáři při práci údaj, **napíše žádost do svého statusu** a architekt zadání doplní;
   neimprovizuje a nechodí do `{{KONCEPT}}`.
-- `CHANGES.md` zůstává **vývojářův**: zadání říká *co a proč*, `CHANGES.md` drží *rozbor, dopady a stav*.
+- `BACKLOG.md` zůstává **vývojářův**: zadání říká *co a proč*, `BACKLOG.md` drží *rozbor, dopady a stav*.
 
 ### Krátký pracovní cyklus vývojáře
 
@@ -162,7 +162,7 @@ do `{{KONCEPT}}`. Soubor na úkol: `dev/zadani/Z-NNN-kratky-nazev.md`; čísla p
 2. **Naprogramuj, lokálně ověř a commitni.** Chybí-li údaj, zastav jen dotčenou část a požádej architekta.
 3. **Zapiš krátký výsledek do jediného kanonického registru:**
    - task `Z-NNN` → jeho `Stav` a `Výsledek`; tabulka `dev/zadani/README.md` a `FRONTA.md` drží jen stav a odkaz,
-   - položka `CHANGES` nebo `BUGS` → její vlastní sekce,
+   - položka `BACKLOG` nebo `BUGS` → její vlastní sekce,
    - čistý sprint bez tasku, změny či chyby → řádek v `dev/SPRINTY.md`.
 
    Sprintový archiv odkazuje na kanonický výsledek a nekopíruje jeho prózu. `CHANGELOG.md` a commit
@@ -229,13 +229,13 @@ a jakékoli ověření, které by se jinak dělalo očima.
 - **Uzavřený sprint se zpětně neotevírá.** Nové autorovo zadání nebo materiálně nový cíl dostane nový
   sprint, pokud má rozsah sprintu; jednorázová drobnost zůstává mimo sprint podle pravidla výš.
 
-## CHANGES a BUGS
+## BACKLOG a BUGS
 
 - Zpráva, která začíná **`bug:`**, se jen zapíše do `BUGS.md` (nové ID `BNNN`, řádek v tabulce a sekce
   s kroky, očekávaným a skutečným stavem). **Neopravovat**, dokud autor neřekne.
-- **Změny a návrhy autora se jen rozeberou a zařadí do `CHANGES.md`** se stavem `čeká` – rozbor,
+- **Změny a návrhy autora se jen rozeberou a zařadí do `BACKLOG.md`** se stavem `čeká` – rozbor,
   dopady (klient / server / protokol / testy), návrh řešení a otázky na autora. **Kód se nemění.**
-- Otázky na autora mají **stálé číslo „změna.otázka“** (např. 26.3) – v CHANGES se nepřečíslovávají
+- Otázky na autora mají **stálé číslo „změna.otázka“** (např. 26.3) – v BACKLOG se nepřečíslovávají
   ani nemažou; zodpovězená otázka dostane za sebe „→ odpověď“. Autor odpovídá těmito čísly.
   **Nové otázky vždy jednou vypsat v chatu celé i s návrhem**; už vypsané znovu neopakovat
   (jen čísla otevřených), pokud o ně autor sám nepožádá.
@@ -256,7 +256,7 @@ a jakékoli ověření, které by se jinak dělalo očima.
   v sekci nejvýš jednou). Položka začíná tučným shrnutím na jeden řádek, pod ním stručně *proč*.
 - Commit popisuje totéž co CHANGELOG. CHANGELOG je česky.
 - Značení **SemVer 0.x**. Vydává se **na pokyn autora**, typicky po sprintu, když je „co vydat“.
-- Mezi vydáními se změny dál sbírají v CHANGES a vyvíjí sprinty; CHANGELOG plní `[Nevydáno]`.
+- Mezi vydáními se změny dál sbírají v BACKLOG a vyvíjí sprinty; CHANGELOG plní `[Nevydáno]`.
 
 ## Stavba a ověřování
 

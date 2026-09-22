@@ -162,18 +162,40 @@ function Set-FileAtomic {
     }
 }
 
+function Get-PolozkaPole {
+    # Žurnál může přijít jako hashtable z tohoto běhu, nebo jako objekt načtený z JSON
+    # staršího běhu, kterému dané pole úplně chybí. Obojí musí projít pod StrictMode.
+    param($Polozka, [string] $Nazev)
+    if ($Polozka -is [hashtable]) {
+        if ($Polozka.ContainsKey($Nazev)) { return $Polozka[$Nazev] }
+        return $null
+    }
+    if ($Polozka.PSObject.Properties.Name -contains $Nazev) { return $Polozka.$Nazev }
+    return $null
+}
+
 function Restore-FromJournal {
     param([object[]] $Polozky, [string] $Duvod)
     $selhalo = [Collections.Generic.List[string]]::new()
     # Pozpátku: kdyby se někde vytvořila složka, ruší se v opačném pořadí než vznikala.
     for ($i = $Polozky.Count - 1; $i -ge 0; $i--) {
         $polozka = $Polozky[$i]
-        $cesta = [string] $polozka.cesta
+        $cesta = [string] (Get-PolozkaPole $polozka 'cesta')
+        $presunutoZ = [string] (Get-PolozkaPole $polozka 'presunutoZ')
         $bak = "$cesta.rbad-bak"
         $tmp = "$cesta.rbad-tmp"
         try {
             if (Test-Path -LiteralPath $tmp -PathType Leaf) { Remove-Item -LiteralPath $tmp -Force }
-            if ($polozka.existoval) {
+            if (-not [string]::IsNullOrEmpty($presunutoZ)) {
+                # Přejmenování se vrací přesunem zpátky, ne obnovou ze zálohy.
+                if (Test-Path -LiteralPath $cesta -PathType Leaf) {
+                    if (Test-Path -LiteralPath $presunutoZ -PathType Leaf) {
+                        Remove-Item -LiteralPath $presunutoZ -Force
+                    }
+                    [IO.File]::Move($cesta, $presunutoZ)
+                }
+            }
+            elseif (Get-PolozkaPole $polozka 'existoval') {
                 if (Test-Path -LiteralPath $bak -PathType Leaf) {
                     # Ne Replace se zálohou $null – ta se ve Windows PowerShellu předá jako
                     # prázdný řetězec a volání selže. Smazat a přesunout projde v obou runtimes.
@@ -202,7 +224,7 @@ function Remove-JournalArtifacts {
     param([object[]] $Polozky, [string] $ZurnalPath)
     foreach ($polozka in $Polozky) {
         foreach ($pripona in @('.rbad-bak', '.rbad-tmp')) {
-            $x = [string] $polozka.cesta + $pripona
+            $x = [string] (Get-PolozkaPole $polozka 'cesta') + $pripona
             if (Test-Path -LiteralPath $x -PathType Leaf) {
                 Remove-Item -LiteralPath $x -Force -ErrorAction SilentlyContinue
             }
@@ -428,6 +450,27 @@ if (-not $Update) {
     }
 }
 
+# --- migrace na 0.12.0 ----------------------------------------------------
+# Přejmenování souboru s projektovými daty je jediná věc, kterou -Update umí udělat
+# se seedem: nesahá na obsah, jen na jméno. Běží ve stejné transakci jako zbytek,
+# takže se při chybě vrátí spolu s ním.
+$migracniKroky = [Collections.Generic.List[string]]::new()
+if ($Update) {
+    $stareChanges = Join-Path $targetRoot 'CHANGES.md'
+    $noveBacklog = Join-Path $targetRoot 'BACKLOG.md'
+    if ((Test-Path -LiteralPath $stareChanges -PathType Leaf) -and
+        -not (Test-Path -LiteralPath $noveBacklog -PathType Leaf)) {
+        $plan.Add(@{
+                Druh        = 'presun'
+                Relative    = 'CHANGES.md → BACKLOG.md'
+                Zdroj       = Assert-InsideTarget $stareChanges
+                Destination = Assert-InsideTarget $noveBacklog
+                Rendered    = $null
+            })
+        $migracniKroky.Add('CHANGES.md přejmenován na BACKLOG.md; obsah zůstal beze změny.')
+    }
+}
+
 # --- manifest -------------------------------------------------------------
 # Pořadí klíčů musí být stabilní, jinak i -Update beze změn vyrobí jiný soubor
 # a v gitu z toho je šum, který se nedá odlišit od skutečné změny.
@@ -458,8 +501,9 @@ $plan.Add(@{
 if ($PSCmdlet.ShouldProcess($targetRoot, "Zapsat $($plan.Count) souborů RBAD")) {
     $zurnalPolozky = @($plan | ForEach-Object {
             @{
-                cesta     = $_.Destination
-                existoval = Test-Path -LiteralPath $_.Destination -PathType Leaf
+                cesta      = $_.Destination
+                existoval  = Test-Path -LiteralPath $_.Destination -PathType Leaf
+                presunutoZ = if ($_.Druh -eq 'presun') { $_.Zdroj } else { '' }
             }
         })
 
@@ -473,7 +517,12 @@ if ($PSCmdlet.ShouldProcess($targetRoot, "Zapsat $($plan.Count) souborů RBAD"))
 
     try {
         foreach ($polozka in $plan) {
-            Set-FileAtomic $polozka.Destination $polozka.Rendered
+            if ($polozka.Druh -eq 'presun') {
+                [IO.File]::Move($polozka.Zdroj, $polozka.Destination)
+            }
+            else {
+                Set-FileAtomic $polozka.Destination $polozka.Rendered
+            }
             $zapsano.Add($polozka.Relative)
         }
     }
@@ -514,6 +563,26 @@ if ($preskoceno.Count -gt 0) {
     Write-Host ''
     Write-Host 'Přeskočeno:'
     $preskoceno | ForEach-Object { Write-Warning "  ~ $_" }
+}
+if ($migracniKroky.Count -gt 0) {
+    Write-Host ''
+    Write-Host 'Migrace:'
+    $migracniKroky | ForEach-Object { Write-Host "  > $_" -ForegroundColor Yellow }
+
+    # Odkazy na staré jméno v projektových souborech RBAD nepřepisuje – jsou to cizí data.
+    # Umí je ale najít, aby po migraci nezůstaly mrtvé odkazy.
+    $zbyle = [Collections.Generic.List[string]]::new()
+    foreach ($soubor in Get-ChildItem -LiteralPath $targetRoot -Recurse -File -Filter '*.md' -ErrorAction SilentlyContinue) {
+        if ($soubor.FullName -like '*\.git\*') { continue }
+        if ([IO.File]::ReadAllText($soubor.FullName) -match 'CHANGES\.md') {
+            $zbyle.Add($soubor.FullName.Substring($targetRoot.Length).TrimStart('\', '/').Replace('\', '/'))
+        }
+    }
+    if ($zbyle.Count -gt 0) {
+        Write-Host ''
+        Write-Warning 'Tyhle projektové soubory ještě odkazují na CHANGES.md; uprav je ručně:'
+        $zbyle | ForEach-Object { Write-Warning "  ~ $_" }
+    }
 }
 if (-not $Update) {
     Write-Host ''

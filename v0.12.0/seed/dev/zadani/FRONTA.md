@@ -1,7 +1,7 @@
 # Připravená vývojová fronta
 
 > Vývojář zpracovává řádky **shora dolů bez dalšího čekání na pokyn**, jakmile to autor schválí.
-> Vždy pracuje jen na jednom řádku a čte jen uvedený task nebo přesně označenou sekci `CHANGES.md`.
+> Vždy pracuje jen na jednom řádku a čte jen uvedený task nebo přesně označenou sekci `BACKLOG.md`.
 > Neprochází `{{KONCEPT}}/` ani archiv sprintů.
 
 ## Pravidla běhu

@@ -10,7 +10,7 @@
 | **Obsazeno od** | – |
 | **Naposledy ožila** | – |
 | **Role** | kód, sprinty, změny a chyby – **nesahá na `{{KONCEPT}}/`** |
-| **Vlastní** | `src/`, `tests/`, `docs/**`, `CHANGES.md`, `BUGS.md`, `CHANGELOG.md`, `ARCHITEKTURA.md`, `dev/**` kromě `agent-architekt.md` |
+| **Vlastní** | `src/`, `tests/`, `docs/**`, `BACKLOG.md`, `BUGS.md`, `CHANGELOG.md`, `ARCHITEKTURA.md`, `dev/**` kromě `agent-architekt.md` |
 | **Poslední aktualizace** | {{DATUM}} |
 | **Stav** | projekt založen |
 

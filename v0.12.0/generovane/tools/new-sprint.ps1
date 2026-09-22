@@ -130,8 +130,11 @@ if ($Scope -match '\bZ-(\d{3})\b') {
         $canonical = "- Kanonický výsledek: [Z-$($Matches[1])](zadani/$($taskFiles[0].Name))."
     }
 }
-elseif ($Scope -match '\bCHANGES\s+([0-9,– -]+)') {
-    $canonical = "- Kanonický výsledek: [CHANGES](../CHANGES.md) $Scope."
+elseif ($Scope -match '\b(BACKLOG|CHANGES)\s+([0-9,– -]+)') {
+    # Starý název se pořád přijímá, ať fungují rozsahy opsané z archivních sprintů,
+    # ale do záznamu se zapíše nový.
+    $popis = $Scope -replace '\bCHANGES\b', 'BACKLOG'
+    $canonical = "- Kanonický výsledek: [BACKLOG](../BACKLOG.md) $popis."
 }
 elseif ($Scope -match '\bB\d{3}\b') {
     $canonical = "- Kanonický výsledek: [BUGS](../BUGS.md) $Scope."

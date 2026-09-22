@@ -10,14 +10,14 @@ Dvě session nad jedním pracovním stromem, každá s jasně vymezeným vlastni
 | Volací znak | Vlastní | Nesahá na |
 |---|---|---|
 | **ARCH** — architekt | zdroje pravdy o obsahu, zadání `Z-NNN`, `README.md` | kód |
-| **DEV** — vyvojar | `src/`, `tests/`, sprinty, `CHANGES.md`, `BUGS.md`, `CHANGELOG.md`, `ARCHITEKTURA.md` | zdroje pravdy o obsahu |
+| **DEV** — vyvojar | `src/`, `tests/`, sprinty, `BACKLOG.md`, `BUGS.md`, `CHANGELOG.md`, `ARCHITEKTURA.md` | zdroje pravdy o obsahu |
 
 K tomu **REV** — revizor: jednorázová nezávislá kontrola na vyžádání. Vlastní jen `dev/revize/**`, nic
 neopravuje a **musí ji dělat jiný model v čerstvé session, ideálně od jiného dodavatele** — jinak
 jen potvrdí vlastní předpoklady. Vlastní revize RBAD jsou v `revize/`.
 
 Kolem toho: sebestačná zadání, krátký pracovní cyklus, sprinty se záznamem a archivem, protokol
-zápisu proti přepisování mezi session, režim CHANGES/BUGS a pravidla vydání.
+zápisu proti přepisování mezi session, režim BACKLOG/BUGS a pravidla vydání.
 
 **Procesní soubory nemá v projektu nikdo jako vlastníka.** Obě role je čtou, ani jedna do nich
 nepíše. Když pravidlo vadí, opraví se tady a do projektů se vrátí přegenerováním — proto
@@ -28,7 +28,7 @@ zlepšení nedriftují po projektech.
 Nový projekt:
 
 ```powershell
-.\v0.11.0\install.ps1 -Target C:\MyWork\_project\novy-projekt `
+.\v0.12.0\install.ps1 -Target C:\MyWork\_project\novy-projekt `
   -Popis 'Jedna až tři věty o tom, co projekt je.' `
   -Stack 'C# / .NET 9' -Build 'dotnet build' -Test 'dotnet test'
 ```
@@ -36,13 +36,13 @@ Nový projekt:
 Existující projekt po zlepšení RBAD:
 
 ```powershell
-.\v0.11.0\install.ps1 -Target C:\MyWork\_project\novy-projekt -Update
+.\v0.12.0\install.ps1 -Target C:\MyWork\_project\novy-projekt -Update
 ```
 
 Nanečisto (nic nezapíše):
 
 ```powershell
-.\v0.11.0\install.ps1 -Target C:\MyWork\_project\novy-projekt -WhatIf
+.\v0.12.0\install.ps1 -Target C:\MyWork\_project\novy-projekt -WhatIf
 ```
 
 ### Parametry
@@ -62,7 +62,7 @@ Nanečisto (nic nezapíše):
 
 ## Co instalátor zapisuje
 
-**Generované** (`v0.11.0/generovane/`, při `-Update` se přepisují):
+**Generované** (`v0.12.0/generovane/`, při `-Update` se přepisují):
 
 ```
 AGENTS.md                ← projektová část za značkou RBAD:PROJEKTOVA-CAST se zachovává
@@ -76,10 +76,10 @@ tools/claim-role.ps1
 dev/revize/README.md
 ```
 
-**Seed** (`v0.11.0/seed/`, jen při instalaci, nikdy se nepřepisují):
+**Seed** (`v0.12.0/seed/`, jen při instalaci, nikdy se nepřepisují):
 
 ```
-CLAUDE.md  CHANGES.md  BUGS.md  CHANGELOG.md  ARCHITEKTURA.md
+CLAUDE.md  BACKLOG.md  BUGS.md  CHANGELOG.md  ARCHITEKTURA.md
 dev/SPRINTY.md  dev/OTEVRENE.md  dev/agent-architekt.md  dev/agent-vyvojar.md
 dev/zadani/FRONTA.md  dev/sprinty/
 <koncept>/README.md  <koncept>/01-cile.md  <koncept>/otevrene-otazky.md  <koncept>/citace-autora.md

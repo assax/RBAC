@@ -69,13 +69,13 @@ $closed = Replace-SingleMatch $closed '(?m)^\|\s*\*\*Délka\*\*\s*\|.*$' "| **D�
 $closed = Replace-SingleMatch $closed '(?m)^\|\s*\*\*Stav\*\*\s*\|.*$' "| **Stav** | $Status |" 'Stav'
 $closed = Replace-SingleMatch $closed '(?m)^\|\s*\*\*(?:Verze / commit|Verze)\*\*\s*\|.*$' "| **Verze / commit** | $CommitOrVersion |" 'Verze / commit'
 $closed = $closed.Replace('](zadani/', '](../zadani/')
-$closed = $closed.Replace('](../CHANGES.md', '](../../CHANGES.md')
+$closed = $closed.Replace('](../BACKLOG.md', '](../../BACKLOG.md')
 $closed = $closed.Replace('](../BUGS.md', '](../../BUGS.md')
 $resultMatches = [regex]::Matches($closed, '(?ms)^## Výsledek\s*\r?\n.*?(?=^## |\z)')
 if ($resultMatches.Count -ne 1) { throw "Záznam nemá právě jednu sekci 'Výsledek'." }
 $resultBlock = "## Výsledek`n`n$($Result.Trim())`n`n"
 $resultBlock = $resultBlock.Replace('](zadani/', '](../zadani/')
-$resultBlock = $resultBlock.Replace('](../CHANGES.md', '](../../CHANGES.md')
+$resultBlock = $resultBlock.Replace('](../BACKLOG.md', '](../../BACKLOG.md')
 $resultBlock = $resultBlock.Replace('](../BUGS.md', '](../../BUGS.md')
 $resultMatch = $resultMatches[0]
 $closed = $closed.Substring(0, $resultMatch.Index) + $resultBlock + $closed.Substring($resultMatch.Index + $resultMatch.Length)

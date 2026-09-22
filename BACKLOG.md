@@ -24,10 +24,10 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 14 | 2026-09-21 | **A05** Migrace existujícího projektu nemá kontrakt; `-Force` není migrační strategie (viz 23) | čeká |
 | 15 | 2026-09-21 | **A06** Některé zásady jsou příliš absolutní pro obecný framework (~99 %, zákaz čtení konceptu, SemVer 0.x, čeština) | čeká |
 | 16 | 2026-09-21 | **Pre-commit hook na vlastnictví souborů** — „jeden soubor = jeden zapisovatel“ dnes drží jen paměť modelu | čeká |
-| 17 | 2026-09-21 | **Kontrola, že položka `CHANGES.md` nezůstala `čeká`, když ji uzavřený sprint hlásí hotovou** — vyžaduje spolehlivé párování sprintu s položkou | čeká |
+| 17 | 2026-09-21 | **Kontrola, že položka `BACKLOG.md` nezůstala `čeká`, když ji uzavřený sprint hlásí hotovou** — vyžaduje spolehlivé párování sprintu s položkou | čeká |
 | 18 | 2026-09-21 | **Regresní sada** — v repu není žádná automatická kontrola; F01 je regrese, kterou by test zachytil | částečně — `tests/` pokrývá vlnu 1, chybí scénáře rolí, souběhu a konzistence |
 | 19 | 2026-09-21 | **`{{RBAD_CESTA}}` na kořen repa + řízená migrace podle verze v manifestu** | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
-| 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | čeká |
+| 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 24 | 2026-09-21 | **Pořadí klíčů v manifestu nebylo stabilní** — `-Update` beze změn mohl vyrobit jiný soubor; nalezeno regresní sadou | hotovo — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
@@ -178,7 +178,7 @@ u posledních dvou jsou náhoda — jejich výpisy se v PS 5.1 stejně zobrazí 
   odřízne projekty na PS 5.1 — což je přesně ten, který žádost poslal.
 
 **Rozhodnutí autora 2026-09-21:** PS 5.1 se podporuje, varianta a). Zapracováno mimo režim
-CHANGES, protože závada lámala už nainstalované projekty, ne budoucí práci.
+BACKLOG, protože závada lámala už nainstalované projekty, ne budoucí práci.
 
 **Zapracováno:**
 
@@ -196,34 +196,43 @@ minimálního runtimu patří k položce 15 (provozní profil), ne sem.
 
 ## 20 — Přejmenovat CHANGES.md na BACKLOG.md
 
-**Zadáno:** 2026-09-21. **Stav:** čeká na rozhodnutí o vydání.
+**Zadáno:** 2026-09-21. **Stav: hotovo, vydáno ve 0.12.0 (2026-09-22).**
 
-Autor považuje `BACKLOG.md` za srozumitelnější název než `CHANGES.md` a chce ho i v RBAD,
+Autor považoval `BACKLOG.md` za srozumitelnější název než `CHANGES.md` a chtěl ho i v RBAD,
 tedy včetně seedu, ne jen v kořeni repozitáře. Jméno se uvolnilo položkou 21.
 
-**Rozsah:**
+**Rozsah — provedeno:**
 
-- kořen: `CHANGES.md` → `BACKLOG.md`, úprava odkazů v `AGENTS.md` a `CHANGELOG.md`,
+- kořen: `CHANGES.md` → `BACKLOG.md`, odkazy v `AGENTS.md`, `README.md`, `REQUESTS.md`, `MERENI.md`,
 - seed: `seed/CHANGES.md` → `seed/BACKLOG.md`,
-- generované: odkazy v `generovane/AGENTS.md` a `generovane/dev/**`,
+- generované: `generovane/AGENTS.md`, `generovane/dev/**`, `close-sprint.ps1`, `new-sprint.ps1`,
 - rozcestník `seed/README.md` řádek „co čeká na zapracování“,
-- položka 17 (kontrola nedokončené položky) se musí psát proti novému názvu.
+- položka 17 (kontrola nedokončené položky) se již píše proti novému názvu.
 
-**Dopad — je to major.** Podle semver pravidel RBAD je přejmenování souboru změna, která rozbije
-existující projekt. Každý nainstalovaný projekt má vlastní `CHANGES.md` s projektovými daty;
-`-Update` se seedu nedotýká, takže přejmenování **samo neproběhne** a projekt zůstane se starým
-souborem, na který už nic neodkazuje. Vydání tedy vyžaduje migrační krok, který soubor v projektu
-přejmenuje a zachová jeho obsah — dnes takový mechanismus neexistuje — kontrakt je rozebraný v položce 23.
+**Dopad — rozbíjející změna.** Každý nainstalovaný projekt má vlastní `CHANGES.md` s projektovými
+daty a `-Update` se seedu nedotýká, takže by přejmenování samo neproběhlo a projekt by zůstal
+se starým souborem, na který už nic neodkazuje.
 
-**Otázky na autora:**
+**Jak to dopadlo:**
 
-- 20.1 — Má se z toho stát `1.0.0`, nebo zůstat v `0.x` a přejmenování vydat jako `0.12.0`
-  s tím, že `0.x` smí rozbíjet? (Dnešní pravidlo v `CHANGELOG.md` říká major = rozbije projekt.)
-- 20.2 — Má migraci umět `install.ps1 -Update` sám, nebo stačí popsaný ruční krok v `CHANGELOG.md`?
-- 20.3 — Přejmenovat spolu s tím i `BUGS.md` a ostatní, ať je názvosloví konzistentní, nebo jen tenhle jeden?
+- **Vydáno jako minor `0.12.0`, ne major `1.0.0`** (otázka 20.1). Upřesněno pravidlo verzování:
+  dokud je RBAD v `0.x`, smí rozbíjet i minor, když má záznam oddíl **Migrace**. Jednička by
+  signalizovala stabilitu, kterou framework po revizi s devíti skupinami závad nemá.
+- **Migraci dělá `install.ps1 -Update` sám** (otázka 20.2). Postačila k tomu transakce z položky 2,
+  kontrakt z položky 23 celý být nemusel. Krok je idempotentní, běží ve stejné transakci jako
+  zbytek a při chybě se vrátí i přejmenování. Odkazy na starý název v **projektových** souborech
+  nepřepisuje — jsou to cizí data — ale najde je a vypíše.
+- **`BUGS.md` a ostatní se nepřejmenovávaly** (otázka 20.3). Jejich názvy nikdo nerozporoval
+  a každé další přejmenování je další migrace navíc.
+- **`new-sprint.ps1` přijímá oba názvy rozsahu**, ať jdou opsat rozsahy z archivních sprintů.
 
-**Doporučení revizora:** spojit s položkami 8 a 14 do jednoho vydání „migrace“, ať se existující
-projekty nemigrují dvakrát. Samotné přejmenování je levné; chybí kolem něj kontrakt.
+**Poznámka k provedení:** plošná záměna `CHANGES` → `BACKLOG` přepisuje i věty, které o starém
+názvu **vyprávějí** — historické záznamy v `CHANGELOG.md` a rozbor téhle položky. Obojí se muselo
+vrátit ručně. Při dalším přejmenování vyjímat `CHANGELOG.md` a oddíly rozborů předem.
+
+Původní doporučení revizora znelo spojit tohle s položkami 8 a 14 do jednoho vydání „migrace“.
+Nebylo potřeba: transakce z položky 2 stačila a přejmenování se stalo prvním skutečným článkem
+řetězu z 23.2. Položky 8 a 14 zůstávají otevřené.
 
 ---
 

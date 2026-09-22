@@ -218,6 +218,60 @@ Test-Scenar 'Migrace verze se ohlásí, downgrade se odmítne' {
     Assert-True ($r.Vystup -match 'Migrace verze') 'Migrace se neohlásila.'
 }
 
+# --- migrace 0.11.0 -> 0.12.0 ---------------------------------------------
+Test-Scenar 'Migrace 0.12.0 — CHANGES.md se přejmenuje na BACKLOG.md a obsah zůstane' {
+    $p = New-Projekt 'migrace'
+    $stary = Join-Path $repo 'v0.11.0/install.ps1'
+    if (-not (Test-Path -LiteralPath $stary -PathType Leaf)) { throw 'Chybí v0.11.0 pro výchozí instalaci.' }
+    $null = & pwsh -NoProfile -File $stary -Target $p -Popis 'test' 2>&1 | Out-String
+
+    $changes = Join-Path $p 'CHANGES.md'
+    Assert-True (Test-Path -LiteralPath $changes -PathType Leaf) '0.11.0 nezaložila CHANGES.md.'
+    Add-Content -LiteralPath $changes -Value '| 1 | 2026-01-01 | projektová data | čeká |'
+    $obsahPred = [IO.File]::ReadAllText($changes)
+
+    $r = Invoke-Instalator @('-Target', $p, '-Update')
+    Assert-True ($r.Kod -eq 0) "Migrace skončila kódem $($r.Kod): $($r.Vystup)"
+    Assert-True (-not (Test-Path -LiteralPath $changes -PathType Leaf)) 'CHANGES.md zůstal na místě.'
+    $backlog = Join-Path $p 'BACKLOG.md'
+    Assert-True (Test-Path -LiteralPath $backlog -PathType Leaf) 'BACKLOG.md nevznikl.'
+    Assert-True ([IO.File]::ReadAllText($backlog) -eq $obsahPred) 'Obsah se při přejmenování změnil.'
+    Assert-True ($r.Vystup -match 'Migrace') 'Migrace se neohlásila.'
+    Assert-BezZbytku $p
+}
+
+Test-Scenar 'Migrace 0.12.0 — opakovaný -Update už nic nepřejmenovává' {
+    $p = New-Projekt 'migrace-idem'
+    $stary = Join-Path $repo 'v0.11.0/install.ps1'
+    $null = & pwsh -NoProfile -File $stary -Target $p -Popis 'test' 2>&1 | Out-String
+    $null = Invoke-Instalator @('-Target', $p, '-Update')
+    $r = Invoke-Instalator @('-Target', $p, '-Update')
+    Assert-True ($r.Kod -eq 0) "Druhý -Update skončil kódem $($r.Kod)."
+    Assert-True ($r.Vystup -notmatch 'CHANGES.md → BACKLOG.md') 'Přejmenování se zopakovalo.'
+    Assert-BezZbytku $p
+}
+
+Test-Scenar 'Migrace 0.12.0 — selhání vrátí i přejmenování' {
+    $p = New-Projekt 'migrace-rollback'
+    $stary = Join-Path $repo 'v0.11.0/install.ps1'
+    $null = & pwsh -NoProfile -File $stary -Target $p -Popis 'test' 2>&1 | Out-String
+    $pred = Get-Otisky $p
+
+    $zamek = [IO.File]::Open((Join-Path $p 'tools/check-dev.ps1'), 'Open', 'Read', 'Read')
+    try { $r = Invoke-Instalator @('-Target', $p, '-Update') }
+    finally { $zamek.Dispose() }
+
+    Assert-True ($r.Kod -ne 0) 'Migrace s uzamčeným souborem měla selhat.'
+    Assert-True (Test-Path -LiteralPath (Join-Path $p 'CHANGES.md') -PathType Leaf) `
+        'CHANGES.md se po neúspěšné migraci nevrátil.'
+    Assert-True (-not (Test-Path -LiteralPath (Join-Path $p 'BACKLOG.md') -PathType Leaf)) `
+        'BACKLOG.md zůstal po neúspěšné migraci.'
+    $po = Get-Otisky $p
+    $zmenene = @($pred.Keys | Where-Object { $po[$_] -ne $pred[$_] })
+    Assert-True ($zmenene.Count -eq 0) "Po obnově se liší: $(($zmenene | Split-Path -Leaf) -join ', ')."
+    Assert-BezZbytku $p
+}
+
 # --- shrnutí --------------------------------------------------------------
 Remove-Item -LiteralPath $koren -Recurse -Force -ErrorAction SilentlyContinue
 

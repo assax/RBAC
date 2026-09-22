@@ -10,7 +10,7 @@ jsou v šabloně `vX.Y.Z/generovane/AGENTS.md` — ta se odsud needitují, mají
 
 | Co | Soubor |
 |---|---|
-| plánované změny, nálezy, požadavky | [CHANGES.md](CHANGES.md) |
+| plánované změny, nálezy, požadavky | [BACKLOG.md](BACKLOG.md) |
 | příchozí žádosti z jiných projektů | [REQUESTS.md](REQUESTS.md) |
 | co se změnilo, po verzích | [CHANGELOG.md](CHANGELOG.md) |
 | naměřená data procesu | [MERENI.md](MERENI.md) |
@@ -19,19 +19,19 @@ jsou v šabloně `vX.Y.Z/generovane/AGENTS.md` — ta se odsud needitují, mají
 
 Nic z toho se nekopíruje mezi soubory. Každá věc má jeden kanonický soubor a ostatní na něj odkazují.
 
-## Režim CHANGES — kód se nemění bez pokynu
+## Režim BACKLOG — kód se nemění bez pokynu
 
-Každý požadavek, nález revize nebo návrh se **nejdřív zapíše do `CHANGES.md`** a rozebere.
+Každý požadavek, nález revize nebo návrh se **nejdřív zapíše do `BACKLOG.md`** a rozebere.
 Implementovat se začne teprve, až autor řekne **„pusť sprint“** nebo **„zapracuj změny“**.
 
 To platí i pro zjevně správné opravy. Zapsat nález a čekat je správný výsledek, ne polovičatá práce.
 Výjimkou je jen bod, který autor v téže zprávě výslovně označí k opravě.
 
 Žádost přiletěvší z jiného projektu se zapíše do `REQUESTS.md`, **ověří se** a teprve ověřená
-se přetřídí do `CHANGES.md`; žádost pak dostane odkaz na číslo položky. Ověřením se často
+se přetřídí do `BACKLOG.md`; žádost pak dostane odkaz na číslo položky. Ověřením se často
 ukáže, že je problém jinde nebo širší, než hlásí zdroj.
 
-Hotová položka se z `CHANGES.md` **nemaže** — dostane stav `hotovo` a odkaz do `CHANGELOG.md`.
+Hotová položka se z `BACKLOG.md` **nemaže** — dostane stav `hotovo` a odkaz do `CHANGELOG.md`.
 Otázky na autora mají stálé číslo „změna.otázka“ (26.3) a nepřečíslovávají se.
 
 ## Verzované složky
@@ -54,7 +54,7 @@ pravidlo nebo soubor, **patch** = formulace a opravy.
 - **Procesní soubory uvnitř nainstalovaných projektů.** Opravují se tady a do projektu se vrací
   přegenerováním přes `-Update`. Tím se zlepšení sbírají na jednom místě a nedriftují po projektech.
 - **`revize/**` a `arch-review.md`.** Revize je záznam stavu k datu; nálezy se nepřepisují,
-  vyřizují se položkou v `CHANGES.md`.
+  vyřizují se položkou v `BACKLOG.md`.
 
 ## Instalace a migrace projektů
 
@@ -66,7 +66,7 @@ spustí se `install.ps1 -Update` z té složky `vX.Y.Z/`, na kterou se má proje
 porovná verzi v manifestu s vlastní a migraci ohlásí; downgrade bez `-Force` odmítne.
 
 ```powershell
-.\v0.11.0\install.ps1 -Target <projekt> -Update
+.\v0.12.0\install.ps1 -Target <projekt> -Update
 ```
 
 ## Texty a příkazy

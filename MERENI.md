@@ -1,7 +1,7 @@
 # Měření procesu RBAD
 
 Naměřená data, kterými se poměřují procesní pravidla. **Nejsou to plány** — plánované změny
-patří do [CHANGES.md](CHANGES.md). Nová měření patří sem, ať je s čím srovnávat.
+patří do [BACKLOG.md](BACKLOG.md). Nová měření patří sem, ať je s čím srovnávat.
 
 Převzato 2026-09-21 ze zrušené role auditora (`dev/agent-A.md` v `game-2d-platformer`).
 

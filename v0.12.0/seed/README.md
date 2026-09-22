@@ -15,7 +15,7 @@ Technologie: **{{STACK}}**.
 | co se staví a proč | [{{KONCEPT}}]({{KONCEPT}}) |
 | jak je to postavené | [{{ARCHITEKTURA}}]({{ARCHITEKTURA}}) |
 | co se změnilo | [CHANGELOG.md](CHANGELOG.md) |
-| co čeká na zapracování | [CHANGES.md](CHANGES.md) |
+| co čeká na zapracování | [BACKLOG.md](BACKLOG.md) |
 | známé chyby | [BUGS.md](BUGS.md) |
 | historie sprintů | [dev/SPRINTY.md](dev/SPRINTY.md) |
 
