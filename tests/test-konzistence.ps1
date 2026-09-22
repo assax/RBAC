@@ -248,6 +248,34 @@ Test-Scenar '17 — hotový sprint s hotovou položkou projde' {
     Assert-True ($r.Kod -eq 0) "Srovnaný stav hlásí chyby: $($r.Vystup)"
 }
 
+Test-Scenar '17 — registr v oddílech (## 83) …) se čte správně' {
+    $p = New-Projekt 'oddily'
+    $backlog = Join-Path $p 'BACKLOG.md'
+    $text = [IO.File]::ReadAllText($backlog).TrimEnd() + @"
+
+
+## 83) Hotová položka
+
+*Zadáno 2026-01-01* · Stav: **hotovo (nevydáno, sprint 001)**
+
+## 84) Čekající položka
+
+*Zadáno 2026-01-01* · Stav: ``čeká``
+"@
+    [IO.File]::WriteAllText($backlog, $text, [Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText((Join-Path $p 'dev/sprinty/sprint-001-a.md'), "# 001`n", [Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText((Join-Path $p 'dev/sprinty/sprint-002-b.md'), "# 002`n", [Text.UTF8Encoding]::new($false))
+    $index = Join-Path $p 'dev/SPRINTY.md'
+    $it = [IO.File]::ReadAllText($index).TrimEnd() +
+        "`n| 001 | a | 2026-01-01 | 2026-01-02 | 1d | hotovo | – | BACKLOG 83 | [sprint-001](sprinty/sprint-001-a.md) |" +
+        "`n| 002 | b | 2026-01-03 | 2026-01-04 | 1d | hotovo | – | BACKLOG 84 | [sprint-002](sprinty/sprint-002-b.md) |`n"
+    [IO.File]::WriteAllText($index, $it, [Text.UTF8Encoding]::new($false))
+
+    $r = Invoke-Check $p
+    Assert-True ($r.Vystup -notmatch 'BACKLOG 83, ale taková položka') "Oddíl 83 nenalezen: $($r.Vystup)"
+    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'položka 84') "Čekající 84 u hotového sprintu prošla: $($r.Vystup)"
+}
+
 Remove-Item -LiteralPath $koren -Recurse -Force -ErrorAction SilentlyContinue
 
 $selhalo = @($vysledky | Where-Object { -not $_.Ok })

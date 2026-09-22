@@ -30,6 +30,7 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 28 | 2026-09-23 | **Zkušební migrace symbolonu 0.10.1 → 0.14.0 našla čtyři chyby** — otisk citlivý na CRLF, evidence citací odvozená mimo existující soubor, `check-dev` nerozumí registru v oddílech, `new-citace -WhatIf` hlásí zápis | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.1 |
 | 27 | 2026-09-22 | **Nahrazení souboru selhávalo, když ho krátce držel jiný proces** — projevovalo se jako flaky test; nalezeno během celé sady | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 26 | 2026-09-22 | **Test souběhu jednou selhal a nešel reprodukovat** — `test-role-soubeh.ps1` v jednom běhu celé sady spadl, samostatně i v dalších pěti bězích prošel; příčina neznámá | čeká |
 | 25 | 2026-09-22 | **Projekt nedostával `.gitattributes`** — git na Windows převáděl zapsané LF na CRLF; nalezeno testem souběhu | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |

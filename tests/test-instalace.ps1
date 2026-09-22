@@ -354,6 +354,46 @@ Test-Scenar 'A05 — zrušený generovaný soubor se odstraní, změněný se je
     Assert-BezZbytku $p
 }
 
+# --- nálezy ze zkušební migrace symbolonu (0.14.1) -----------------------
+Test-Scenar 'Migrace — CRLF z gitu na Windows není ruční změna' {
+    $p = New-Projekt 'crlf'
+    $null = Invoke-Instalator @('-Target', $p, '-Popis', 'test')
+    # Přesně to udělá git s core.autocrlf=true při čerstvém klonu.
+    foreach ($f in Get-ChildItem -LiteralPath (Join-Path $p 'tools') -File -Filter '*.ps1') {
+        $b = [IO.File]::ReadAllBytes($f.FullName)
+        $t = [Text.Encoding]::UTF8.GetString($b, 3, $b.Length - 3).Replace("`n", "`r`n")
+        [IO.File]::WriteAllText($f.FullName, $t, [Text.UTF8Encoding]::new($true))
+    }
+    $r = Invoke-Instalator @('-Target', $p, '-Update')
+    Assert-True ($r.Kod -eq 0) "Update po CRLF checkoutu selhal: $($r.Vystup)"
+    Assert-True ($r.Vystup -notmatch 'ručně změněn') 'Konce řádků se vyhodnotily jako ruční změna.'
+}
+
+Test-Scenar 'Migrace z 0.10.1 — citace v obsazeném konceptu zůstanou, kde jsou' {
+    $p = New-Projekt 'stary-koncept'
+    $stary = Join-Path $repo 'v0.10.1/install.ps1'
+    $null = & pwsh -NoProfile -File $stary -Target $p -Popis 'test' -Koncept 'concept' 2>&1
+    # Projekt si koncept mezitím naplnil a citace dopsal ručně (0.10.1 zakládala jen 01-cile.md).
+    [IO.File]::WriteAllText((Join-Path $p 'concept/02-vlastni.md'), "# vlastni`n", [Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText((Join-Path $p 'concept/citace-autora.md'), "# Citace`n`n1. > prvni`n", [Text.UTF8Encoding]::new($false))
+
+    $r = Invoke-Instalator @('-Target', $p, '-Update')
+    Assert-True ($r.Kod -eq 0) "Migrace selhala: $($r.Vystup)"
+    $m = Get-Content -LiteralPath (Join-Path $p 'dev/.rbad.json') -Raw | ConvertFrom-Json
+    Assert-True ($m.hodnoty.CITACE -eq 'concept/citace-autora.md') "CITACE se odvodila na '$($m.hodnoty.CITACE)'."
+
+    $vystup = & pwsh -NoProfile -File (Join-Path $p 'tools/new-citace.ps1') -Text 'druha' 2>&1 | Out-String
+    Assert-True ($LASTEXITCODE -eq 0) "Nástroj citací po migraci nefunguje: $vystup"
+    Assert-True ($vystup -match 'citace 2') "Čísluje špatně: $vystup"
+}
+
+Test-Scenar 'new-citace -WhatIf nehlásí, že něco přidal' {
+    $p = New-Projekt 'whatif-citace'
+    $null = Invoke-Instalator @('-Target', $p, '-Popis', 'test')
+    $vystup = & pwsh -NoProfile -File (Join-Path $p 'tools/new-citace.ps1') -Text 'x' -WhatIf 2>&1 | Out-String
+    Assert-True ($vystup -notmatch 'Přidána citace') "WhatIf tvrdí, že citaci přidal: $vystup"
+}
+
 # --- ostatní --------------------------------------------------------------
 Test-Scenar 'WhatIf nevytvoří nic' {
     $p = Join-Path $koren 'whatif'

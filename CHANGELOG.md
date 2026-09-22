@@ -16,6 +16,32 @@ v `install.ps1` rozpracované verze a přidej řádek sem.
 
 Zatím nic; další verze založí vlastní složku.
 
+## [0.14.1] – 2026-09-23
+
+Opravy nalezené **zkušební migrací skutečného projektu** (symbolon, 0.10.1 → 0.14.0) na jeho
+klonu. Testovací projekty se zakládaly čerstvě, takže žádná z těchto chyb v nich nebyla vidět.
+
+### Opraveno
+
+- **Konce řádků už nejsou ruční změna.** Otisk generovaného souboru se počítal z textu včetně
+  CRLF. Git na Windows s `core.autocrlf=true` při čerstvém klonu převede LF na CRLF, takže
+  projekt naklonovaný na jiném stroji hlásil všech pět nástrojů jako „ručně změněné“
+  a `-Update` odmítl. Otisk se teď počítá z textu s normalizovanými konci řádků.
+- **Existující evidence citací a otázek má přednost před odhadem.** Projekt založený před
+  0.13.0 má `citace-autora.md` uvnitř vlastního konceptu a manifest o ní nic neví. Odvození
+  z 0.13.0 („koncept je cizí neprázdná složka → evidence do kořene“) by ji přesměrovalo na
+  neexistující soubor v kořeni a `new-citace.ps1` by po migraci přestal fungovat.
+- **`check-dev` rozumí registru v oddílech.** Párování sprintu s položkou (položka 17) umělo
+  jen tabulku ze seedu. Živé projekty vedou položky jako oddíly `## 83) Název` se řádkem
+  `… · Stav: **hotovo**`; kontrola pak hlásila falešně „taková položka v BACKLOG.md není“.
+- **`new-citace -WhatIf` nehlásí přidanou citaci.** Nic nezapsal, ale vypsal „Přidána citace 14“.
+
+### Změněno (nástroje repa)
+
+- **Lint hlídá, že kořenová dokumentace neposílá na starou složku verze.** Při vydání 0.14.0
+  zůstaly příkazy v `README.md` na `v0.13.0` a kořenový `AGENTS.md` taky — kdo by je
+  zkopíroval, nainstaloval by starou verzi.
+
 ## [0.14.0] – 2026-09-22
 
 ### Přidáno

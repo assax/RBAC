@@ -75,7 +75,7 @@ $novy = $original
 if (-not $novy.EndsWith("`n")) { $novy += "`n" }
 $novy += ($zapis -join "`n") + "`n"
 
-if (-not $PSCmdlet.ShouldProcess($path, "Přidat citaci $next")) { return }
+if (-not $PSCmdlet.ShouldProcess($path, "Přidat citaci $next")) { $script:next = 0; return }
 
 Set-TextAtomic -Path $path -Text $novy
 

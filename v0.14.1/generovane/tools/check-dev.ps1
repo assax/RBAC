@@ -190,6 +190,25 @@ function Get-StavZTabulky {
     return $null
 }
 
+function Get-StavPolozky {
+    # Registr může být tabulka ze seedu, nebo – jak se v živých projektech vyvinul –
+    # oddíly '## 83) Název' se řádkem '… · Stav: **hotovo (…)**'. Kontrola nesmí hlásit
+    # neexistující položku jen proto, že nerozumí formátu.
+    param([string] $Cesta, [string] $Cislo)
+    $zTabulky = Get-StavZTabulky $Cesta $Cislo
+    if ($null -ne $zTabulky) { return $zTabulky }
+    if (-not (Test-Path -LiteralPath $Cesta -PathType Leaf)) { return $null }
+    $text = [IO.File]::ReadAllText($Cesta)
+    $nadpis = [regex]::Match($text, "(?m)^#{2,3}\s*$([regex]::Escape($Cislo))\s*[).:—–-]")
+    if (-not $nadpis.Success) { return $null }
+    $dalsi = [regex]::Match($text.Substring($nadpis.Index + $nadpis.Length), '(?m)^#{1,2}\s')
+    $konec = if ($dalsi.Success) { $nadpis.Index + $nadpis.Length + $dalsi.Index } else { $text.Length }
+    $oddil = $text.Substring($nadpis.Index, $konec - $nadpis.Index)
+    $m = [regex]::Match($oddil, 'Stav\s*:\s*(.+)')
+    if (-not $m.Success) { return '' }
+    return ($m.Groups[1].Value -replace '[*`]', '').Trim()
+}
+
 if ($sloupecStavu -ge 0 -and $sloupecRozsahu -ge 0) {
     $backlogPath = Join-Path $repoRoot 'BACKLOG.md'
     foreach ($radek in $radky) {
@@ -203,11 +222,11 @@ if ($sloupecStavu -ge 0 -and $sloupecRozsahu -ge 0) {
         $mB = [regex]::Match($rozsah, '\b(?:BACKLOG|CHANGES)\s+([0-9,– -]+)')
         if ($mB.Success) {
             foreach ($cislo in [regex]::Matches($mB.Groups[1].Value, '\d+')) {
-                $stavPolozky = Get-StavZTabulky $backlogPath $cislo.Value
+                $stavPolozky = Get-StavPolozky $backlogPath $cislo.Value
                 if ($null -eq $stavPolozky) {
                     $varovani.Add("Sprint $cisloSprintu je hotový a hlásí BACKLOG $($cislo.Value), ale taková položka v BACKLOG.md není.")
                 }
-                elseif ($stavPolozky -eq 'čeká') {
+                elseif ($stavPolozky -match '^čeká') {
                     $chyby.Add("Sprint $cisloSprintu je hotový, ale položka $($cislo.Value) v BACKLOG.md pořád hlásí 'čeká'.")
                 }
             }

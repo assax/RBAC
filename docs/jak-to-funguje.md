@@ -2,8 +2,8 @@
 
 > **Tenhle dokument není autoritativní.** Je to výklad pro lidi — souvislé vysvětlení toho,
 > co jinde stojí jako pravidla. Kanonická pravidla, kterými se agent řídí, jsou
-> v [`v0.14.0/generovane/AGENTS.md`](../v0.14.0/generovane/AGENTS.md); při rozporu platí ona.
-> Tenhle text se **udržuje a aktualizuje podle změn** a popisuje verzi **0.14.0**.
+> v [`v0.14.1/generovane/AGENTS.md`](../v0.14.1/generovane/AGENTS.md); při rozporu platí ona.
+> Tenhle text se **udržuje a aktualizuje podle změn** a popisuje verzi **0.14.1**.
 > Co se měnilo dřív, drží [CHANGELOG.md](../CHANGELOG.md).
 
 RBAD je **Role-Based Agent Development**: způsob, jak nechat dva agenty pracovat na jednom
@@ -163,7 +163,7 @@ Procesní soubory v projektu **nikdo nevlastní**. Vadí-li pravidlo, opraví se
 projektu se vrátí přegenerováním:
 
 ```powershell
-.\v0.14.0\install.ps1 -Target <projekt> -Update
+.\v0.14.1\install.ps1 -Target <projekt> -Update
 ```
 
 Co se přepíše a co zůstane, řídí **značka `RBAD:PROJEKTOVA-CAST`**. Nad ní je procesní text,
@@ -184,7 +184,7 @@ při chybě se projekt vrátí do stavu před spuštěním a opakování nepotř
 
 | Chci vědět | Kde |
 |---|---|
-| kanonická pravidla, kterými se řídí agent | [`v0.14.0/generovane/AGENTS.md`](../v0.14.0/generovane/AGENTS.md) |
+| kanonická pravidla, kterými se řídí agent | [`v0.14.1/generovane/AGENTS.md`](../v0.14.1/generovane/AGENTS.md) |
 | jak RBAD nainstalovat a udržovat | [README.md](../README.md) |
 | co se v RBAD měnilo | [CHANGELOG.md](../CHANGELOG.md) |
 | co se plánuje | [BACKLOG.md](../BACKLOG.md) |

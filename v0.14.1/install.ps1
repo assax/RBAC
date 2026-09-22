@@ -102,8 +102,12 @@ $SeedRizeneHlavicky = @(
 )
 
 function Get-TextHash {
+    # Otisk se počítá z textu s normalizovanými konci řádků. Git na Windows s core.autocrlf
+    # převádí při checkoutu LF na CRLF, takže čerstvý klon projektu měl jiný otisk u každého
+    # generovaného souboru a -Update je všechny odmítl jako ručně změněné. Konec řádku není
+    # obsahová změna.
     param([string] $Text)
-    $bytes = $Utf8.GetBytes($Text)
+    $bytes = $Utf8.GetBytes($Text.Replace("`r`n", "`n"))
     $sha = [Security.Cryptography.SHA256]::Create()
     try { return [BitConverter]::ToString($sha.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant() }
     finally { $sha.Dispose() }
@@ -402,9 +406,16 @@ foreach ($dvojice in @(@('CITACE', 'citace-autora.md'), @('OTAZKY', 'otevrene-ot
     $zadano = if ($klic -eq 'CITACE') { $Citace } else { $Otazky }
     if (-not [string]::IsNullOrWhiteSpace($zadano)) { continue }
     if ($zManifestu.Contains($klic)) { continue }
+    # Existující evidence má přednost před odhadem. Projekt založený před 0.13.0 ji má
+    # uvnitř svého konceptu a manifest o ní nic neví; kdyby se odvodila do kořene, nástroj
+    # citací by po migraci hledal soubor, který neexistuje.
+    $uvnitr = $values['KONCEPT'] + '/' + $jmeno
+    if (-not $konceptJeSoubor -and (Test-Path -LiteralPath (Join-Path $targetRoot $uvnitr) -PathType Leaf)) {
+        $values[$klic] = $uvnitr
+    }
     # Do cizího konceptu se nesype: když si ho RBAD nezakládá (je to soubor, nebo už
-    # v něm něco je), jdou registry do kořene projektu.
-    if ($konceptJeSoubor -or $konceptObsazen) { $values[$klic] = $jmeno }
+    # v něm něco je), jdou nové registry do kořene projektu.
+    elseif ($konceptJeSoubor -or $konceptObsazen) { $values[$klic] = $jmeno }
     elseif ($values[$klic] -like 'koncept/*') {
         $values[$klic] = $values['KONCEPT'] + $values[$klic].Substring('koncept'.Length)
     }
