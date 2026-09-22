@@ -30,12 +30,39 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 30 | 2026-09-23 | **`dev/.rbad.lock` zůstává v projektu** — zámek z 0.13.0 se otevře s `OpenOrCreate` a nikdy nesmaže; v symbolonu se objevil jako necommitnutý soubor | čeká |
+| 29 | 2026-09-23 | **`sync-zadani.ps1` maže značku projektové části** — přepisuje registr od `## Seznam`, značka je pod ním; příští `-Update` pak soubor odmítne jako ručně změněný. **Symbolon už je zasažený** (commit `b656a3f`) | čeká |
 | 28 | 2026-09-23 | **Zkušební migrace symbolonu 0.10.1 → 0.14.0 našla čtyři chyby** — otisk citlivý na CRLF, evidence citací odvozená mimo existující soubor, `check-dev` nerozumí registru v oddílech, `new-citace -WhatIf` hlásí zápis | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.1 |
 | 27 | 2026-09-22 | **Nahrazení souboru selhávalo, když ho krátce držel jiný proces** — projevovalo se jako flaky test; nalezeno během celé sady | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 26 | 2026-09-22 | **Test souběhu jednou selhal a nešel reprodukovat** — `test-role-soubeh.ps1` v jednom běhu celé sady spadl, samostatně i v dalších pěti bězích prošel; příčina neznámá | čeká |
 | 25 | 2026-09-22 | **Projekt nedostával `.gitattributes`** — git na Windows převáděl zapsané LF na CRLF; nalezeno testem souběhu | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 24 | 2026-09-21 | **Pořadí klíčů v manifestu nebylo stabilní** — `-Update` beze změn mohl vyrobit jiný soubor; nalezeno regresní sadou | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 23 | 2026-09-21 | **Kontrakt migrace mezi verzemi** — zastřešuje 8 a 14; rozbor, co je deterministické a co potřebuje člověka | čeká |
+
+---
+
+## 29 a 30 — dvě chyby z 0.13.0 nalezené v provozu symbolonu
+
+**Zadáno:** 2026-09-23. **Stav:** čeká na pokyn. Obě jsou reprodukované na čisté instalaci 0.14.1.
+
+**29 — `sync-zadani.ps1` maže značku.** Nástroj přepíše registr od konce řádku `## Seznam`
+dál, jenže šablona má značku `RBAD:PROJEKTOVA-CAST` právě pod tím nadpisem. Po syncu značka
+chybí, `Get-RBADHead` vrátí celý soubor a otisk nesedí, takže příští `-Update` skončí hláškou
+„dev/zadani/README.md — byl v projektu ručně změněn“. Testy to nechytily, protože žádný
+nespouštěl `-Update` **po** syncu.
+
+Symbolon je zasažený: jeho session sync spustila a výsledek commitnula v `b656a3f`.
+
+*Návrh:* sync zachová všechno do značky včetně a přepíše jen to, co je pod ní. V symbolonu
+vrátit řádek se značkou pod `## Seznam`. Přidat test „sync → -Update projde“.
+
+**30 — zámek po sobě nechává soubor.** `Invoke-Serialized` otevírá `dev/.rbad.lock`
+s `OpenOrCreate` a po uvolnění ho nesmaže.
+
+*Návrh:* otevřít s `FileOptions.DeleteOnClose`, takže soubor zmizí se zavřením handle,
+i když proces spadne. Čekající proces pak může dostat `UnauthorizedAccessException`
+(soubor ve stavu čekajícího smazání), takže smyčka zámku ji musí chytat stejně jako
+`IOException`. Do `seed/.gitignore` to nepatří: skrýt smetí neznamená neudělat ho.
 
 ---
 
