@@ -8,7 +8,7 @@ z `game-2d-platformer` (2026-09-21). Tady se flow **udržuje**; do projektů se 
 | Chci vědět | Kde |
 |---|---|
 | **jak to celé funguje** — souvislý výklad pro lidi | [docs/jak-to-funguje.md](docs/jak-to-funguje.md) |
-| kanonická pravidla, kterými se řídí agent | [v0.14.1/generovane/AGENTS.md](v0.14.1/generovane/AGENTS.md) |
+| kanonická pravidla, kterými se řídí agent | [v0.14.2/generovane/AGENTS.md](v0.14.2/generovane/AGENTS.md) |
 | jak RBAD nainstalovat do projektu | § *Použití* níž |
 | jak pracovat na RBAD samotném | [AGENTS.md](AGENTS.md) |
 | co se měnilo a co se plánuje | [CHANGELOG.md](CHANGELOG.md), [BACKLOG.md](BACKLOG.md) |
@@ -95,7 +95,7 @@ zlepšení nedriftují po projektech.
 Nový projekt:
 
 ```powershell
-.\v0.14.1\install.ps1 -Target C:\MyWork\_project\novy-projekt `
+.\v0.14.2\install.ps1 -Target C:\MyWork\_project\novy-projekt `
   -Popis 'Jedna až tři věty o tom, co projekt je.' `
   -Stack 'C# / .NET 9' -Build 'dotnet build' -Test 'dotnet test'
 ```
@@ -103,13 +103,13 @@ Nový projekt:
 Existující projekt po zlepšení RBAD:
 
 ```powershell
-.\v0.14.1\install.ps1 -Target C:\MyWork\_project\novy-projekt -Update
+.\v0.14.2\install.ps1 -Target C:\MyWork\_project\novy-projekt -Update
 ```
 
 Nanečisto (nic nezapíše):
 
 ```powershell
-.\v0.14.1\install.ps1 -Target C:\MyWork\_project\novy-projekt -WhatIf
+.\v0.14.2\install.ps1 -Target C:\MyWork\_project\novy-projekt -WhatIf
 ```
 
 ### Parametry
@@ -129,7 +129,7 @@ Nanečisto (nic nezapíše):
 
 ## Co instalátor zapisuje
 
-**Generované** (`v0.14.1/generovane/`, při `-Update` se přepisují):
+**Generované** (`v0.14.2/generovane/`, při `-Update` se přepisují):
 
 ```
 AGENTS.md                ← projektová část za značkou RBAD:PROJEKTOVA-CAST se zachovává
@@ -143,7 +143,7 @@ tools/claim-role.ps1
 dev/revize/README.md
 ```
 
-**Seed** (`v0.14.1/seed/`, jen při instalaci, nikdy se nepřepisují):
+**Seed** (`v0.14.2/seed/`, jen při instalaci, nikdy se nepřepisují):
 
 ```
 CLAUDE.md  BACKLOG.md  BUGS.md  CHANGELOG.md  ARCHITEKTURA.md

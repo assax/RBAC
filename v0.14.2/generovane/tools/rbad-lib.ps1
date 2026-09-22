@@ -41,8 +41,18 @@ function Invoke-Serialized {
     $stream = $null
     while ($null -eq $stream) {
         try {
-            $stream = [IO.File]::Open($lockPath, [IO.FileMode]::OpenOrCreate,
-                [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+            # DeleteOnClose: soubor zámku zmizí se zavřením handle, i když proces spadne.
+            # Do 0.14.1 po sobě zůstával v projektu jako necommitnutý soubor (BACKLOG 30).
+            $stream = [IO.FileStream]::new($lockPath, [IO.FileMode]::OpenOrCreate,
+                [IO.FileAccess]::ReadWrite, [IO.FileShare]::None, 4096, [IO.FileOptions]::DeleteOnClose)
+        }
+        catch [UnauthorizedAccessException] {
+            # Soubor čeká na smazání po předchozím držiteli; stejná situace jako obsazený zámek.
+            if ([datetime]::UtcNow -gt $konec) {
+                throw ("Zámek $lockPath se nepodařilo získat do $([int]($TimeoutMs / 1000)) s. " +
+                    'Počkej, až doběhne, a spusť znovu.')
+            }
+            Start-Sleep -Milliseconds (50 + (Get-Random -Minimum 0 -Maximum 120))
         }
         catch [IO.IOException] {
             if ([datetime]::UtcNow -gt $konec) {

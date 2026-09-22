@@ -276,6 +276,41 @@ Test-Scenar '17 — registr v oddílech (## 83) …) se čte správně' {
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'položka 84') "Čekající 84 u hotového sprintu prošla: $($r.Vystup)"
 }
 
+Test-Scenar '29 — sync-zadani zachová značku a -Update po něm projde' {
+    $p = New-Projekt 'sync-update'
+    New-Task $p 'Z-001-prvni.md' 'Z-001' 'čeká'
+    $null = & pwsh -NoProfile -File (Join-Path $p 'tools/sync-zadani.ps1') 2>&1
+    $registr = [IO.File]::ReadAllText((Join-Path $p 'dev/zadani/README.md'))
+    Assert-True ($registr -match 'RBAD:PROJEKTOVA-CAST') 'Sync smazal značku projektové části.'
+
+    $vystup = & pwsh -NoProfile -File $installer -Target $p -Update 2>&1 | Out-String
+    Assert-True ($LASTEXITCODE -eq 0) "-Update po syncu selhal: $vystup"
+    $registr = [IO.File]::ReadAllText((Join-Path $p 'dev/zadani/README.md'))
+    Assert-True ($registr -match 'Z-001-prvni\.md') '-Update po syncu smazal seznam.'
+}
+
+Test-Scenar '29 — sync vrátí chybějící značku do poškozeného registru' {
+    $p = New-Projekt 'sync-oprava'
+    $r = Join-Path $p 'dev/zadani/README.md'
+    $bez = (([IO.File]::ReadAllText($r)) -split "`n" | Where-Object { $_ -notmatch 'RBAD:PROJEKTOVA-CAST' }) -join "`n"
+    [IO.File]::WriteAllText($r, $bez, [Text.UTF8Encoding]::new($false))
+    New-Task $p 'Z-001-prvni.md' 'Z-001' 'čeká'
+    $null = & pwsh -NoProfile -File (Join-Path $p 'tools/sync-zadani.ps1') 2>&1
+    Assert-True ([IO.File]::ReadAllText($r) -match 'RBAD:PROJEKTOVA-CAST') 'Značka se nevrátila.'
+    $vystup = & pwsh -NoProfile -File $installer -Target $p -Update 2>&1 | Out-String
+    Assert-True ($LASTEXITCODE -eq 0) "-Update po opravě selhal: $vystup"
+}
+
+Test-Scenar '30 — zámek po sobě nenechá soubor, ani starý' {
+    $p = New-Projekt 'zamek'
+    $lock = Join-Path $p 'dev/.rbad.lock'
+    # Pozůstatek z verze před 0.14.2.
+    [IO.File]::WriteAllText($lock, '', [Text.UTF8Encoding]::new($false))
+    $null = & pwsh -NoProfile -File (Join-Path $p 'tools/new-citace.ps1') -Text 'x' 2>&1
+    Assert-True ($LASTEXITCODE -eq 0) 'Citace se zámkem selhala.'
+    Assert-True (-not (Test-Path -LiteralPath $lock)) 'Soubor zámku zůstal v projektu.'
+}
+
 Remove-Item -LiteralPath $koren -Recurse -Force -ErrorAction SilentlyContinue
 
 $selhalo = @($vysledky | Where-Object { -not $_.Ok })

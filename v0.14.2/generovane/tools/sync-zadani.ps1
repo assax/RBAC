@@ -86,7 +86,21 @@ Invoke-Serialized -Root $repoRoot -Telo {
     $index = $registr.IndexOf($nadpis)
     if ($index -lt 0) { throw "V $registrPath chybí nadpis '$nadpis'." }
 
-    $hlava = $registr.Substring(0, $index + $nadpis.Length)
+    # Přepisuje se jen to, co je POD značkou projektové části. Značka stojí pod nadpisem
+    # a do 0.14.1 se přepisovalo od nadpisu, takže sync ji smazal a příští -Update pak
+    # celý registr odmítl jako ručně změněný (BACKLOG 29). Chybí-li značka – třeba po
+    # takovém syncu – vloží se zpátky, takže nástroj poškozený soubor sám opraví.
+    $znacka = '<!-- RBAD:PROJEKTOVA-CAST — obsah pod tímto řádkem patří projektu a RBAD ho při aktualizaci nepřepisuje. -->'
+    $zaNadpisem = $index + $nadpis.Length
+    $iZnacky = $registr.IndexOf('<!-- RBAD:PROJEKTOVA-CAST', $zaNadpisem)
+    if ($iZnacky -ge 0) {
+        $konecZnacky = $registr.IndexOf("`n", $iZnacky)
+        if ($konecZnacky -lt 0) { $konecZnacky = $registr.Length }
+        $hlava = $registr.Substring(0, $konecZnacky).TrimEnd("`r")
+    }
+    else {
+        $hlava = $registr.Substring(0, $zaNadpisem) + "`n`n" + $znacka
+    }
     $novy = $hlava + "`n`n" + (New-Seznam) + "`n"
 
     if ($novy -eq $registr) {

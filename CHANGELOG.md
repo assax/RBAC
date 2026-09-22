@@ -16,6 +16,28 @@ v `install.ps1` rozpracované verze a přidej řádek sem.
 
 Zatím nic; další verze založí vlastní složku.
 
+## [0.14.2] – 2026-09-23
+
+Dvě chyby z 0.13.0, které se ukázaly až v provozu symbolonu po migraci. Opraveno mimo
+režim BACKLOG na pokyn autora, protože lámaly už zmigrovaný projekt.
+
+### Opraveno
+
+- **`sync-zadani.ps1` nemaže značku projektové části.** Registr přepisoval od nadpisu
+  `## Seznam` dál, ale značka `RBAD:PROJEKTOVA-CAST` stojí právě pod ním. Po syncu chyběla
+  a příští `-Update` odmítl celý registr jako ručně změněný. Nově se přepisuje jen obsah pod
+  značkou; chybí-li značka (po syncu ze starší verze), nástroj ji vrátí zpátky a poškozený
+  soubor tím sám opraví. BACKLOG 29.
+- **Soubor zámku po sobě nezůstává.** `dev/.rbad.lock` se otevíral bez smazání a v projektu
+  zůstával jako necommitnutý soubor. Nově se otevírá s `DeleteOnClose`, takže zmizí se
+  zavřením handle i při pádu procesu, a pozůstatek ze starší verze zmizí při prvním použití.
+  BACKLOG 30.
+
+### Změněno (nástroje repa)
+
+- **Test „sync a pak `-Update`“.** Díra byla v tom, že žádný test nespouštěl aktualizaci
+  **po** použití nástroje v projektu. Nové tři scénáře na 0.14.1 padají, na 0.14.2 prochází.
+
 ## [0.14.1] – 2026-09-23
 
 Opravy nalezené **zkušební migrací skutečného projektu** (symbolon, 0.10.1 → 0.14.0) na jeho
