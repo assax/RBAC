@@ -3,8 +3,10 @@
 Formát podle [Keep a Changelog](https://keepachangelog.com/cs/1.1.0/), verzování **SemVer 0.x**.
 Česky. Každá změna, kterou uživatel uvidí, jde sem pod `[Nevydáno]` ve stejném commitu jako kód.
 
-Semver pro RBAD: **major** = změna, která rozbije existující projekt (přejmenování rolí či souborů),
-**minor** = nové pravidlo nebo soubor, **patch** = formulace a opravy.
+Semver pro RBAD, dokud je ve verzi `0.x`: **minor** = nové pravidlo, nový soubor i změna, která
+rozbije existující projekt (přejmenování rolí či souborů), **patch** = formulace a opravy.
+Rozbíjející změna musí mít v záznamu oddíl **Migrace**. Po vydání `1.0.0` se přejmenování
+přesune do **major**; do té doby by jednička signalizovala stabilitu, kterou RBAD nemá.
 
 Každá verze frameworku má v repu vlastní složku `vX.Y.Z/` (install.ps1, generovane/, seed/).
 Vydané složky se už nemění; pracuje se vždy v té nejvyšší. Po změně zvyš `$RBADVerze`
@@ -12,7 +14,9 @@ v `install.ps1` rozpracované verze a přidej řádek sem.
 
 ## [Nevydáno]
 
-Rozpracováno ve `v0.11.0/`.
+Rozpracováno ve `v0.12.0/`.
+
+## [0.11.0] – 2026-09-22
 
 ### Přidáno
 
