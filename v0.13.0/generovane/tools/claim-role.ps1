@@ -35,6 +35,15 @@ param(
     [ValidatePattern('^[^|\r\n]*$')]
     [string] $Model,
 
+    # Stabilní identifikátor session. Nemění se, když se přepne model, a rozliší dvě
+    # session se stejným zobrazovaným jménem. Neuvedeš-li ho, použije se -Session.
+    [ValidatePattern('^[^|\r\n]*$')]
+    [string] $SessionId,
+
+    # Token držení vypsaný při obsazení role. Předkládá se při uvolnění a oživení.
+    [ValidatePattern('^[A-Za-z0-9]*$')]
+    [string] $Token,
+
     # Jen vypsat, kdo které role drží.
     [switch] $Show,
 
@@ -52,6 +61,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+. "$PSScriptRoot/rbad-lib.ps1"
 $soubory = @{ arch = 'dev/agent-architekt.md'; dev = 'dev/agent-vyvojar.md' }
 $znaky = @{ arch = 'ARCH'; dev = 'DEV' }
 $utf8 = [Text.UTF8Encoding]::new($false)
@@ -127,49 +137,119 @@ if ($Show -or -not $Role) {
     if (-not $Role) { return }
 }
 
-$stav = Read-Drzeni $Role
-if (-not $stav.Existuje) { throw "Chybí status role: $($stav.Cesta)" }
 $znak = $znaky[$Role]
-$ted = (Get-Date).ToString($format)
 
-if ($Release) {
-    $text = Set-Pole $stav.Text 'Drží roli' '— volné'
+function Add-Historie {
+    param([string] $Text, [string] $Kdy, [string] $Radek)
+    $nadpis = '## Historie držení'
+    $zapis = "- $Kdy $Radek"
+    if ($Text.Contains($nadpis)) {
+        $index = $Text.IndexOf($nadpis) + $nadpis.Length
+        return $Text.Substring(0, $index) + "`n`n" + $zapis + $Text.Substring($index)
+    }
+    return $Text.TrimEnd() + "`n`n$nadpis`n`n$zapis`n"
+}
+
+# Mutace držení běží pod zámkem a status se čte až pod ním. Jinak mohou dvě session
+# přečíst stejný původní stav a druhá přepsat rozhodnutí první (nález A01).
+Invoke-Serialized -Root $repoRoot -Telo {
+
+    $stav = Read-Drzeni $Role
+    if (-not $stav.Existuje) { throw "Chybí status role: $($stav.Cesta)" }
+    $ted = (Get-Date).ToString($format)
+
+    $ulozenyToken = Get-Pole $stav.Text 'Token'
+    $ulozeneId = Get-Pole $stav.Text 'ID session'
+    $maToken = -not [string]::IsNullOrWhiteSpace($ulozenyToken) -and
+        ($ulozenyToken -replace '[—–-]', '').Trim().Length -gt 0
+
+    # Identita je stabilní ID, ne zobrazované jméno. Dvě session se stejným názvem a modelem
+    # se dřív nerozlišily a změna modelu téže session naopak působila jako nový držitel (F04).
+    $mojeId = if ($SessionId) { $SessionId.Trim() } elseif ($Session) { $Session.Trim() } else { '' }
+    $ulozeneIdCiste = if ($ulozeneId) { ($ulozeneId -replace '[—–-]', '').Trim() } else { '' }
+    $tokenSedi = $maToken -and $Token -and ($Token.Trim() -eq $ulozenyToken)
+    $idSedi = (-not $maToken) -and $mojeId -and ($ulozeneIdCiste -eq $mojeId)
+
+    # --- uvolnění ---------------------------------------------------------
+    if ($Release) {
+        if ($stav.Volne) {
+            Write-Host "Role $znak už je volná, nic se nezapsalo."
+            return
+        }
+        # Uvolnit smí držitel, ne kdokoli. Dřív stačilo -Release bez jakékoli identity
+        # a role se uvolnila i cizí session, bez záznamu po kom (nález F04).
+        if (-not ($tokenSedi -or $idSedi -or $Force -or $stav.Zapomenute)) {
+            Write-Host ''
+            Write-Host "Roli $znak drží někdo jiný:" -ForegroundColor Red
+            Write-Host "  $($stav.Drzi), naposledy ožila $($stav.Ozila)"
+            Write-Host ''
+            Write-Host 'Nic se nezapsalo. Uvolnit ji smí držitel se svým -Token,'
+            Write-Host 'nebo kdokoli s -Force; vynucené uvolnění se zapíše do historie.'
+            exit 1
+        }
+
+        $duvod = if ($tokenSedi -or $idSedi) { 'držitelem' }
+        elseif ($stav.Zapomenute) { 'po zapomenutém držení' }
+        else { 'vynuceně (-Force)' }
+
+        $text = Set-Pole $stav.Text 'Drží roli' '— volné'
+        $text = Set-Pole $text 'ID session' '–'
+        $text = Set-Pole $text 'Token' '–'
+        $text = Set-Pole $text 'Naposledy ožila' $ted
+        if ($duvod -ne 'držitelem') {
+            $text = Add-Historie $text $ted "uvolněno $duvod; drželo $($stav.Drzi)."
+        }
+        if ($PSCmdlet.ShouldProcess($stav.Cesta, "Uvolnit roli $znak")) {
+            Set-TextAtomic -Path $stav.Cesta -Text $text
+            Write-Host "Role $znak uvolněna ($duvod)."
+        }
+        return
+    }
+
+    # --- převzetí a oživení -----------------------------------------------
+    if (-not $Session) { throw "Chybí -Session: napiš, jak se tahle session jmenuje (např. 'Symbolon $znak')." }
+    $kdo = if ($Model) { "$($Session.Trim()) · $($Model.Trim())" } else { $Session.Trim() }
+
+    $tentyz = $tokenSedi -or $idSedi
+    $prevzato = $null
+    if (-not $stav.Volne -and -not $tentyz) {
+        if ($stav.Zapomenute) { $prevzato = "zapomenuté držení $($stav.Drzi)" }
+        elseif ($Force) { $prevzato = "živé držení $($stav.Drzi)" }
+        else {
+            Write-Host ''
+            Write-Host "Roli $znak už drží někdo jiný:" -ForegroundColor Red
+            Write-Host "  $($stav.Drzi), naposledy ožila $($stav.Ozila)"
+            Write-Host ''
+            Write-Host 'Nic se nezapsalo. Ozvi se autorovi; převzít jde jen s -Force.'
+            Write-Host 'Jsi-li to ty a jen obnovuješ držení, předlož svůj -Token.'
+            exit 1
+        }
+    }
+
+    # Převzetí i nové obsazení vždy vyrobí nový token: starý držitel tím ztratí právo
+    # roli uvolnit nebo obnovit, aniž by o převzetí věděl.
+    $novyToken = if ($tentyz -and $maToken) { $ulozenyToken } else { New-RbadToken }
+
+    $text = Set-Pole $stav.Text 'Drží roli' $kdo
+    $text = Set-Pole $text 'ID session' $(if ($mojeId) { $mojeId } else { '–' })
+    $text = Set-Pole $text 'Token' $novyToken
+    if ($stav.Volne -or -not $tentyz) { $text = Set-Pole $text 'Obsazeno od' $ted }
     $text = Set-Pole $text 'Naposledy ožila' $ted
-    if ($PSCmdlet.ShouldProcess($stav.Cesta, "Uvolnit roli $znak")) {
-        [IO.File]::WriteAllText($stav.Cesta, $text, $utf8)
-        Write-Host "Role $znak uvolněna."
-    }
-    return
-}
+    if ($prevzato) { $text = Add-Historie $text $ted "převzato přes $prevzato; nový držitel $kdo." }
 
-if (-not $Session) { throw "Chybí -Session: napiš, jak se tahle session jmenuje (např. 'Symbolon $znak')." }
-$kdo = if ($Model) { "$($Session.Trim()) · $($Model.Trim())" } else { $Session.Trim() }
-
-$prevzato = $null
-if (-not $stav.Volne -and $stav.Drzi -ne $kdo) {
-    if ($stav.Zapomenute) {
-        $prevzato = "zapomenuté držení $($stav.Drzi)"
-    }
-    elseif ($Force) {
-        $prevzato = "živé držení $($stav.Drzi)"
-    }
-    else {
-        Write-Host ''
-        Write-Host "Roli $znak už drží někdo jiný:" -ForegroundColor Red
-        Write-Host "  $($stav.Drzi), naposledy ožila $($stav.Ozila)"
-        Write-Host ''
-        Write-Host 'Nic se nezapsalo. Ozvi se autorovi; převzít jde jen s -Force.'
-        exit 1
+    if ($PSCmdlet.ShouldProcess($stav.Cesta, "Zapsat držení role $znak")) {
+        Set-TextAtomic -Path $stav.Cesta -Text $text
+        if ($prevzato) { Write-Warning "Role $znak převzata: $prevzato. Zapsáno do historie." }
+        Write-Host "Roli $znak drží: $kdo (od $ted)."
+        if ($novyToken -ne $ulozenyToken) {
+            Write-Host ''
+            Write-Host "Token držení: $novyToken" -ForegroundColor Cyan
+            Write-Host 'Uschovej si ho. Bez něj roli neuvolníš ani neobnovíš bez -Force.'
+        }
+        Write-Host 'Skript nic necommitoval.'
     }
 }
 
-$text = Set-Pole $stav.Text 'Drží roli' $kdo
-if ($stav.Volne -or $stav.Drzi -ne $kdo) { $text = Set-Pole $text 'Obsazeno od' $ted }
-$text = Set-Pole $text 'Naposledy ožila' $ted
-
-if ($PSCmdlet.ShouldProcess($stav.Cesta, "Zapsat držení role $znak")) {
-    [IO.File]::WriteAllText($stav.Cesta, $text, $utf8)
-    if ($prevzato) { Write-Warning "Role $znak převzata: $prevzato." }
-    Write-Host "Roli $znak drží: $kdo (od $ted)."
-    Write-Host 'Skript nic necommitoval.'
-}
+# Výslovná nula: bez ní zůstane $LASTEXITCODE z předchozího běhu a volající
+# nepozná úspěch od cizího selhání.
+exit 0

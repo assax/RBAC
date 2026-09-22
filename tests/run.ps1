@@ -11,7 +11,7 @@ param([string] $Verze)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$sady = @('test-parser.ps1', 'test-texty.ps1', 'test-instalace.ps1')
+$sady = @('test-parser.ps1', 'test-texty.ps1', 'test-instalace.ps1', 'test-role-soubeh.ps1')
 $selhalo = [Collections.Generic.List[string]]::new()
 
 foreach ($sada in $sady) {

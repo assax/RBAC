@@ -34,12 +34,47 @@ Rozpracováno ve `v0.13.0/`.
 ### Opraveno
 
 - **Zbylé rozžrané cesty v příkazech.** `seed/koncept/citace-autora.md` měl v příkazu tabulátor
-  a zalomení místo `.	ools
-ew-citace.ps1`; stejnou závadu měl i historický záznam v tomhle
+  a zalomení místo `.\tools\new-citace.ps1`; stejnou závadu měl i historický záznam v tomhle
   changelogu a příklad v `tests/test-parser.ps1`. Nález F09, potřetí — proto k němu přibyl lint.
+
+### Změněno
+
+- **Procesní zápisy jsou serializované.** Číst soubor těsně před zápisem z dvojice operací
+  atomickou operaci nedělá: dvě session přečtou stejný původní obsah, přidělí stejné číslo
+  a jedna druhou přepíše celým svým obsahem. Nový `tools/rbad-lib.ps1` nabízí krátký zámek
+  (`dev/.rbad.lock` držený s výhradním sdílením, takže po pádu procesu ho zavře systém)
+  a atomický zápis. Používají ho `new-citace.ps1`, `new-sprint.ps1`, `close-sprint.ps1`
+  a `claim-role.ps1`; čte se až pod zámkem. U sprintů se zámek bere až po voláních gitu,
+  aby se nedržel zbytečně dlouho. Nález A01.
+
+  *Změřeno:* osm souběžných zápisů citace — stará verze ohlásila osm úspěchů a v souboru
+  zůstalo šest, nová zapisuje všech osm s unikátními čísly.
+
+- **Držení role má token a stabilní identitu.** `-Release` dřív běžel před kontrolou identity
+  a roli uvolnil bezpodmínečně — cizí session ji mohla uvolnit bez `-Force` a bez záznamu.
+  Nově se při obsazení vyrobí **token**, který se předkládá při uvolnění i oživení; bez něj
+  jde role uvolnit jen s `-Force` a takové uvolnění se zapíše do sekce *Historie držení*.
+  Přibyl parametr `-SessionId`: identita už není složená z názvu a modelu, takže dvě session
+  se stejným jménem se rozliší a změna modelu téže session nepůsobí jako nový držitel.
+  Převzetí vždy vyrobí nový token, takže starý držitel ztratí právo roli uvolnit.
+  Status rolí má nová pole `ID session` a `Token`. Nález F04.
+
+- **Nástroje vracejí výslovnou nulu.** `claim-role`, `new-citace`, `new-sprint`
+  a `close-sprint` při úspěchu nenastavovaly návratový kód, takže `$LASTEXITCODE` zůstal
+  z předchozího běhu.
+
+### Přidáno
+
+- **`.gitattributes` v seedu.** RBAD zapisuje soubory v LF, ale projektu žádné pravidlo
+  neposlal, takže git na Windows při checkoutu převedl vše na CRLF a diffy hlásily změny,
+  které nikdo neudělal. Našel to test souběhu, který si zakládá git repozitář.
+- **`tools/rbad-lib.ps1`** — společná procesní knihovna (zámek, atomický zápis, token).
 
 ### Přidáno (nástroje repa)
 
+- **`tests/test-role-soubeh.ps1`** — osm scénářů držení rolí a souběhu. Souběh se testuje
+  skutečným paralelním během osmi procesů a kontroluje se výsledný stav souboru, ne návratový
+  kód; proti verzi bez zámku ten scénář spolehlivě ztrácel zápisy.
 - **`tests/test-texty.ps1`** — hlídá řídicí znaky mimo LF, řádky začínající zbytkem rozpadlé
   cesty (`ools`, `ew-`), konce řádků a mrtvé relativní odkazy v kořenové dokumentaci.
   Hned při zavedení našel, že `README.md` odkazuje na `VERZE.md` přejmenovaný v 0.11.0.

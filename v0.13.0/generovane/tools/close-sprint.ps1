@@ -26,6 +26,7 @@ function Replace-SingleMatch {
 }
 
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+. "$PSScriptRoot/rbad-lib.ps1"
 $devDir = Join-Path $repoRoot 'dev'
 $archiveDir = Join-Path $devDir 'sprinty'
 $indexPath = Join-Path $devDir 'SPRINTY.md'
@@ -91,6 +92,11 @@ $newIndex = $index.Substring(0, $rowMatches[0].Index) + $newRow + $index.Substri
 $target = "sprint $number do dev/sprinty/ a jeho řádek v dev/SPRINTY.md"
 if ($PSCmdlet.ShouldProcess($target, 'Uzavřít sprint')) {
     $utf8 = [Text.UTF8Encoding]::new($false)
+
+    # Kontrola nezměněného indexu, přesun záznamu a zápis indexu patří pod jeden zámek;
+    # jinak mezi kontrolou a zápisem zůstává okno pro druhou session (nález A01).
+    Invoke-Serialized -Root $repoRoot -Telo {
+
     $destinationWritten = $false
     $indexWritten = $false
     try {
@@ -116,6 +122,11 @@ if ($PSCmdlet.ShouldProcess($target, 'Uzavřít sprint')) {
         }
         throw
     }
+    }   # konec Invoke-Serialized
     Write-Host "Uzavřen sprint ${number}: $destination"
     Write-Host 'Nástroj nic necommitoval ani neodeslal.'
 }
+
+# Výslovná nula: bez ní zůstane $LASTEXITCODE z předchozího běhu a volající
+# nepozná úspěch od cizího selhání.
+exit 0

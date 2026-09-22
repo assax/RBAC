@@ -26,6 +26,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+. "$PSScriptRoot/rbad-lib.ps1"
 $devDir = Join-Path $repoRoot 'dev'
 $archiveDir = Join-Path $devDir 'sprinty'
 $indexPath = Join-Path $devDir 'SPRINTY.md'
@@ -160,6 +161,12 @@ $target = "záznam $fileName a řádek v dev/SPRINTY.md"
 if ($PSCmdlet.ShouldProcess($target, 'Vytvořit nový sprint')) {
     $utf8 = [Text.UTF8Encoding]::new($false)
     $originalIndex = $index
+
+    # Kontrola nezměněného indexu a zápis musí být pod jedním zámkem. Bez něj mezi nimi
+    # zůstává okno, ve kterém druhá session zapíše svůj řádek, a CreateNew hlídá jen
+    # jméno souboru, ne dvojici číslo + index (nález A01). Zámek se bere až tady,
+    # aby se nedržel přes volání gitu výš.
+    Invoke-Serialized -Root $repoRoot -Telo {
     # Rollback smí sáhnout jen na to, co vytvořil tenhle proces. Nad sdíleným
     # pracovním stromem jinak hrozí, že po prohrané kolizi smažeme cizí sprint.
     $recordCreated = $false
@@ -187,7 +194,12 @@ if ($PSCmdlet.ShouldProcess($target, 'Vytvořit nový sprint')) {
         if ($recordCreated -and (Test-Path -LiteralPath $recordPath)) { Remove-Item -LiteralPath $recordPath -Force }
         throw
     }
+    }   # konec Invoke-Serialized
     Write-Host "Vytvořeno: $recordPath"
     Write-Host 'Přidán řádek do dev/SPRINTY.md.'
     Write-Host 'Nástroj nic necommitoval.'
 }
+
+# Výslovná nula: bez ní zůstane $LASTEXITCODE z předchozího běhu a volající
+# nepozná úspěch od cizího selhání.
+exit 0

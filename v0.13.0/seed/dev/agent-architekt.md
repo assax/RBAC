@@ -8,6 +8,8 @@
 | **Volací znak** | `ARCH` |
 | **Drží roli** | — volné |
 | **Obsazeno od** | – |
+| **ID session** | – |
+| **Token** | – |
 | **Naposledy ožila** | – |
 | **Role** | návrh, rozhodnutí, zadání – **nesahá na kód** |
 | **Vlastní** | podle `AGENTS.md` § *Vlastnictví souborů* — kanonicky tam, kopie se sem nepíše |

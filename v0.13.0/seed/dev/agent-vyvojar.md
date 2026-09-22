@@ -8,6 +8,8 @@
 | **Volací znak** | `DEV` |
 | **Drží roli** | — volné |
 | **Obsazeno od** | – |
+| **ID session** | – |
+| **Token** | – |
 | **Naposledy ožila** | – |
 | **Role** | kód, sprinty, změny a chyby – **nesahá na `{{KONCEPT}}/`** |
 | **Vlastní** | podle `AGENTS.md` § *Vlastnictví souborů* — kanonicky tam, kopie se sem nepíše |

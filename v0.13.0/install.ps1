@@ -65,6 +65,7 @@ $Generovane = @(
     'AGENTS.md',
     'dev/README.md',
     'dev/zadani/README.md',
+    'tools/rbad-lib.ps1',
     'tools/new-sprint.ps1',
     'tools/close-sprint.ps1',
     'tools/check-dev.ps1',

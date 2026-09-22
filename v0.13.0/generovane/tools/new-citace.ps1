@@ -35,21 +35,28 @@ $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $path = if ([IO.Path]::IsPathRooted($File)) { $File } else { Join-Path $repoRoot $File }
 if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Chybí soubor s citacemi: $path" }
 
-$utf8 = [Text.UTF8Encoding]::new($false)
-$original = [IO.File]::ReadAllText($path)
+. "$PSScriptRoot/rbad-lib.ps1"
 
 function Get-Cisla {
     param([string] $Obsah)
     return @([regex]::Matches($Obsah, '(?m)^(\d+)\.') | ForEach-Object { [int] $_.Groups[1].Value })
 }
 
+# Celé přidělení čísla běží pod zámkem — včetně čtení. Jinak můžou dvě session přečíst
+# stejný původní obsah, přidělit stejné číslo a jedna druhou přepsat celým svým obsahem.
+# Kontrola duplicit po zápisu tohle sama nechytí: ve výsledku zbude jen jedna citace (nález A01).
+$next = 0
+Invoke-Serialized -Root $repoRoot -Telo {
+
+$original = [IO.File]::ReadAllText($path)
 $cisla = @(Get-Cisla $original)
 $duplicity = @($cisla | Group-Object | Where-Object { $_.Count -gt 1 })
 if ($duplicity.Count -gt 0) {
     throw "Seznam už teď obsahuje duplicitní čísla: $(($duplicity.Name) -join ', '). Nejdřív je přečísluj."
 }
 
-$next = if ($cisla.Count -eq 0) { 1 } else { ($cisla | Measure-Object -Maximum).Maximum + 1 }
+$script:next = if ($cisla.Count -eq 0) { 1 } else { ($cisla | Measure-Object -Maximum).Maximum + 1 }
+$next = $script:next
 
 # Autorův text se nezkracuje ani nepřeformátovává; jen se každý řádek uvede citačním znakem.
 $radky = @($Text -split "`r?`n" | ForEach-Object { $_.TrimEnd() })
@@ -70,16 +77,24 @@ $novy += ($zapis -join "`n") + "`n"
 
 if (-not $PSCmdlet.ShouldProcess($path, "Přidat citaci $next")) { return }
 
-[IO.File]::WriteAllText($path, $novy, $utf8)
+Set-TextAtomic -Path $path -Text $novy
 
-# Kontrola po zápisu: žádné číslo se nesmí opakovat.
+# Kontrola po zápisu zůstává jako pojistka proti ručním úravám, ale už není jedinou obranou.
 $poZapisu = @(Get-Cisla ([IO.File]::ReadAllText($path)))
 $kolize = @($poZapisu | Group-Object | Where-Object { $_.Count -gt 1 })
 if ($kolize.Count -gt 0) {
-    [IO.File]::WriteAllText($path, $original, $utf8)
+    Set-TextAtomic -Path $path -Text $original
     throw "Po zápisu vznikla kolize čísel ($(($kolize.Name) -join ', ')); zápis vrácen zpět. Zkus to znovu."
 }
+
+}   # konec Invoke-Serialized
+
+if ($next -eq 0) { return }
 
 Write-Host "Přidána citace $next do $File."
 Write-Host "Odkazuj se na ni jako 'cit. $next'."
 Write-Host 'Skript nic necommitoval.'
+
+# Výslovná nula: bez ní zůstane $LASTEXITCODE z předchozího běhu a volající
+# nepozná úspěch od cizího selhání.
+exit 0
