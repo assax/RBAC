@@ -4,113 +4,131 @@
 ' Ještě není zapracováno do pravidel ani nástrojů — to bude RBAD 0.15.0 po revizi.
 ' Dnešní (0.14.3) proces je v docs/prubeh-vyvoje.puml.
 '
-' Poznámky „36.x“ u kroků odkazují na rozhodnutí, ze kterého krok vychází, aby šel
-' zkontrolovat jeden po druhém. Oranžové poznámky jsou místa, která rozhodnutá nejsou.
+' Barva kroku = aktér (legenda nahoře). Světle modré poznámky jsou artefakty, které krok
+' zapisuje (→) nebo čte (←). Šedé číslo v kroku odkazuje na rozhodnutí v BACKLOG 36.
+' Oranžové poznámky jsou místa, která rozhodnutá nejsou.
 
 @startuml new-dev-proces-v1
-title Nový proces vývoje v RBAD — návrh v1 (k revizi)\nARCH je mozek (nejsilnější model), DEV jsou svaly (slabší kódovací model) · hranicí je „go sprint“
+title Nový proces vývoje v RBAD — návrh v1 (k revizi)\nhranicí mezi ARCH a DEV je „go sprint“
 
 skinparam defaultFontName Segoe UI
 skinparam shadowing false
 skinparam ArrowColor #555555
-skinparam ActivityBorderColor #555555
-skinparam ActivityDiamondBackgroundColor #F4F4F2
-skinparam NoteBorderColor #888780
-skinparam NoteBackgroundColor #F8F8F6
+skinparam ActivityBorderColor #666666
+skinparam ActivityDiamondBackgroundColor #FFFFFF
+skinparam NoteBorderColor #7FA7C9
 skinparam NoteFontSize 11
-skinparam SwimlaneTitleFontStyle bold
+skinparam LegendBackgroundColor #FFFFFF
+skinparam LegendBorderColor #999999
 
-|#F1EFE8|Autor|
-|#EEEDFE|ARCH — mozek, orchestrátor|
-|#E1F5EE|DEV — svaly|
+<style>
+activityDiagram {
+  .autor { BackgroundColor #E4E2DA }
+  .arch  { BackgroundColor #D8D4FA }
+  .dev   { BackgroundColor #C5EBDD }
+}
+</style>
+
+legend top left
+  <b>Aktéři a značky</b>
+  |<#E4E2DA>  Autor  | vstupy a rozhodnutí |
+  |<#D8D4FA>  ARCH  | mozek, orchestrátor — nejsilnější model |
+  |<#C5EBDD>  DEV  | svaly — slabší kódovací model |
+  |<#DCEEFB>  artefakt  | → zapisuje · ← čte |
+  |<#FAEEDA>  nejasné  | nerozhodnuté místo |
+  <size:10><color:#888780>šedé číslo = rozhodnutí v BACKLOG 36</color></size>
+endlegend
 
 ' =====================================================================
 ' 1. VSTUPY — kdokoli, cokoli
 ' =====================================================================
-|Autor|
 start
 :Vstup
 <size:11>podnět v chatu · „bug:“ · rozhodnutí</size>
-<size:11>(další vstupy: nález revize, žádost</size>
-<size:11>jiného projektu, eskalace DEV kanálem)</size>;
-note left
-  <b>36.1</b> vstup nerozhoduje —
-  vždy skončí zadáním
-end note
+<size:11>(další: nález revize, žádost jiného projektu)</size>
+<size:10><color:#888780>36.1 vstup nerozhoduje — vždy skončí zadáním</color></size>; <<autor>>
 
 ' =====================================================================
 ' 2. ARCH ZPRACUJE — volná fáze, iterace
 ' =====================================================================
-|ARCH — mozek, orchestrátor|
 :Vyzvedne vstup
-<size:11>chat, nebo kanál DEV</size>;
-note right
-  <b>36.15 · 36.17</b> kanál DEV → ARCH:
-  žádosti, chyby i eskalace problémů;
-  + živá zpráva jako budíček
+<size:11>z chatu, nebo z kanálu DEV</size>
+<size:10><color:#888780>36.15 · 36.17</color></size>; <<arch>>
+note right #DCEEFB
+  ← chat
+  ← dev/agent-vyvojar.md § Žádosti na architekta
 end note
 
 if (Je to výrok autora?) then (ano)
   :Citace doslova
-  <size:11>new-citace.ps1 → cit. N</size>;
+  <size:11>new-citace.ps1</size>; <<arch>>
+  note right #DCEEFB
+    → concept/citace-autora.md — cit. N
+  end note
 else (ne)
 endif
 
 if (Chyba, nebo změna?) then (chyba)
-  :Záznam do BUGS.md
-  <size:11>kroky, očekávaný a skutečný stav</size>;
+  :Záznam chyby
+  <size:11>kroky, očekávaný a skutečný stav</size>
+  <size:10><color:#888780>36.8 · 36.12</color></size>; <<arch>>
+  note right #DCEEFB
+    → BUGS.md — BNNN
+  end note
 else (změna / úprava)
-  :Záznam do BACKLOG.md;
+  :Záznam požadavku
+  <size:10><color:#888780>36.5 · 36.9</color></size>; <<arch>>
+  note right #DCEEFB
+    → BACKLOG.md — položka N
+  end note
 endif
-note right
-  <b>36.5 · 36.8 · 36.9 · 36.12</b>
-  BACKLOG i BUGS jsou jen záznamy
-  a zdroje požadavků; vlastní je ARCH,
-  DEV do nich nepíše
-end note
 
 repeat
-  :Rozbor požadavku;
+  :Rozbor požadavku; <<arch>>
+  note right #DCEEFB
+    → BACKLOG.md / BUGS.md — rozbor, otázky N.M
+    ← concept/**, ARCHITEKTURA.md
+  end note
   if (Je v tom rutina?) then (ano — průzkum kódu,\nměření, mechanické kroky)
-    :Deleguje na DEV;
-    |DEV — svaly|
-    :Provede a vrátí výsledek
-    <size:11>fakta, ne rozhodnutí</size>;
-    |ARCH — mozek, orchestrátor|
-    note right
-      <b>36.18</b> ARCH nedělá rutinu,
-      deleguje ji na DEV
+    :Deleguje rutinu
+    <size:10><color:#888780>36.18</color></size>; <<arch>>
+    :Provede a vrátí fakta
+    <size:11>ne rozhodnutí</size>; <<dev>>
+    note right #DCEEFB
+      ← src/, tests/
+      → dev/agent-vyvojar.md § Žádosti na architekta
     end note
   else (ne)
   endif
   :Oponuje
-  <size:11>rozpor s konceptem, cena, riziko</size>;
-  note right
-    <b>36.16 (výklad)</b> oponování
-    je povinnost ARCH
-  end note
+  <size:11>rozpor s konceptem, cena, riziko</size>
+  <size:10><color:#888780>36.16</color></size>; <<arch>>
   if (Kdo rozhoduje?) then (autor — nové chování,\nrozsah, priority)
-    |Autor|
     :Rozhodne, nebo pošle
-    ARCH na další kolo;
-    |ARCH — mozek, orchestrátor|
+    ARCH na další kolo; <<autor>>
+    note right #DCEEFB
+      → concept/citace-autora.md — rozhodnutí jako citace
+      → BACKLOG.md / BUGS.md — odpovědi N.M
+    end note
   else (ARCH — oprava, technika,\nupřesnění v mezích konceptu)
     :Rozhodne sám
-    <size:11>do zadání pole Rozhodl</size>;
-    note right
-      <b>36.13</b> hranice pravomoci ARCH
+    <size:10><color:#888780>36.13</color></size>; <<arch>>
+    note right #DCEEFB
+      → BACKLOG.md / BUGS.md — rozhodnutí a důvod
     end note
   endif
 repeat while (Rozhodnuto?) is (ne — další iterace\n0–1000×)
 ->ano;
 
 if (Výsledek rozhodnutí?) then (nedělat)
-  :Záznam v registru uzavřen
-  <size:11>s důvodem</size>;
-  note right #FAEEDA
-    <b>Nerozhodnuto:</b> stav pro zamítnutý
+  :Uzavře záznam s důvodem; <<arch>>
+  note right #DCEEFB
+    → BACKLOG.md / BUGS.md — stav
+  end note
+  note left #FAEEDA
+    <b>Nerozhodnuto 36.19:</b>
+    stav pro zamítnutý
     nebo odložený požadavek
-    (dnes jen „čeká“ / „hotovo“)
   end note
   stop
 else (dělat)
@@ -120,105 +138,133 @@ endif
 ' 3. ARCH PŘIPRAVÍ ZADÁNÍ A SPRINT — pevná pipeline
 ' =====================================================================
 :Koncept a architektura
-<size:11>concept/ — co a proč, pokud se mění obsah</size>
-<size:11>ARCHITEKTURA.md — pokud je to technické</size>;
-note right
-  <b>36.14</b> ARCHITEKTURA.md patří ARCH
+<size:11>co a proč · technická rozhodnutí</size>
+<size:10><color:#888780>36.14</color></size>; <<arch>>
+note right #DCEEFB
+  → concept/** — pokud se mění obsah
+  → ARCHITEKTURA.md — pokud je to technické
 end note
 
 :Zadání Z-NNN — VŽDY
 <size:11>plná šablona, nebo krátká pro chybu</size>
-<size:11>Zdroj: BNNN / BACKLOG N · Rozhodl: autor / ARCH</size>
-<size:11>stav čeká · Revize 1</size>;
-note right
-  <b>36.1 · 36.4</b> zadání vždy;
-  krátká šablona pro chybu
-  <b>36.7</b> staré záznamy dostanou
-  zadání, až se na ně jde
+<size:10><color:#888780>36.1 · 36.4 · 36.7</color></size>; <<arch>>
+note right #DCEEFB
+  → dev/zadani/Z-NNN-*.md
+     Zdroj: BNNN / BACKLOG N · Rozhodl: autor / ARCH
+     stav čeká · Revize 1
 end note
 
 :Registr zadání
-<size:11>sync-zadani.ps1</size>;
+<size:11>sync-zadani.ps1</size>; <<arch>>
+note right #DCEEFB
+  → dev/zadani/README.md
+end note
 
 :Plán
-<size:11>FRONTA.md — pořadí, co jde do kterého sprintu</size>;
-note right
-  <b>36.10</b> plán sprintu = FRONTA.md
+<size:11>pořadí, co jde do kterého sprintu</size>
+<size:10><color:#888780>36.10</color></size>; <<arch>>
+note right #DCEEFB
+  → dev/zadani/FRONTA.md
 end note
 
 :Staví sprint
-<size:11>new-sprint.ps1 · rozsah jen Z-NNN</size>;
-note right
-  <b>36.6</b> nástroj odmítne sprint bez zadání
-  <b>36.16</b> sprint zakládá ARCH
+<size:11>new-sprint.ps1 · rozsah jen Z-NNN</size>
+<size:10><color:#888780>36.6 · 36.16</color></size>; <<arch>>
+note right #DCEEFB
+  → dev/sprint-NNN-*.md
+  → dev/SPRINTY.md
 end note
 
 :<b>GO sprint</b>
-<size:11>předání DEV + přihlášení k oznámení o dokončení</size>;
-note right
-  <b>Hranice ARCH / DEV</b>
-  poslední akce ARCH;
-  záznam sprintu přechází na DEV
+<size:11>předání DEV + přihlášení k oznámení o dokončení</size>
+<size:10><color:#888780>hranice ARCH / DEV — poslední akce ARCH</color></size>; <<arch>>
+note right #DCEEFB
+  → dev/agent-architekt.md — předáno
+  → zpráva DEV
 end note
 
 ' =====================================================================
 ' 4. DEV VYVÍJÍ — od „go“ dál
 ' =====================================================================
-|DEV — svaly|
 :Převezme sprint
-<size:11>task → v práci; odteď zapisuje stav sprintu</size>;
+<size:11>odteď zapisuje stav sprintu</size>; <<dev>>
+note right #DCEEFB
+  ← dev/zadani/Z-NNN-*.md
+  → Z-NNN — stav v práci
+  → dev/agent-vyvojar.md — co dělám teď
+end note
 
 repeat
   :Kód · lokální testy · commit vlastních cest
-  <size:11>hook check-vlastnictvi.ps1</size>;
+  <size:11>hook check-vlastnictvi.ps1</size>; <<dev>>
+  note right #DCEEFB
+    → src/, tests/, build
+    → git — commity
+  end note
   if (Ví jistě, co dál?) then (ano — vratná volba\nv mezích zadání)
-    :Pokračuje;
+    :Pokračuje; <<dev>>
   else (ne — neví, nemůže rozhodnout,\nchybí údaj, chyba mimo rozsah)
-    :ESKALUJE do kanálu pro ARCH
-    <size:11>přesná otázka nebo popis problému;</size>
-    <size:11>dotčenou část odloží, dělá ostatní</size>;
-    note right
-      <b>36.17</b> DEV si nesmí vymýšlet
-      ani odhadovat — slabší model;
-      rozhoduje silnější ARCH
-      ————
-      <b>ARCH vyzvedne:</b> odpoví,
-      doplní zadání (Revize +1),
-      nebo založí nový vstup
+    :ESKALUJE na ARCH
+    <size:11>přesná otázka; dotčenou část odloží</size>
+    <size:10><color:#888780>36.17 — nesmí si vymýšlet</color></size>; <<dev>>
+    note right #DCEEFB
+      → dev/agent-vyvojar.md § Žádosti na architekta
+    end note
+    :Odpoví, doplní zadání,
+    nebo založí nový vstup; <<arch>>
+    note right #DCEEFB
+      → Z-NNN — Revize +1
+      → BACKLOG.md / BUGS.md — nový vstup
     end note
   endif
 repeat while (Cíl hotový?) is (ne)
 ->ano;
 
-:CHANGELOG — Nevydáno;
-note right
-  <b>36.14</b> CHANGELOG.md patří DEV
+:Záznam změny
+<size:10><color:#888780>36.14</color></size>; <<dev>>
+note right #DCEEFB
+  → CHANGELOG.md — Nevydáno
 end note
-:close-sprint.ps1
-<size:11>výsledek, archiv · task → hotovo</size>;
-:check-dev.ps1 a oznámení ARCH;
+
+:Uzavře sprint
+<size:11>close-sprint.ps1 · check-dev.ps1 · oznámení ARCH</size>; <<dev>>
+note right #DCEEFB
+  → dev/sprinty/sprint-NNN-*.md
+  → dev/SPRINTY.md
+  → Z-NNN — stav hotovo, Výsledek
+end note
 
 ' =====================================================================
 ' 5. ARCH PŘEVEZME
 ' =====================================================================
-|ARCH — mozek, orchestrátor|
 if (Ověří proti „Hotovo, když“) then (sedí)
-  :Převzato;
+  :Převezme; <<arch>>
+  note right #DCEEFB
+    → Z-NNN — stav převzato
+    → dev/zadani/README.md
+  end note
 else (nesedí)
-  :Vráceno
-  <size:11>důvod do Výsledku, další sprint</size>;
-  note right #FAEEDA
-    <b>Nerozhodnuto:</b> vrácení = nový sprint
-    nad týmž zadáním, nebo znovuotevření?
+  :Vrátí; <<arch>>
+  note right #DCEEFB
+    → Z-NNN — stav v práci, důvod do Výsledku
+  end note
+  note left #FAEEDA
+    <b>Nerozhodnuto 36.20:</b>
+    nový sprint nad týmž zadáním,
+    nebo znovuotevření?
   end note
 endif
 
 :Další sprint z plánu,
-nebo vydání;
-note right #FAEEDA
-  <b>Nerozhodnuto:</b> kdo vydává —
-  ARCH rozhodne a DEV provede?
-  (dnes: na pokyn autora, provádí DEV)
+nebo vydání; <<arch>>
+note right #DCEEFB
+  ← dev/zadani/FRONTA.md
+  → CHANGELOG.md, tag — při vydání
+end note
+note left #FAEEDA
+  <b>Nerozhodnuto 36.21:</b>
+  kdo vydává — ARCH připraví,
+  DEV provede?
 end note
 stop
 @enduml
