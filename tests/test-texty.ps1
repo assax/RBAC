@@ -41,7 +41,8 @@ foreach ($n in @('AGENTS.md', 'BACKLOG.md', 'CHANGELOG.md', 'README.md', 'REQUES
 }
 $docsDir = Join-Path $repo 'docs'
 if (Test-Path -LiteralPath $docsDir -PathType Container) {
-    Get-ChildItem -LiteralPath $docsDir -Recurse -File -Filter '*.md' |
+    Get-ChildItem -LiteralPath $docsDir -Recurse -File |
+        Where-Object { $_.Extension -in @('.md', '.puml') } |
         ForEach-Object { $soubory.Add($_) }
 }
 
@@ -115,7 +116,7 @@ if (Test-Path -LiteralPath $doc -PathType Leaf) {
 # 5) kořenová dokumentace nesmí posílat na starou složku verze
 # Příkazy v README se kopírují a spouští; když míří na vydanou starší verzi, nainstaluje se
 # stará verze a nikdo si toho nevšimne. Stalo se to při vydání 0.14.0 (README zůstal na 0.13.0).
-foreach ($n in @('README.md', 'AGENTS.md', 'docs/jak-to-funguje.md', 'docs/prubeh-vyvoje.md')) {
+foreach ($n in @('README.md', 'AGENTS.md', 'docs/jak-to-funguje.md', 'docs/prubeh-vyvoje.md', 'docs/prubeh-vyvoje.puml')) {
     $c = Join-Path $repo $n
     if (-not (Test-Path -LiteralPath $c -PathType Leaf)) { continue }
     $radkyN = [IO.File]::ReadAllText($c) -split "`n"

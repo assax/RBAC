@@ -1,0 +1,184 @@
+' Průběh vývoje v RBAD — diagram v PlantUML
+'
+' Není autoritativní: kanonická pravidla jsou ve v0.14.3/generovane/AGENTS.md a při rozporu
+' platí ona. Popisuje verzi 0.14.3 a udržuje se podle změn. Výklad a tabulky jsou
+' v docs/prubeh-vyvoje.md, souvislý text v docs/jak-to-funguje.md.
+'
+' Dva diagramy v jednom souboru: 1) od podnětu po vydání, 2) krátký cyklus DEV uvnitř sprintu.
+' Dráhy (sloupce) jsou aktéři. Oranžové poznámky jsou místa, kde pravidla nejsou jednoznačná;
+' každá odkazuje na položku v BACKLOG.md.
+
+@startuml prubeh-vyvoje
+title Průběh vývoje v RBAD 0.14.3 — od podnětu po vydání
+
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+skinparam ArrowColor #555555
+skinparam ActivityBorderColor #555555
+skinparam ActivityDiamondBackgroundColor #F4F4F2
+skinparam NoteBorderColor #BA7517
+skinparam NoteBackgroundColor #FAEEDA
+skinparam SwimlaneTitleFontStyle bold
+
+|#F1EFE8|Autor|
+|#EEEDFE|ARCH|
+|#E1F5EE|DEV|
+|#FAECE7|REV|
+
+|Autor|
+start
+:Session drží role na pokyn autora
+<size:11>claim-role.ps1 · token držení</size>;
+:Podnět v chatu;
+
+|ARCH|
+:Citace doslova
+<size:11>new-citace.ps1 → cit. N</size>;
+note right
+  <b>Rozcestí bez pravidla</b>
+  kdo a podle čeho volí cestu
+  <i>BACKLOG 36</i>
+end note
+
+if (Jaký je to podnět?) then (hlášení chyby — bug:)
+  |DEV|
+  :Zápis do BUGS.md
+  <size:11>jen zapsat, neopravovat</size>;
+  |Autor|
+  :„oprav“;
+elseif () then (změna, která potřebuje rozbor)
+  |DEV|
+  :Rozbor v BACKLOG.md
+  <size:11>dopady, varianty, otázky N.M</size>;
+  |Autor|
+  :Odpovědi N.M
+  „pusť sprint“;
+else (rozhodnutí o obsahu)
+  |ARCH|
+  if (Mění chování, formát nebo rozsah?) then (ano)
+    :Návrh a varianty;
+    |Autor|
+    :Rozhodne;
+    |ARCH|
+  else (ne — technické)
+  endif
+  :Rozhodnutí do concept/
+  <size:11>co a proč</size>;
+  :Sebestačné zadání Z-NNN
+  <size:11>Cíl · Proč · Podklady · Hodnoty ·</size>
+  <size:11>Mimo rozsah · Hotovo, když</size>
+  <size:11>stav čeká · Revize 1</size>;
+  note right
+    <b>Kdo zadání schvaluje?</b>
+    sebestačnost nikdo nekontroluje
+    <i>BACKLOG 36</i>
+  end note
+  :Registr zadání
+  <size:11>sync-zadani.ps1</size>;
+  if (DEV volný?) then (ne — běží jiný cíl)
+    :Zařadit do FRONTA.md
+    <size:11>rozběhnutý sprint se nepřerušuje</size>;
+  else (ano)
+  endif
+  :Předání DEV
+  <size:11>zpráva + přihlášení k oznámení o dokončení</size>;
+endif
+
+|DEV|
+repeat
+  :new-sprint.ps1
+  <size:11>rozsah Z-NNN / BACKLOG N / BNNN</size>
+  <size:11>task → v práci</size>;
+  note right
+    <b>Registr se nesrovná</b>
+    task v práci, registr čeká
+    <i>BACKLOG 33</i>
+  end note
+  :Krátký pracovní cyklus
+  <size:11>viz diagram cyklus-sprintu</size>;
+  :close-sprint.ps1
+  <size:11>Výsledek, archiv, CHANGELOG Nevydáno</size>
+  <size:11>task → hotovo</size>;
+  note right
+    <b>Nezapíše se</b>
+    skutečná spotřeba tokenů ani průběh
+    <i>BACKLOG 34, 35</i>
+  end note
+  :check-dev.ps1
+  <size:11>pak oznámení zadavateli</size>;
+  |ARCH|
+repeat while (Ověření proti „Hotovo, když“) is (nesedí — vráceno,\ndůvod do Výsledku)
+->sedí;
+:Převzato;
+
+|Autor|
+:„vydej“;
+
+|REV|
+:Nezávislá revize
+<size:11>jiný model, čerstvá session</size>
+<size:11>dev/revize/R-NNN</size>;
+
+|ARCH|
+:Zařadí nálezy
+<size:11>nové Z-NNN, nebo žádost DEV do BUGS</size>;
+
+|DEV|
+:Vydání
+<size:11>SemVer, CHANGELOG, tag</size>;
+stop
+@enduml
+
+@startuml cyklus-sprintu
+title Uvnitř sprintu — krátký pracovní cyklus DEV
+
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+skinparam ArrowColor #555555
+skinparam ActivityBorderColor #555555
+skinparam ActivityDiamondBackgroundColor #F4F4F2
+skinparam SwimlaneTitleFontStyle bold
+
+|#F1EFE8|Autor|
+|#EEEDFE|ARCH|
+|#E1F5EE|DEV|
+
+|DEV|
+start
+:new-sprint.ps1
+<size:11>task → v práci</size>;
+
+repeat
+  repeat
+    if (Narazil na něco?) then (technické rozhodnutí)
+      :Rozhodne sám
+      <size:11>trvalé → ARCHITEKTURA.md</size>;
+    elseif () then (v zadání chybí údaj)
+      :Žádost ve statusu DEV;
+      |ARCH|
+      :Doplní zadání
+      <size:11>Revize +1</size>;
+      |DEV|
+    elseif () then (chybí rozhodnutí o chování)
+      :Task blokováno
+      <size:11>bod do OTEVRENE.md,</size>
+      <size:11>mezitím jiná část</size>;
+      |Autor|
+      :Rozhodne;
+      |DEV|
+    else (nic)
+    endif
+    :Kód;
+    :Lokální build a testy
+    <size:11>na CI se nečeká</size>;
+  repeat while (Zelené?) is (ne)
+  ->ano;
+  :Commit jen vlastních cest
+  <size:11>git commit -- cesty</size>
+  <size:11>hook check-vlastnictvi.ps1</size>;
+repeat while (Cíl hotový?) is (ne)
+->ano;
+
+:close-sprint.ps1;
+stop
+@enduml
