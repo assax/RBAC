@@ -5,18 +5,18 @@ Ověří, že commit nemíchá soubory různých vlastníků, případně že pa
 
 .DESCRIPTION
 Pravidlo „jeden soubor = jeden zapisovatel“ nad sdíleným pracovním stromem nestačí, protože
-git index je společný: jeden commit může nechtěně obsahovat práci druhé session (nález A02).
+git index je společný: ARCH a subagent zapisují současně a jeden commit může nechtěně obsahovat
+práci toho druhého (nález A02).
 
-Nehoda se pozná **podle obsahu stage**, ne podle toho, kdo commituje. Když drží roli obě
-session — což je běžný stav — nedá se ze statusů zjistit, která z nich zrovna commituje.
-Proto dvě úrovně kontroly:
+Nehoda se pozná **podle obsahu stage**, ne podle toho, kdo commituje. Proto dvě úrovně kontroly:
 
 1. **Bez známé role:** všechny staged soubory musí mít **jednoho vlastníka**. Sdílené soubory
-   s úzkou výjimkou (registr zadání, soubory `Z-NNN`, fronta) se nepočítají — DEV v nich
-   legitimně mění stav svého tasku ve stejném commitu jako kód. Commit jen z generovaných
+   (registr zadání, soubory `Z-NNN`, fronta, sprinty) se nepočítají — subagent v nich legitimně
+   mění stav svého sprintu ve stejném commitu jako kód. Commit jen z generovaných
    souborů je přegenerování autorem a je v pořádku; generované soubory smíchané s jinými ne.
 2. **Se známou rolí:** každý staged soubor musí patřit té roli (sdílené soubory může měnit
    ARCH i DEV). Role je známá, jen když ji řekneš výslovně (-Role nebo git -c rbad.role).
+   Subagent `rbad-dev` commituje vždy s `git -c rbad.role=dev`.
 
 Pravidlo bylo ověřeno na 200 commitech skutečného projektu: běžnou práci neblokuje a chytí
 zápisy DEV do statusu ARCH, do konceptu i do generovaného manifestu.
@@ -60,21 +60,24 @@ $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 # 'sdilene' = patří ARCH, ale DEV v nich smí měnit stav a výsledek svého tasku.
 $pravidla = @(
     @{ Vzor = '^AGENTS\.md$'; Kdo = 'rbad'; Popis = 'generovaný soubor (projektová část patří ARCH)' }
-    @{ Vzor = '^dev/README\.md$'; Kdo = 'rbad'; Popis = 'generovaný soubor' }
-    @{ Vzor = '^dev/revize/README\.md$'; Kdo = 'rbad'; Popis = 'generovaný soubor' }
+    @{ Vzor = '^dev/(README|revize/README|pozadavky/README|chyby/README)\.md$'; Kdo = 'rbad'; Popis = 'generovaný soubor' }
+    @{ Vzor = '^\.claude/agents/rbad-(dev|rev)\.md$'; Kdo = 'rbad'; Popis = 'generovaná definice subagenta' }
     @{ Vzor = '^dev/\.rbad\.json$'; Kdo = 'rbad'; Popis = 'manifest RBAD' }
-    @{ Vzor = '^tools/(rbad-lib|new-sprint|close-sprint|check-dev|new-citace|claim-role|sync-zadani|check-vlastnictvi|install-hooks)\.ps1$'; Kdo = 'rbad'; Popis = 'procesní skript' }
-    @{ Vzor = '^dev/zadani/README\.md$'; Kdo = 'sdilene'; Popis = 'registr zadání (DEV jen Stav a Výsledek svého tasku)' }
+    @{ Vzor = '^tools/(rbad-lib|new-sprint|close-sprint|check-dev|new-citace|new-polozka|set-stav|set-mereni|vydani|sync-zadani|check-vlastnictvi|install-hooks)\.ps1$'; Kdo = 'rbad'; Popis = 'procesní skript' }
+    @{ Vzor = '^dev/zadani/README\.md$'; Kdo = 'sdilene'; Popis = 'registr zadání (odvozený nástrojem)' }
     @{ Vzor = '^dev/zadani/FRONTA\.md$'; Kdo = 'sdilene'; Popis = 'fronta (DEV jen Stav a Výsledek)' }
-    @{ Vzor = '^dev/zadani/Z-\d{3}-'; Kdo = 'sdilene'; Popis = 'zadání (DEV jen Stav, Výsledek a Vazba svého tasku)' }
-    @{ Vzor = '^dev/revize/'; Kdo = 'rev'; Popis = 'revize (ARCH jen tabulku Zařazení nálezů)' }
+    @{ Vzor = '^dev/zadani/Z-\d{3}-'; Kdo = 'sdilene'; Popis = 'zadání (DEV jen Stav, Výsledek a Vazba)' }
+    @{ Vzor = '^dev/(SPRINTY\.md|sprint-\d{3}-|sprinty/)'; Kdo = 'sdilene'; Popis = 'sprinty (ARCH zakládá a měří, DEV uzavírá)' }
+    @{ Vzor = '^dev/revize/'; Kdo = 'rev'; Popis = 'revize (ARCH jen tabulku Zařazení)' }
     @{ Vzor = '^dev/agent-architekt\.md$'; Kdo = 'arch'; Popis = 'status architekta' }
-    @{ Vzor = '^dev/agent-vyvojar\.md$'; Kdo = 'dev'; Popis = 'status vývojáře' }
-    @{ Vzor = '^dev/'; Kdo = 'dev'; Popis = 'sprinty, otevřené body' }
+    @{ Vzor = '^dev/(pozadavky|chyby)/'; Kdo = 'arch'; Popis = 'evidence požadavků a chyb' }
+    @{ Vzor = '^dev/changelog/'; Kdo = 'dev'; Popis = 'úlomky změn' }
+    @{ Vzor = '^dev/'; Kdo = 'dev'; Popis = 'ostatní pracovní soubory vývoje' }
     @{ Vzor = '^(README\.md|{{KONCEPT}}(/|$))'; Kdo = 'arch'; Popis = 'zdroj pravdy o obsahu a rozcestník' }
-    @{ Vzor = '^{{CITACE}}$'; Kdo = 'arch'; Popis = 'citace autora' }
+    @{ Vzor = '^{{CITACE}}(/|$)'; Kdo = 'arch'; Popis = 'citace autora' }
     @{ Vzor = '^{{OTAZKY}}$'; Kdo = 'arch'; Popis = 'otevřené otázky na autora' }
-    @{ Vzor = '.'; Kdo = 'dev'; Popis = 'kód, build, konfigurace a registry vývojáře' }
+    @{ Vzor = '^{{ARCHITEKTURA}}(/|$)'; Kdo = 'arch'; Popis = 'architektura (návrh je práce ARCH)' }
+    @{ Vzor = '.'; Kdo = 'dev'; Popis = 'kód, testy, build, konfigurace, CHANGELOG' }
 )
 
 function Get-Vlastnik {
@@ -106,8 +109,7 @@ if ($Show) {
 }
 
 # --- role -----------------------------------------------------------------
-# Do $Role se nic nepřiřazuje: má ValidateSet a $null by skript shodil. Tak padal
-# hook v 0.14.2, kdykoli držely roli obě session (BACKLOG 32).
+# Do $Role se nic nepřiřazuje: má ValidateSet a $null by skript shodil (BACKLOG 32).
 $efektivniRole = $Role
 $zdrojRole = 'parametr -Role'
 if (-not $efektivniRole) {
@@ -117,8 +119,8 @@ if (-not $efektivniRole) {
         $zdrojRole = 'git -c rbad.role'
     }
 }
-# Z držení rolí se role neodvozuje: i když ji drží jen jedna session, commitovat může
-# autor (přegenerování) a stal by se z něj omylem DEV. Identita platí jen výslovná.
+# Role se neodvozuje: commitovat může i autor (přegenerování) a stal by se z něj omylem DEV.
+# Identita platí jen výslovná.
 
 # --- vyhodnocení ----------------------------------------------------------
 $vlastnici = @{}
@@ -151,7 +153,7 @@ elseif ($bezSdilenych.Count -gt 1) {
         $nazev = if ($kdo -eq 'rbad') { 'generované (RBAD)' } else { $kdo.ToUpperInvariant() }
         foreach ($c in $vlastnici[$kdo]) { $problemy.Add("$nazev — $c") }
     }
-    $uvod = 'Stage míchá soubory různých vlastníků; nejspíš se přibalila práce druhé session:'
+    $uvod = 'Stage míchá soubory různých vlastníků; nejspíš se přibalila práce druhého zapisovatele:'
 }
 
 if ($problemy.Count -eq 0) {
@@ -167,7 +169,7 @@ Write-Host $uvod -ForegroundColor Red
 $problemy | ForEach-Object { Write-Host "  ~ $_" }
 Write-Host ''
 Write-Host 'Commitni jen své soubory:  git commit -m … -- <tvoje cesty>'
-Write-Host 'Cizí změny ve stage patří druhé session — neodstraňuj je, ozvi se jí.'
+Write-Host 'Cizí změny ve stage patří druhému zapisovateli — neodstraňuj je, ozvi se.'
 Write-Host 'Je-li cizí jen zdánlivě, řekni roli výslovně:  git -c rbad.role=dev commit …'
 Write-Host 'Výjimku lze potvrdit git commit --no-verify; patří do statusu i s důvodem.'
 exit 1

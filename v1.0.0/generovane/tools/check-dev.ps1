@@ -4,25 +4,22 @@
 Zkontroluje mezisouborové invarianty složky dev/.
 
 .DESCRIPTION
-Ověří to, co jinak nikdo nehlídá a co by model musel zjišťovat čtením souborů: počet otevřených
-sprintů, shodu indexu se záznamy, duplicitní čísla, platné stavy tasků a delta limit statusů.
-Nic neopravuje ani nezapisuje. Končí kódem 1, když najde **chybu**. Upozornění (delta limit
-statusu, zapomenuté držení role) návratový kód nemění — jsou to podněty, ne rozpory. Chceš-li,
-aby i ona znamenala selhání, spusť s `-Strict`.
+Ověří to, co jinak nikdo nehlídá a co by model musel zjišťovat čtením souborů: otevřené sprinty
+a jejich shodu s indexem, duplicitní čísla, stavy zadání a registr, evidenci požadavků, chyb
+a citací (složky stavu, jedinečná čísla, aktuální přehledy) a délku statusu ARCH.
+Nic neopravuje ani nezapisuje. Končí kódem 1, když najde **chybu**. Upozornění návratový kód
+nemění; s `-Strict` ano.
 
 .EXAMPLE
-.\tools\check-dev.ps1
+.	ools\check-dev.ps1
 
 .EXAMPLE
-.\tools\check-dev.ps1 -StatusLimit 80
+.	ools\check-dev.ps1 -Strict
 #>
 [CmdletBinding()]
 param(
     # Kolik řádků smí mít status, než se ohlásí jako archiv místo delty.
     [int] $StatusLimit = 120,
-
-    # Po kolika hodinách bez oživení je držení role považované za zapomenuté.
-    [int] $StaleHours = 12,
 
     # Upozornění se počítají jako chyby. Pro CI, kde má být zelená přísná.
     [switch] $Strict
@@ -32,6 +29,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+. "$PSScriptRoot/rbad-lib.ps1"
 $devDir = Join-Path $repoRoot 'dev'
 $archiveDir = Join-Path $devDir 'sprinty'
 $indexPath = Join-Path $devDir 'SPRINTY.md'
@@ -154,10 +152,9 @@ foreach ($soubor in $archiv) {
 }
 
 
-# --- uzavřené sprinty versus jejich položky --------------------------------
-# Poslední bod z původního zadání check-dev: uzavřený sprint hlásí hotovou práci, ale
-# položka v registru zůstala 'čeká'. Odběratel pak čte, že se nic nestalo. Párování
-# vede přes sloupec Rozsah v indexu sprintů (položka 17 backlogu).
+# --- uzavřené sprinty versus jejich zadání -------------------------------
+# Uzavřený sprint hlásí hotovou práci, ale zadání zůstalo 'čeká'. Odběratel pak čte, že se nic
+# nestalo. Párování vede přes sloupec Rozsah v indexu sprintů.
 $sloupecRozsahu = -1
 if ($hlavicka.Count -eq 1) {
     $nazvy = @($hlavicka[0] -split '\|')
@@ -165,85 +162,30 @@ if ($hlavicka.Count -eq 1) {
         if ($nazvy[$i].Trim() -eq 'Rozsah') { $sloupecRozsahu = $i; break }
     }
 }
-
-function Get-StavZTabulky {
-    param([string] $Cesta, [string] $Cislo)
-    if (-not (Test-Path -LiteralPath $Cesta -PathType Leaf)) { return $null }
-    $text = [IO.File]::ReadAllText($Cesta)
-    $radkyT = @($text -split "`r?`n" | Where-Object { $_ -match '^\|' })
-    if ($radkyT.Count -eq 0) { return $null }
-    $sloupec = -1
-    foreach ($r in $radkyT) {
-        $bunky = @($r -split '\|')
-        for ($i = 0; $i -lt $bunky.Count; $i++) {
-            if ($bunky[$i].Trim() -eq 'Stav') { $sloupec = $i; break }
-        }
-        if ($sloupec -ge 0) { break }
-    }
-    if ($sloupec -lt 0) { return $null }
-    foreach ($r in $radkyT) {
-        $bunky = @($r -split '\|')
-        if ($bunky.Count -le $sloupec) { continue }
-        if ($bunky[1].Trim() -ne $Cislo) { continue }
-        return $bunky[$sloupec].Trim()
-    }
-    return $null
-}
-
-function Get-StavPolozky {
-    # Registr může být tabulka ze seedu, nebo – jak se v živých projektech vyvinul –
-    # oddíly '## 83) Název' se řádkem '… · Stav: **hotovo (…)**'. Kontrola nesmí hlásit
-    # neexistující položku jen proto, že nerozumí formátu.
-    param([string] $Cesta, [string] $Cislo)
-    $zTabulky = Get-StavZTabulky $Cesta $Cislo
-    if ($null -ne $zTabulky) { return $zTabulky }
-    if (-not (Test-Path -LiteralPath $Cesta -PathType Leaf)) { return $null }
-    $text = [IO.File]::ReadAllText($Cesta)
-    $nadpis = [regex]::Match($text, "(?m)^#{2,3}\s*$([regex]::Escape($Cislo))\s*[).:—–-]")
-    if (-not $nadpis.Success) { return $null }
-    $dalsi = [regex]::Match($text.Substring($nadpis.Index + $nadpis.Length), '(?m)^#{1,2}\s')
-    $konec = if ($dalsi.Success) { $nadpis.Index + $nadpis.Length + $dalsi.Index } else { $text.Length }
-    $oddil = $text.Substring($nadpis.Index, $konec - $nadpis.Index)
-    $m = [regex]::Match($oddil, 'Stav\s*:\s*(.+)')
-    if (-not $m.Success) { return '' }
-    return ($m.Groups[1].Value -replace '[*`]', '').Trim()
-}
-
-if ($sloupecStavu -ge 0 -and $sloupecRozsahu -ge 0) {
-    $backlogPath = Join-Path $repoRoot 'BACKLOG.md'
+if ($sloupecStavu -ge 0 -and $sloupecRozsahu -ge 0 -and (Test-Path -LiteralPath $zadaniDir -PathType Container)) {
     foreach ($radek in $radky) {
         $bunky = @($radek -split '\|')
         if ($bunky.Count -le [Math]::Max($sloupecStavu, $sloupecRozsahu)) { continue }
         if ($bunky[$sloupecStavu].Trim() -ne 'hotovo') { continue }
         $cisloSprintu = $bunky[1].Trim()
-        $rozsah = $bunky[$sloupecRozsahu].Trim()
-
-        # BACKLOG 3 nebo BACKLOG 3, 5–7
-        $mB = [regex]::Match($rozsah, '\b(?:BACKLOG|CHANGES)\s+([0-9,– -]+)')
-        if ($mB.Success) {
-            foreach ($cislo in [regex]::Matches($mB.Groups[1].Value, '\d+')) {
-                $stavPolozky = Get-StavPolozky $backlogPath $cislo.Value
-                if ($null -eq $stavPolozky) {
-                    $varovani.Add("Sprint $cisloSprintu je hotový a hlásí BACKLOG $($cislo.Value), ale taková položka v BACKLOG.md není.")
-                }
-                elseif ($stavPolozky -match '^čeká') {
-                    $chyby.Add("Sprint $cisloSprintu je hotový, ale položka $($cislo.Value) v BACKLOG.md pořád hlásí 'čeká'.")
-                }
-            }
-        }
-
-        # Z-007
-        $mZ = [regex]::Match($rozsah, '\bZ-(\d{3})\b')
-        if ($mZ.Success -and (Test-Path -LiteralPath $zadaniDir -PathType Container)) {
-            $id = 'Z-' + $mZ.Groups[1].Value
+        foreach ($mZ in [regex]::Matches($bunky[$sloupecRozsahu], '\bZ-(\d{3})\b')) {
+            $id = $mZ.Value
             $soubor = @(Get-ChildItem -LiteralPath $zadaniDir -Filter "$id-*.md" -File)
-            if ($soubor.Count -eq 1) {
-                $m = [regex]::Match([IO.File]::ReadAllText($soubor[0].FullName), '(?m)^\|\s*\*\*Stav\*\*\s*\|\s*(.+?)\s*\|\s*$')
-                if ($m.Success -and $m.Groups[1].Value -eq 'čeká') {
-                    $chyby.Add("Sprint $cisloSprintu je hotový, ale zadání $id pořád hlásí 'čeká'.")
-                }
+            if ($soubor.Count -ne 1) { continue }
+            $stavZ = Get-RbadPole ([IO.File]::ReadAllText($soubor[0].FullName)) 'Stav'
+            if ($stavZ -eq 'čeká') {
+                $chyby.Add("Sprint $cisloSprintu je hotový, ale zadání $id pořád hlásí 'čeká'.")
             }
         }
+    }
+}
+
+# Otevřený sprint musí mít cíl jednou větou (BACKLOG 36.24). Archiv se nekontroluje:
+# sprinty z doby před 1.0.0 pole nemají a zpětně se neopravují.
+foreach ($a in $aktivni) {
+    $cilSprintu = Get-RbadPole ([IO.File]::ReadAllText($a.FullName)) 'Cíl'
+    if ([string]::IsNullOrWhiteSpace($cilSprintu)) {
+        $chyby.Add("Otevřený sprint $($a.Name) nemá pole Cíl; sprint má jeden cíl napsaný jednou větou.")
     }
 }
 
@@ -369,34 +311,71 @@ if (Test-Path -LiteralPath $zadaniDir -PathType Container) {
     }
 }
 
-# --- statusy --------------------------------------------------------------
+# --- evidence požadavků a chyb -------------------------------------------
+# Stav je složka. Soubor mimo složku stavu, stejné číslo ve dvou složkách nebo zastaralý
+# přehled jsou chyby: odběratel by četl jiný stav, než jaký je pravdou.
+foreach ($druh in @('pozadavky', 'chyby')) {
+    $d = Get-RbadDruh $druh
+    $koren = Join-Path $repoRoot $d.Slozka
+    if (-not (Test-Path -LiteralPath $koren -PathType Container)) {
+        $varovani.Add("Chybí evidence $($d.Slozka)/ (projekt z doby před RBAD 1.0.0?).")
+        continue
+    }
+    foreach ($f in Get-ChildItem -LiteralPath $koren -File) {
+        if ($f.Name -notin @('README.md', 'INDEX.md', 'obecne.md', '.gitkeep')) {
+            $chyby.Add("$($d.Slozka)/$($f.Name) leží mimo složku stavu; položka patří do jedné z: $($script:RbadStavyPolozek -join ', ').")
+        }
+    }
+    foreach ($sl in Get-ChildItem -LiteralPath $koren -Directory) {
+        if ($script:RbadStavyPolozek -notcontains $sl.Name) {
+            $chyby.Add("$($d.Slozka)/$($sl.Name)/ není známý stav; povolené: $($script:RbadStavyPolozek -join ', ').")
+            continue
+        }
+        foreach ($f in Get-ChildItem -LiteralPath $sl.FullName -File) {
+            if ($f.Name -eq '.gitkeep') { continue }
+            if ($f.Name -notmatch "^$($d.Prefix)-\d{3,}-.+\.md$") {
+                $chyby.Add("$($d.Slozka)/$($sl.Name)/$($f.Name) nemá tvar $($d.Prefix)-NNN-nazev.md.")
+            }
+        }
+    }
+    $polozky = @(Get-RbadPolozky -Root $repoRoot -Druh $druh)
+    foreach ($g in @($polozky | Group-Object Cislo | Where-Object Count -gt 1)) {
+        $chyby.Add("$($g.Group[0].Id) je víckrát: $(($g.Group | ForEach-Object { "$($_.Stav)/$($_.Soubor.Name)" }) -join ', ').")
+    }
+    foreach ($p in $polozky) {
+        if ($p.Stav -in @('odlozeno', 'zamitnuto') -and [string]::IsNullOrWhiteSpace($p.Duvod)) {
+            $chyby.Add("$($p.Id) je '$($p.Stav)', ale nemá pole Důvod.")
+        }
+        if ($p.Stav -eq 'realizovano' -and $p.Zadani -notmatch 'Z-\d{3}') {
+            $varovani.Add("$($p.Id) je 'realizovano' bez vazby na zadání Z-NNN (převzato z doby před 1.0.0?).")
+        }
+    }
+    if (Update-RbadIndex -Root $repoRoot -Druh $druh -Check) {
+        $chyby.Add("$($d.Slozka)/INDEX.md neodpovídá souborům; přegeneruje ho kterýkoli zápis nástrojem new-polozka.ps1 nebo set-stav.ps1.")
+    }
+}
+
+# --- citace ----------------------------------------------------------------
+$citaceDir = Join-Path $repoRoot '{{CITACE}}'
+if ('{{CITACE}}' -ne 'vypnuto' -and (Test-Path -LiteralPath $citaceDir -PathType Container)) {
+    foreach ($f in Get-ChildItem -LiteralPath $citaceDir -File) {
+        if ($f.Name -in @('INDEX.md', 'README.md', '.gitkeep')) { continue }
+        if ($f.Name -notmatch '^C-\d{3,}\.md$') {
+            $chyby.Add("{{CITACE}}/$($f.Name) nemá tvar C-NNN.md; citace zapisuje tools/new-citace.ps1.")
+        }
+    }
+    $cislaCitaci = @(Get-ChildItem -LiteralPath $citaceDir -Filter 'C-*.md' -File |
+            Where-Object Name -match '^C-(\d+)\.md$' | ForEach-Object { [int] ($_.Name -replace '^C-(\d+)\.md$', '$1') })
+    foreach ($g in @($cislaCitaci | Group-Object | Where-Object Count -gt 1)) {
+        $chyby.Add("Citace $($g.Name) je víckrát (různý počet nul ve jménu).")
+    }
+}
+
+# --- status ARCH ------------------------------------------------------------
 foreach ($status in @(Get-ChildItem -LiteralPath $devDir -Filter 'agent-*.md' -File)) {
     $pocet = @([IO.File]::ReadAllLines($status.FullName)).Count
     if ($pocet -gt $StatusLimit) {
         $varovani.Add("$($status.Name) má $pocet řádků (limit $StatusLimit) – status je delta, ne archiv.")
-    }
-}
-
-# --- držení rolí ----------------------------------------------------------
-# Jedna role = jedna session. Konflikt nejde z jednoho souboru poznat, ale zapomenuté
-# držení ano – a to je ta chyba, která blokuje práci druhého nástroje.
-foreach ($status in @(Get-ChildItem -LiteralPath $devDir -Filter 'agent-*.md' -File)) {
-    $obsah = [IO.File]::ReadAllText($status.FullName)
-    $drzi = [regex]::Matches($obsah, '(?m)^\|\s*\*\*Drží roli\*\*\s*\|\s*(.*?)\s*\|\s*$')
-    if ($drzi.Count -ne 1) { continue }
-    $kdo = $drzi[0].Groups[1].Value
-    $ocistene = ($kdo -replace '[—–-]', '').Trim()
-    if ([string]::IsNullOrWhiteSpace($ocistene) -or $ocistene -in @('volné', 'volne')) { continue }
-    $ozila = [regex]::Matches($obsah, '(?m)^\|\s*\*\*Naposledy ožila\*\*\s*\|\s*(.*?)\s*\|\s*$')
-    $cas = [datetime]::MinValue
-    $ok = $ozila.Count -eq 1 -and [datetime]::TryParseExact(
-        $ozila[0].Groups[1].Value, 'yyyy-MM-dd HH:mm',
-        [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::None, [ref] $cas)
-    if (-not $ok) {
-        $varovani.Add("$($status.Name) — roli drží '$kdo', ale chybí čas posledního oživení.")
-    }
-    elseif (((Get-Date) - $cas).TotalHours -gt $StaleHours) {
-        $varovani.Add("$($status.Name) — roli drží '$kdo' od $($ozila[0].Groups[1].Value); zapomenuté držení (přes $StaleHours h).")
     }
 }
 

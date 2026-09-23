@@ -4,9 +4,9 @@
 Přegeneruje seznam zadání v dev/zadani/README.md z hlaviček souborů Z-NNN.
 
 .DESCRIPTION
-Stav jedné práce se dosud objevoval na dvou místech ručně: v hlavičce zadání a v řádku
+Stav jedné práce se dřív objevoval na dvou místech ručně: v hlavičce zadání a v řádku
 registru. Dvě ručně udržované kopie se rozejdou a odběratel pak čte jiný stav, než jaký
-je pravdou (nález A04).
+je pravdou (nález A04). Od 1.0.0 ho po změně stavu spouští i new-sprint.ps1 a close-sprint.ps1.
 
 Kanonický je **stav v hlavičce zadání**. Tenhle nástroj z hlaviček odvodí seznam a zapíše
 ho do registru za značku projektové části. Nic jiného v registru nemění.
