@@ -71,7 +71,7 @@ function New-Task {
 | | |
 |---|---|
 | **Stav** | $Stav |
-| **Vazba** | BACKLOG 1 |
+| **Vazba** | P-001 |
 | **Výsledek** | $Vysledek |
 "@
     [IO.File]::WriteAllText((Join-Path $Projekt "dev/zadani/$Soubor"), $obsah, [Text.UTF8Encoding]::new($false))
@@ -168,7 +168,7 @@ Test-Scenar 'F05 — nové stavy blokováno a převzato jsou platné' {
 
 Test-Scenar '-Strict počítá upozornění jako chyby' {
     $p = New-Projekt 'strict'
-    $status = Join-Path $p 'dev/agent-vyvojar.md'
+    $status = Join-Path $p 'dev/agent-architekt.md'
     $text = [IO.File]::ReadAllText($status) + ("`nřádek navíc" * 200)
     [IO.File]::WriteAllText($status, $text, [Text.UTF8Encoding]::new($false))
 
@@ -213,67 +213,112 @@ Test-Scenar 'A04 — sync-zadani -Check pozná rozejití' {
     Assert-True ($LASTEXITCODE -ne 0) '-Check nepoznal, že se registr rozešel s hlavičkou.'
 }
 
-Test-Scenar '17 — hotový sprint s položkou BACKLOG ve stavu čeká se odmítne' {
-    $p = New-Projekt 'sprintbacklog'
-    $backlog = Join-Path $p 'BACKLOG.md'
-    $text = [IO.File]::ReadAllText($backlog).TrimEnd() + "`n| 3 | 2026-01-01 | zkouška | čeká |`n"
-    [IO.File]::WriteAllText($backlog, $text, [Text.UTF8Encoding]::new($false))
-
-    $zaznam = Join-Path $p 'dev/sprinty/sprint-001-zkouska.md'
-    [IO.File]::WriteAllText($zaznam, "# Sprint 001`n", [Text.UTF8Encoding]::new($false))
-    $index = Join-Path $p 'dev/SPRINTY.md'
-    $it = [IO.File]::ReadAllText($index).TrimEnd() +
-        "`n| 001 | zkouška | 2026-01-01 | 2026-01-02 | 1d | hotovo | – | BACKLOG 3 | [sprint-001](sprinty/sprint-001-zkouska.md) |`n"
-    [IO.File]::WriteAllText($index, $it, [Text.UTF8Encoding]::new($false))
-
-    $r = Invoke-Check $p
-    Assert-True ($r.Kod -ne 0) 'Hotový sprint s čekající položkou prošel.'
-    Assert-True ($r.Vystup -match "pořád hlásí") "Chybí vysvětlení: $($r.Vystup)"
+function Invoke-Nastroj {
+    param([string] $Projekt, [string] $Nastroj, [string[]] $Argumenty = @())
+    $vystup = & pwsh -NoProfile -File (Join-Path $Projekt "tools/$Nastroj") @Argumenty 2>&1 | Out-String
+    return [pscustomobject]@{ Kod = $LASTEXITCODE; Vystup = $vystup }
 }
 
-Test-Scenar '17 — hotový sprint s hotovou položkou projde' {
-    $p = New-Projekt 'sprintbacklogok'
-    $backlog = Join-Path $p 'BACKLOG.md'
-    $text = [IO.File]::ReadAllText($backlog).TrimEnd() + "`n| 3 | 2026-01-01 | zkouška | hotovo |`n"
-    [IO.File]::WriteAllText($backlog, $text, [Text.UTF8Encoding]::new($false))
-
-    $zaznam = Join-Path $p 'dev/sprinty/sprint-001-zkouska.md'
-    [IO.File]::WriteAllText($zaznam, "# Sprint 001`n", [Text.UTF8Encoding]::new($false))
+Test-Scenar '17 — hotový sprint se zadáním ve stavu čeká se odmítne' {
+    $p = New-Projekt 'sprintzadani'
+    New-Task $p 'Z-003-a.md' 'Z-003' 'čeká'
+    $null = Invoke-Nastroj $p 'sync-zadani.ps1'
+    [IO.File]::WriteAllText((Join-Path $p 'dev/sprinty/sprint-001-zkouska.md'), "# Sprint 001`n", [Text.UTF8Encoding]::new($false))
     $index = Join-Path $p 'dev/SPRINTY.md'
     $it = [IO.File]::ReadAllText($index).TrimEnd() +
-        "`n| 001 | zkouška | 2026-01-01 | 2026-01-02 | 1d | hotovo | – | BACKLOG 3 | [sprint-001](sprinty/sprint-001-zkouska.md) |`n"
+        "`n| 001 | zkouška | 2026-01-01 | 2026-01-02 | 1d | hotovo | – | Z-003 | [sprint-001](sprinty/sprint-001-zkouska.md) |`n"
     [IO.File]::WriteAllText($index, $it, [Text.UTF8Encoding]::new($false))
-
     $r = Invoke-Check $p
-    Assert-True ($r.Kod -eq 0) "Srovnaný stav hlásí chyby: $($r.Vystup)"
+    Assert-True ($r.Kod -ne 0) 'Hotový sprint s čekajícím zadáním prošel.'
+    Assert-True ($r.Vystup -match 'pořád hlásí') "Chybí vysvětlení: $($r.Vystup)"
 }
 
-Test-Scenar '17 — registr v oddílech (## 83) …) se čte správně' {
-    $p = New-Projekt 'oddily'
-    $backlog = Join-Path $p 'BACKLOG.md'
-    $text = [IO.File]::ReadAllText($backlog).TrimEnd() + @"
-
-
-## 83) Hotová položka
-
-*Zadáno 2026-01-01* · Stav: **hotovo (nevydáno, sprint 001)**
-
-## 84) Čekající položka
-
-*Zadáno 2026-01-01* · Stav: ``čeká``
-"@
-    [IO.File]::WriteAllText($backlog, $text, [Text.UTF8Encoding]::new($false))
-    [IO.File]::WriteAllText((Join-Path $p 'dev/sprinty/sprint-001-a.md'), "# 001`n", [Text.UTF8Encoding]::new($false))
-    [IO.File]::WriteAllText((Join-Path $p 'dev/sprinty/sprint-002-b.md'), "# 002`n", [Text.UTF8Encoding]::new($false))
+Test-Scenar '36.24 — otevřený sprint bez cíle se odmítne' {
+    $p = New-Projekt 'bezcile'
+    [IO.File]::WriteAllText((Join-Path $p 'dev/sprint-001-2026-01-01-x.md'), "# Sprint 001`n`n| | |`n|---|---|`n| **Stav** | běží |`n", [Text.UTF8Encoding]::new($false))
     $index = Join-Path $p 'dev/SPRINTY.md'
     $it = [IO.File]::ReadAllText($index).TrimEnd() +
-        "`n| 001 | a | 2026-01-01 | 2026-01-02 | 1d | hotovo | – | BACKLOG 83 | [sprint-001](sprinty/sprint-001-a.md) |" +
-        "`n| 002 | b | 2026-01-03 | 2026-01-04 | 1d | hotovo | – | BACKLOG 84 | [sprint-002](sprinty/sprint-002-b.md) |`n"
+        "`n| 001 | x | 2026-01-01 | – | – | běží | – | Z-001 | [sprint-001](sprint-001-2026-01-01-x.md) |`n"
     [IO.File]::WriteAllText($index, $it, [Text.UTF8Encoding]::new($false))
-
     $r = Invoke-Check $p
-    Assert-True ($r.Vystup -notmatch 'BACKLOG 83, ale taková položka') "Oddíl 83 nenalezen: $($r.Vystup)"
-    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'položka 84') "Čekající 84 u hotového sprintu prošla: $($r.Vystup)"
+    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'nemá pole Cíl') "Sprint bez cíle prošel: $($r.Vystup)"
+}
+
+Test-Scenar '36.6 — sprint bez zadání Z-NNN nevznikne' {
+    $p = New-Projekt 'bezzadani'
+    & git -C $p init -q
+    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'x', '-Cil', 'y.', '-Scope', 'BACKLOG 3')
+    Assert-True ($r.Kod -ne 0) 'Sprint s rozsahem BACKLOG prošel.'
+    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'x', '-Cil', 'y.', '-Scope', 'Z-009')
+    Assert-True ($r.Kod -ne 0) 'Sprint nad neexistujícím zadáním prošel.'
+}
+
+Test-Scenar '38 — položka mimo složku stavu se odmítne' {
+    $p = New-Projekt 'mimostav'
+    [IO.File]::WriteAllText((Join-Path $p 'dev/pozadavky/P-001-x.md'), "# P-001 — x`n", [Text.UTF8Encoding]::new($false))
+    $r = Invoke-Check $p
+    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'mimo složku stavu') "Položka mimo stav prošla: $($r.Vystup)"
+}
+
+Test-Scenar '38 — stejné číslo ve dvou složkách se odmítne' {
+    $p = New-Projekt 'dvojice'
+    $null = Invoke-Nastroj $p 'new-polozka.ps1' @('-Druh', 'pozadavek', '-Nazev', 'jedna')
+    Copy-Item (Join-Path $p 'dev/pozadavky/rozpracovano/P-001-jedna.md') (Join-Path $p 'dev/pozadavky/zamitnuto/P-001-jedna.md')
+    $r = Invoke-Check $p
+    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'P-001 je víckrát') "Duplicita prošla: $($r.Vystup)"
+}
+
+Test-Scenar '38 — odložení bez důvodu nástroj odmítne a ruční přesun chytí kontrola' {
+    $p = New-Projekt 'bezduvodu'
+    $null = Invoke-Nastroj $p 'new-polozka.ps1' @('-Druh', 'chyba', '-Nazev', 'pad')
+    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'B-001', '-Stav', 'odlozeno')
+    Assert-True ($r.Kod -ne 0) 'Odložení bez důvodu prošlo.'
+    Move-Item (Join-Path $p 'dev/chyby/rozpracovano/B-001-pad.md') (Join-Path $p 'dev/chyby/odlozeno/B-001-pad.md')
+    $r = Invoke-Check $p
+    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'nemá pole Důvod') "Ruční přesun bez důvodu prošel: $($r.Vystup)"
+}
+
+Test-Scenar '38 — zastaralý přehled INDEX.md se odmítne' {
+    $p = New-Projekt 'index'
+    $null = Invoke-Nastroj $p 'new-polozka.ps1' @('-Druh', 'pozadavek', '-Nazev', 'jedna')
+    $r = Invoke-Check $p
+    Assert-True ($r.Kod -eq 0) "Po nástroji hlásí kontrola chybu: $($r.Vystup)"
+    [IO.File]::WriteAllText((Join-Path $p 'dev/pozadavky/rozpracovano/P-002-rucne.md'), "# P-002 — ručně`n", [Text.UTF8Encoding]::new($false))
+    $r = Invoke-Check $p
+    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'INDEX.md neodpovídá') "Zastaralý přehled prošel: $($r.Vystup)"
+}
+
+Test-Scenar '38.3 — do realizovano jde položka jen se zadáním' {
+    $p = New-Projekt 'realizace'
+    $null = Invoke-Nastroj $p 'new-polozka.ps1' @('-Druh', 'pozadavek', '-Nazev', 'jedna')
+    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'P-001', '-Stav', 'realizovano')
+    Assert-True ($r.Kod -ne 0) 'Realizace bez zadání prošla.'
+    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'P-001', '-Stav', 'realizovano', '-Zadani', 'Z-001')
+    Assert-True ($r.Kod -eq 0) "Realizace se zadáním selhala: $($r.Vystup)"
+    Assert-True (Test-Path -LiteralPath (Join-Path $p 'dev/pozadavky/realizovano/P-001-jedna.md')) 'Soubor se nepřesunul.'
+    $r = Invoke-Check $p @('-Strict')
+    Assert-True ($r.Kod -eq 0) "Po realizaci hlásí kontrola: $($r.Vystup)"
+}
+
+Test-Scenar '38.4 — vydání složí úlomky i starou sekci Nevydáno podle kategorií' {
+    $p = New-Projekt 'vydani'
+    $cl = Join-Path $p 'CHANGELOG.md'
+    [IO.File]::AppendAllText($cl, "`n### Opraveno`n`n- **Stará oprava.** z doby před úlomky`n")
+    $dir = Join-Path $p 'dev/changelog/nevydano'
+    [IO.File]::WriteAllText((Join-Path $dir 'sprint-001.md'), "<!-- x -->`n`n### Přidáno`n`n- **Nová věc.** proč`n", [Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText((Join-Path $dir 'sprint-002.md'), "`n### Opraveno`n`n- **Nová oprava.** proč`n", [Text.UTF8Encoding]::new($false))
+    $r = Invoke-Nastroj $p 'vydani.ps1' @('-Verze', '0.2.0', '-Datum', '2026-02-01')
+    Assert-True ($r.Kod -eq 0) "Vydání selhalo: $($r.Vystup)"
+    $t = [IO.File]::ReadAllText($cl)
+    $iVerze = $t.IndexOf('## [0.2.0] – 2026-02-01')
+    Assert-True ($iVerze -gt $t.IndexOf('## [Nevydáno]')) 'Nová verze není pod prázdným [Nevydáno].'
+    $sekce = $t.Substring($iVerze)
+    Assert-True ($sekce.IndexOf('### Přidáno') -lt $sekce.IndexOf('### Opraveno')) 'Kategorie nejsou v pevném pořadí.'
+    Assert-True (@([regex]::Matches($sekce, '### Opraveno')).Count -eq 1) 'Kategorie Opraveno je víckrát.'
+    Assert-True ($sekce -match 'Stará oprava' -and $sekce -match 'Nová oprava' -and $sekce -match 'Nová věc') 'Položka se ztratila.'
+    Assert-True (@(Get-ChildItem -LiteralPath $dir -Filter '*.md').Count -eq 0) 'Úlomky po vydání zůstaly.'
+    $r = Invoke-Nastroj $p 'vydani.ps1' @('-Verze', '0.3.0')
+    Assert-True ($r.Kod -ne 0) 'Prázdné vydání prošlo.'
 }
 
 Test-Scenar '29 — sync-zadani zachová značku a -Update po něm projde' {

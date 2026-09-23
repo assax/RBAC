@@ -66,7 +66,7 @@ spustí se `install.ps1 -Update` z té složky `vX.Y.Z/`, na kterou se má proje
 porovná verzi v manifestu s vlastní a migraci ohlásí; downgrade bez `-Force` odmítne.
 
 ```powershell
-.\v0.14.3\install.ps1 -Target <projekt> -Update
+.\v1.0.0\install.ps1 -Target <projekt> -Update
 ```
 
 ## Texty a příkazy

@@ -66,6 +66,16 @@ foreach ($f in $soubory) {
         }
     }
 
+    # 1b) azbuka a řečtina ve skriptu: vypadají jako latinka, ale PowerShell je bere jako jiné
+    # znaky, takže proměnná s azbukovým „o“ je jiná proměnná než '$ulomky' (stalo se při stavbě 1.0.0).
+    if ($f.Extension -eq '.ps1') {
+        for ($i = 0; $i -lt $radky.Count; $i++) {
+            if ($radky[$i] -match '[\u0370-\u03FF\u0400-\u04FF]') {
+                $chyby.Add("${rel}:$($i + 1) — znak z azbuky nebo řečtiny ve skriptu; nejspíš podvržené písmeno.")
+            }
+        }
+    }
+
     # 2) řádek, který začíná zbytkem rozpadlé cesty
     for ($i = 0; $i -lt $radky.Count; $i++) {
         if ($radky[$i] -match '^(ools|ew-|ests|emp)\b') {

@@ -30,13 +30,13 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
-| 39 | 2026-09-23 | **RBAD 1.0.0 podle `docs/new-dev-proces-v2.puml`** — zásadní koncepční změna: ARCH jediná stálá session, DEV a REV subagenti, požadavky, chyby a citace jako složky malých souborů. Zastřešuje 36 a 38 | v práci |
-| 38 | 2026-09-23 | **Požadavky jako složka, stav = podsložka** — `BACKLOG.md` v symbolonu má 375 KB (≈ 100 tis. tokenů), čte se celý kvůli jedné položce. Místo souboru `dev/pozadavky/<stav>/P-NNN-*.md`, generovaný index; `CHANGELOG.md` se jen zapisuje skriptem, nečte. Odpověď na 36.19 | rozhodnuto, čeká na zapracování |
+| 39 | 2026-09-23 | **RBAD 1.0.0 podle `docs/new-dev-proces-v2.puml`** — zásadní koncepční změna: ARCH jediná stálá session, DEV a REV subagenti, požadavky, chyby a citace jako složky malých souborů. Zastřešuje 36 a 38 | hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 38 | 2026-09-23 | **Požadavky jako složka, stav = podsložka** — `BACKLOG.md` v symbolonu má 375 KB (≈ 100 tis. tokenů), čte se celý kvůli jedné položce. Místo souboru `dev/pozadavky/<stav>/P-NNN-*.md`, generovaný index; `CHANGELOG.md` se jen zapisuje skriptem, nečte. Odpověď na 36.19 | hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 37 | 2026-09-23 | **Session držitele role nejde spolehlivě oslovit** — jméno „Symbolon DEV“ má víc session (živá + staré Remote Control), `[ref]` živé se mění po restartu; status role neuvádí adresu ([REQUESTS.md](REQUESTS.md), ARCH symbolonu) | zavřeno — v novém modelu stálá DEV session není (36, souhrn) |
-| 36 | 2026-09-23 | **Rozcestí podnětu a schválení zadání bez pravidla** — není určeno, kdy jde podnět přes rozbor v `BACKLOG.md` a kdy rovnou do `Z-NNN`, co autor schvaluje, a sebestačnost zadání nikdo nekontroluje. **36.1 rozhodnuto: vždy zadání**; model úplný, návrh procesu k revizi | rozhodnuto, čeká na zapracování |
-| 35 | 2026-09-23 | **Průběh sprintu se nedá zpětně zjistit** — deník je záměrně zakázaný a náhrada „průběh je v gitu“ nefunguje: práce bývá jeden commit a v okně sprintu jsou cizí commity ze sdíleného stromu | rozhodnuto (36, souhrn), čeká na zapracování |
-| 34 | 2026-09-23 | **Spotřeba tokenů se nezaznamenává** — v symbolonu naposledy sprint 013 (18. 9.), od 014 prázdné; pole je nepovinné a ptá se na odhad při založení, ne na skutečnost při uzavření. Na poli stojí `MERENI.md` | rozhodnuto (36, souhrn), čeká na zapracování |
-| 33 | 2026-09-23 | **Po zahájení sprintu se rozchází stav zadání a registr** — v symbolonu dvakrát po sobě (Z-011, Z-012): task přejde na `v práci`, registr zůstane `čeká` a `check-dev` hlásí chybu; `new-sprint.ps1` registr nesrovná a v cyklu DEV není krok se `sync-zadani` | rozhodnuto (36, souhrn) — `new-sprint` spustí `sync-zadani` |
+| 36 | 2026-09-23 | **Rozcestí podnětu a schválení zadání bez pravidla** — není určeno, kdy jde podnět přes rozbor v `BACKLOG.md` a kdy rovnou do `Z-NNN`, co autor schvaluje, a sebestačnost zadání nikdo nekontroluje. **36.1 rozhodnuto: vždy zadání**; model úplný, návrh procesu k revizi | hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 35 | 2026-09-23 | **Průběh sprintu se nedá zpětně zjistit** — deník je záměrně zakázaný a náhrada „průběh je v gitu“ nefunguje: práce bývá jeden commit a v okně sprintu jsou cizí commity ze sdíleného stromu | hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 34 | 2026-09-23 | **Spotřeba tokenů se nezaznamenává** — v symbolonu naposledy sprint 013 (18. 9.), od 014 prázdné; pole je nepovinné a ptá se na odhad při založení, ne na skutečnost při uzavření. Na poli stojí `MERENI.md` | hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 33 | 2026-09-23 | **Po zahájení sprintu se rozchází stav zadání a registr** — v symbolonu dvakrát po sobě (Z-011, Z-012): task přejde na `v práci`, registr zůstane `čeká` a `check-dev` hlásí chybu; `new-sprint.ps1` registr nesrovná a v cyklu DEV není krok se `sync-zadani` | hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 32 | 2026-09-23 | **Hook na vlastnictví padá a při dvou rolích nic nekontroluje** — `check-vlastnictvi.ps1` přiřadí `$null` do `[ValidateSet]` parametru; hlavně ale neumí zjistit, která session commituje ([REQUESTS.md](REQUESTS.md), ARCH symbolonu) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.3 |
 | 31 | 2026-09-23 | **Instalátor nepozná zastaralou hlavičku RBAD od ruční úpravy** — hlavička `dev/zadani/README.md` v symbolonu se vrátila na šablonu z 0.10.1 (otisk přesně sedí na starý manifest), a `-Update` ji přesto odmítl jako ruční změnu; pomohl jen `-Force` | rozhodnuto — otisky všech vydaných šablon |
 | 30 | 2026-09-23 | **`dev/.rbad.lock` zůstává v projektu** — zámek z 0.13.0 se otevře s `OpenOrCreate` a nikdy nesmaže; v symbolonu se objevil jako necommitnutý soubor | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.2 |
@@ -52,7 +52,7 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 
 ## 39 — RBAD 1.0.0 podle návrhu procesu v2
 
-**Zadáno:** 2026-09-23 (autor). **Stav:** v práci — sprint puštěn 2026-09-23.
+**Zadáno:** 2026-09-23 (autor). **Stav:** hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno.
 
 *„A pak chci vybudovat zcela novou verzi podle konceptu new-dev-proces-v2.puml do verze v1.0.0.
 Nejde ani tak o rozbíjení, ale o dost zásadní koncepční změnu.“* Prázdnou složku pro novou verzi
@@ -90,6 +90,20 @@ Ověření: migrace symbolonu ve větvi.
 
 **Rozhodnutí autora 2026-09-23:** *„Souhlasím, go sprint.“* — 39.1 ano (zrušit), 39.2 ano,
 39.3 ano (výchozí hodnoty, parametr instalátoru).
+
+**Výsledek sprintu 2026-09-23:** `v1.0.0/` postavena kopií 0.14.3 a přepracována po celcích
+(nástroje, pravidla a šablony, instalátor s migrací, testy, dokumentace). Regresní sada:
+instalátor 28, konzistence 23, souběh a hook 11 scénářů, parser a lint — vše zelené. Migrace
+ověřena na klonu symbolonu (94 požadavků, 19 chyb, 18 citací, `check-dev -Strict` čistý,
+opakovaný `-Update` nic nemění).
+
+Zjištěno při stavbě a ověření:
+- Výsledek subagenta hlásí tokeny, počet volání a dobu (ověřeno na subagentovi, který zjišťoval
+  dokumentaci: 50 322 tokenů, 12 volání, 110 s). Klíč `effort` v definici subagenta
+  **dokumentovaný není**; v šabloně zůstává a ověří se zkušebním sprintem.
+- Zbývá ověřit ve zkušebním sprintu: že subagent zastaví a nevymýšlí, a zda číslo tokenů zahrnuje
+  i běhy po obnovení.
+- Mimo rozsah zůstal BACKLOG 31 (otisky všech vydaných šablon).
 
 ---
 

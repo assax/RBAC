@@ -14,7 +14,46 @@ v `install.ps1` rozpracované verze a přidej řádek sem.
 
 ## [Nevydáno]
 
-Zatím nic; další verze založí vlastní složku.
+Rozpracovaná verze **1.0.0** (`v1.0.0/`): zásadní koncepční změna podle návrhu procesu v2
+([docs/new-dev-proces-v2.puml](docs/new-dev-proces-v2.puml), BACKLOG 36, 38, 39). Major nejen proto,
+že rozbíjí projekty, ale hlavně proto, že mění, kdo co dělá.
+
+### Změněno
+
+- **ARCH je jediná stálá session, DEV a REV jsou subagenti.** ARCH mluví s autorem, zapisuje,
+  rozebírá, píše zadání a pro každý sprint spouští čerstvého subagenta `rbad-dev`; revizi dělá
+  `rbad-rev`. Stálá DEV session, její status a držení rolí zanikají — čištění DEV zvenku nešlo
+  a subagent začíná s čistým kontextem sám. BACKLOG 36.23, 39.1, 39.2.
+- **Jeden průběh pro každý vstup, vždy zadání.** Autor dává obsah (~90 % rozhodnutí), ARCH formu
+  a kriticky se doptává; sprint má jeden cíl napsaný jednou větou; zadání se před GO kontroluje;
+  subagent sám rozhoduje jen vratné volby v mezích zadání, jinak eskaluje. BACKLOG 36.1–36.25.
+- **ARCH pracuje s vědomím, že kontext skončí.** Nejdřív zápis, pak odpověď; rozpracovaná debata
+  ve statusu; „zapiš → zkontroluj kontext“ v šesti bodech procesu; vyčištění jen navrhuje. BACKLOG 36.26.
+- **Co roste s časem, je složka malých souborů.** Požadavky `dev/pozadavky/<stav>/P-NNN`, chyby
+  `dev/chyby/<stav>/B-NNN`, citace `<citace>/C-NNN.md`; stav je složka, přehled generovaný
+  `INDEX.md`. Symbolonu to z 375 KB jednoho BACKLOGu udělalo 94 souborů. BACKLOG 38.
+- **CHANGELOG se při práci nečte.** Sprint zapíše úlomek `dev/changelog/nevydano/`, vydání ho složí.
+  BACKLOG 38.4.
+
+### Přidáno
+
+- **Nástroje** `new-polozka`, `set-stav`, `set-mereni` (tokeny, volání, doba a eskalace subagenta —
+  BACKLOG 34), `vydani`; definice subagentů `.claude/agents/rbad-dev.md` a `rbad-rev.md` s modelem
+  a úsilím z parametrů `-DevModel`, `-DevEffort`, `-RevModel`, `-RevEffort` (BACKLOG 39.3).
+- `new-sprint` přijme jen `Z-NNN`, vyžaduje cíl a sám srovná registr zadání (BACKLOG 33, 36.6);
+  `close-sprint` zapíše stav a výsledek zadání a úlomek změn; průběh sprintu je uložený průběh
+  subagenta (BACKLOG 35).
+- Lint hlídá ve skriptech znaky z azbuky a řečtiny — podvržené písmeno dělá z proměnné jinou proměnnou.
+
+### Migrace
+
+`.\v1.0.0\install.ps1 -Target <projekt> -Update` rozseká `BACKLOG.md`, `BUGS.md` a `citace-autora.md`
+na soubory se zachovanými čísly a stavem podle původního textu, v jedné transakci. Odmítne soubory
+s necommitnutými změnami a projekt mimo git (bez `-Force`); vypíše commit, kde jsou původní soubory
+naposledy. `dev/agent-vyvojar.md` a `dev/OTEVRENE.md` jen ohlásí k ručnímu přenesení a smazání;
+`tools/claim-role.ps1` odstraní. Ověřeno na klonu symbolonu.
+
+Zbývá z rozhodnutého: BACKLOG 31 (instalátor má znát otisky všech vydaných šablon).
 
 ## [0.14.3] – 2026-09-23
 

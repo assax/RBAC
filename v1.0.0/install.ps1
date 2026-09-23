@@ -439,6 +439,16 @@ foreach ($dvojice in @(@('CITACE', 'citace'), @('OTAZKY', 'otevrene-otazky.md'))
     $zadano = if ($klic -eq 'CITACE') { $Citace } else { $Otazky }
     if (-not [string]::IsNullOrWhiteSpace($zadano)) { continue }
     if ($zManifestu.Contains($klic)) { continue }
+    # Projekt z doby před 0.13.0 cestu k citacím v manifestu nemá, ale starý soubor v konceptu
+    # (nebo vedle konceptu-souboru) ano. Ten se najde a rozdělí do složky vedle něj.
+    if ($klic -eq 'CITACE' -and $null -eq $staraCitace) {
+        $kandidat = if ($konceptJeSoubor) { 'citace-autora.md' } else { $values['KONCEPT'] + '/citace-autora.md' }
+        if (Test-Path -LiteralPath (Join-Path $targetRoot $kandidat) -PathType Leaf) {
+            $staraCitace = $kandidat
+            $values['CITACE'] = if ($konceptJeSoubor) { 'citace' } else { $values['KONCEPT'] + '/citace' }
+            continue
+        }
+    }
     # Existující evidence má přednost před odhadem. Projekt založený před 0.13.0 ji má
     # uvnitř svého konceptu a manifest o ní nic neví; kdyby se odvodila do kořene, nástroj
     # citací by po migraci hledal soubor, který neexistuje.
@@ -794,7 +804,8 @@ function New-MigrovanaPolozka {
     while ($konec -gt 0 -and ($telo[$konec - 1].Trim() -eq '' -or $telo[$konec - 1].Trim() -eq '---')) { $konec-- }
     $zacatek = 0
     while ($zacatek -lt $konec -and $telo[$zacatek].Trim() -eq '') { $zacatek++ }
-    $telo = if ($konec -gt $zacatek) { @($telo[$zacatek..($konec - 1)]) } else { @() }
+    # @(…) kolem celého if: přiřazení výsledku if rozbalí pole a prázdné dá $null.
+    $telo = @(if ($konec -gt $zacatek) { $telo[$zacatek..($konec - 1)] })
 
     $nazev = $Polozka.Nazev
     $shrnuti = ''

@@ -11,10 +11,10 @@ Nic neopravuje ani nezapisuje. Končí kódem 1, když najde **chybu**. Upozorn�
 nemění; s `-Strict` ano.
 
 .EXAMPLE
-.	ools\check-dev.ps1
+.\tools\check-dev.ps1
 
 .EXAMPLE
-.	ools\check-dev.ps1 -Strict
+.\tools\check-dev.ps1 -Strict
 #>
 [CmdletBinding()]
 param(
