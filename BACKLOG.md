@@ -76,9 +76,15 @@ i když proces spadne. Čekající proces pak může dostat `UnauthorizedAccessE
 **Zadáno:** 2026-09-23 (autor). **Stav:** čeká. Souvisí s 34 — obě mění `close-sprint.ps1`.
 
 Průběžný deník je v RBAD **záměrně zakázaný** (`dev/README.md`: „Průběžný deník, prázdný plán,
-nestihnuté body ani poznámky se nevedou“) — psal ho model a stál tokeny; podle [MERENI.md](MERENI.md)
-spadla režie mezi sprinty z ~124 % na ~22 % práce, když se nepsalo, co není nutné.
-Předpoklad byl, že průběh zůstane v gitu, protože se commituje často a málo.
+nestihnuté body ani poznámky se nevedou“). Pravidlo je převzaté z platformeru; **měření, které by
+dokládalo, že deník byl drahý, RBAD nemá.** (Čísla režie ~124 % → ~22 % v [MERENI.md](MERENI.md)
+se týkají čekání mezi sprinty před zavedením fronty a po něm, ne deníku — v první verzi téhle
+položky jsem je tak chybně vyložil.) Předpoklad byl, že průběh zůstane v gitu, protože se
+commituje často a málo.
+
+**Měření tokenů s deníkem nesouvisí** a je prakticky zadarmo: číslo zbývajícího rozpočtu vidí
+agent v kontextu, stačí ho přečíst při založení a uzavření a odečíst. Že se nezapisuje, je vada
+procesu (položka 34), ne úspora.
 
 Na sprintu 022 symbolonu ten předpoklad neplatí dvakrát:
 
@@ -90,7 +96,7 @@ Na sprintu 022 symbolonu ten předpoklad neplatí dvakrát:
 - `close-sprint.ps1` vygeneruje sekci `## Průběh` z gitu: commity z okna sprintu, **bez cizích**
   (podle pravidel vlastnictví z `check-vlastnictvi.ps1` — vypadnou generované soubory a práce
   ARCH), u každého čas, zpráva a počet souborů; k tomu délka a tokeny (položka 34).
-- Model do sekce nepíše, takže režie, kvůli které se deník zakázal, se nevrací.
+- Model do sekce nepíše; zákaz deníku tím zůstává zachovaný, ať už je jeho důvod jakýkoli.
 - Vyjde-li průběh na jediný commit, skript to zapíše jako upozornění.
 
 ---
@@ -119,6 +125,9 @@ rozpočet tokenů, který vidí v kontextu, a zapíše rozdíl.
   Prázdné pole pak `check-dev` hlásí jako upozornění u uzavřených sprintů.
 - Sčítání přes víc session v jednom sprintu (ARCH + DEV) zatím neřešit — měří se session,
   která sprint vede.
+- Rozdíl start → konec zahrne vše, co session mezitím dělala (i odpovědi autorovi či jiným
+  session), a zkreslí ho komprese kontextu. Záznam proto nese poznámku, pokud ke kompresi došlo,
+  a sprint, který přešel do nové session, sečte úseky.
 
 **Otázka 34.1:** Mají se do sprintu počítat i tokeny ARCH, který zadání připravoval, nebo jen
 DEV, který sprint vede? Doporučení: jen DEV — ARCH práce na zadání se dá měřit zvlášť a smíchat
