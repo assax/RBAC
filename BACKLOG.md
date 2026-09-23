@@ -30,6 +30,7 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 39 | 2026-09-23 | **RBAD 1.0.0 podle `docs/new-dev-proces-v2.puml`** — zásadní koncepční změna: ARCH jediná stálá session, DEV a REV subagenti, požadavky, chyby a citace jako složky malých souborů. Zastřešuje 36 a 38 | v práci |
 | 38 | 2026-09-23 | **Požadavky jako složka, stav = podsložka** — `BACKLOG.md` v symbolonu má 375 KB (≈ 100 tis. tokenů), čte se celý kvůli jedné položce. Místo souboru `dev/pozadavky/<stav>/P-NNN-*.md`, generovaný index; `CHANGELOG.md` se jen zapisuje skriptem, nečte. Odpověď na 36.19 | rozhodnuto, čeká na zapracování |
 | 37 | 2026-09-23 | **Session držitele role nejde spolehlivě oslovit** — jméno „Symbolon DEV“ má víc session (živá + staré Remote Control), `[ref]` živé se mění po restartu; status role neuvádí adresu ([REQUESTS.md](REQUESTS.md), ARCH symbolonu) | zavřeno — v novém modelu stálá DEV session není (36, souhrn) |
 | 36 | 2026-09-23 | **Rozcestí podnětu a schválení zadání bez pravidla** — není určeno, kdy jde podnět přes rozbor v `BACKLOG.md` a kdy rovnou do `Z-NNN`, co autor schvaluje, a sebestačnost zadání nikdo nekontroluje. **36.1 rozhodnuto: vždy zadání**; model úplný, návrh procesu k revizi | rozhodnuto, čeká na zapracování |
@@ -46,6 +47,49 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 25 | 2026-09-22 | **Projekt nedostával `.gitattributes`** — git na Windows převáděl zapsané LF na CRLF; nalezeno testem souběhu | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 24 | 2026-09-21 | **Pořadí klíčů v manifestu nebylo stabilní** — `-Update` beze změn mohl vyrobit jiný soubor; nalezeno regresní sadou | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 23 | 2026-09-21 | **Kontrakt migrace mezi verzemi** — zastřešuje 8 a 14; rozbor, co je deterministické a co potřebuje člověka | odloženo do vybudování nové struktury (38) |
+
+---
+
+## 39 — RBAD 1.0.0 podle návrhu procesu v2
+
+**Zadáno:** 2026-09-23 (autor). **Stav:** v práci — sprint puštěn 2026-09-23.
+
+*„A pak chci vybudovat zcela novou verzi podle konceptu new-dev-proces-v2.puml do verze v1.0.0.
+Nejde ani tak o rozbíjení, ale o dost zásadní koncepční změnu.“* Prázdnou složku pro novou verzi
+založil autor (`v0.15.0`); přejmenuje se na `v1.0.0`.
+
+**Rozsah** — zapracovat 36 a 38 celé:
+
+1. `AGENTS.md` nově: ARCH jediná stálá session, DEV a REV subagenti, proces v2, sprint = jeden
+   cíl, kontrola zadání před GO, eskalace, „zapiš → zkontroluj kontext“, princip malých souborů.
+2. Definice subagentů `.claude/agents/rbad-dev.md` a `rbad-rev.md` (model, effort, nástroje,
+   pravidla role).
+3. Struktura: `dev/pozadavky/<stav>/P-NNN`, `dev/chyby/<stav>/B-NNN`, indexy,
+   `concept/citace/C-NNN`, `dev/changelog/nevydano/`; status ARCH se sekcí *Rozpracovaná debata*;
+   status DEV zaniká.
+4. Nástroje: `new-pozadavek`, `set-stav`, `new-citace` (složka), `new-sprint` (pole `Cíl:`,
+   jen Z-NNN, spustí `sync-zadani`), `close-sprint` (úlomek změn, měření, odkaz na průběh
+   subagenta), nový skript pro vydání (složí `CHANGELOG.md`), `check-dev` a
+   `check-vlastnictvi` pro novou strukturu.
+5. `install.ps1`: migrace 0.14.x → 1.0.0 — rozseká `BACKLOG.md`, `BUGS.md` a citace na soubory
+   se zachovanými čísly, odstraní zaniklé soubory; tím se otevírá 23.1 a 23.2 (`schema`, řetěz).
+6. Testy: úprava sad + migrace na vzorku ve tvaru symbolonu.
+7. Dokumentace: `docs/jak-to-funguje.md` pro 1.0.0, `prubeh-vyvoje.puml` nahradí návrh v2.
+
+**Postup:** kopie `v0.14.3` → `v1.0.0` samostatným commitem (instalační jádro — transakce,
+manifest, zámek, ochrana junction — zůstává a je otestované), pak obsahové commity po celcích.
+Ověření: migrace symbolonu ve větvi.
+
+**Otázky:**
+- **39.1 — `claim-role` a držení rolí?** Doporučení: zrušit. Stálá session je jen ARCH, subagenty
+  spouští on; token a historie převzetí nemají co chránit.
+- **39.2 — REV jako subagent?** Doporučení: ano, stejným mechanismem, s **jiným modelem** než
+  ARCH (pravidlo „jiný model, čerstvá session“ splní subagent sám).
+- **39.3 — Model a effort subagentů napevno, nebo volitelně při instalaci?** Doporučení: zástupné
+  symboly s výchozí hodnotou (DEV `sonnet`, effort `medium`), změnitelné parametrem instalátoru.
+
+**Rozhodnutí autora 2026-09-23:** *„Souhlasím, go sprint.“* — 39.1 ano (zrušit), 39.2 ano,
+39.3 ano (výchozí hodnoty, parametr instalátoru).
 
 ---
 
