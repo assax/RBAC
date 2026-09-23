@@ -1,8 +1,8 @@
 ' Průběh vývoje v RBAD — diagram v PlantUML
 '
 ' Není autoritativní: kanonická pravidla jsou ve v0.14.3/generovane/AGENTS.md a při rozporu
-' platí ona. Popisuje verzi 0.14.3 a udržuje se podle změn. Výklad a tabulky jsou
-' v docs/prubeh-vyvoje.md, souvislý text v docs/jak-to-funguje.md.
+' platí ona. Popisuje verzi 0.14.3 a udržuje se podle změn. Souvislý
+' výklad je v docs/jak-to-funguje.md.
 '
 ' Dva diagramy v jednom souboru: 1) od podnětu po vydání, 2) krátký cyklus DEV uvnitř sprintu.
 ' Dráhy (sloupce) jsou aktéři. Oranžové poznámky jsou místa, kde pravidla nejsou jednoznačná;

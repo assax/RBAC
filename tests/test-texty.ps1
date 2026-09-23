@@ -116,7 +116,7 @@ if (Test-Path -LiteralPath $doc -PathType Leaf) {
 # 5) kořenová dokumentace nesmí posílat na starou složku verze
 # Příkazy v README se kopírují a spouští; když míří na vydanou starší verzi, nainstaluje se
 # stará verze a nikdo si toho nevšimne. Stalo se to při vydání 0.14.0 (README zůstal na 0.13.0).
-foreach ($n in @('README.md', 'AGENTS.md', 'docs/jak-to-funguje.md', 'docs/prubeh-vyvoje.md', 'docs/prubeh-vyvoje.puml')) {
+foreach ($n in @('README.md', 'AGENTS.md', 'docs/jak-to-funguje.md', 'docs/prubeh-vyvoje.puml')) {
     $c = Join-Path $repo $n
     if (-not (Test-Path -LiteralPath $c -PathType Leaf)) { continue }
     $radkyN = [IO.File]::ReadAllText($c) -split "`n"
@@ -132,8 +132,7 @@ foreach ($n in @('README.md', 'AGENTS.md', 'docs/jak-to-funguje.md', 'docs/prube
 # 6) mrtvé relativní odkazy v kořenové dokumentaci
 $proOdkazy = @(@('AGENTS.md', $repo), @('BACKLOG.md', $repo), @('CHANGELOG.md', $repo),
     @('README.md', $repo), @('REQUESTS.md', $repo), @('MERENI.md', $repo),
-    @('docs/jak-to-funguje.md', (Join-Path $repo 'docs')),
-    @('docs/prubeh-vyvoje.md', (Join-Path $repo 'docs')))
+    @('docs/jak-to-funguje.md', (Join-Path $repo 'docs')))
 foreach ($par in $proOdkazy) {
     $n = $par[0]
     $zaklad = $par[1]
