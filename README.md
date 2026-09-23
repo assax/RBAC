@@ -8,6 +8,7 @@ z `game-2d-platformer` (2026-09-21). Tady se flow **udržuje**; do projektů se 
 | Chci vědět | Kde |
 |---|---|
 | **jak to celé funguje** — souvislý výklad pro lidi | [docs/jak-to-funguje.md](docs/jak-to-funguje.md) |
+| **průběh vývoje v diagramu** — od podnětu po vydání | [docs/prubeh-vyvoje.md](docs/prubeh-vyvoje.md) |
 | kanonická pravidla, kterými se řídí agent | [v0.14.3/generovane/AGENTS.md](v0.14.3/generovane/AGENTS.md) |
 | jak RBAD nainstalovat do projektu | § *Použití* níž |
 | jak pracovat na RBAD samotném | [AGENTS.md](AGENTS.md) |

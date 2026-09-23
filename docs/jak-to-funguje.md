@@ -197,6 +197,7 @@ při chybě se projekt vrátí do stavu před spuštěním a opakování nepotř
 
 | Chci vědět | Kde |
 |---|---|
+| celý průběh v diagramu, od podnětu po vydání | [prubeh-vyvoje.md](prubeh-vyvoje.md) |
 | kanonická pravidla, kterými se řídí agent | [`v0.14.3/generovane/AGENTS.md`](../v0.14.3/generovane/AGENTS.md) |
 | jak RBAD nainstalovat a udržovat | [README.md](../README.md) |
 | co se v RBAD měnilo | [CHANGELOG.md](../CHANGELOG.md) |

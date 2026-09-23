@@ -30,6 +30,7 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 36 | 2026-09-23 | **Rozcestí podnětu a schválení zadání bez pravidla** — není určeno, kdy jde podnět přes rozbor v `BACKLOG.md` a kdy rovnou do `Z-NNN`, co autor schvaluje, a sebestačnost zadání nikdo nekontroluje | čeká |
 | 35 | 2026-09-23 | **Průběh sprintu se nedá zpětně zjistit** — deník je záměrně zakázaný a náhrada „průběh je v gitu“ nefunguje: práce bývá jeden commit a v okně sprintu jsou cizí commity ze sdíleného stromu | čeká |
 | 34 | 2026-09-23 | **Spotřeba tokenů se nezaznamenává** — v symbolonu naposledy sprint 013 (18. 9.), od 014 prázdné; pole je nepovinné a ptá se na odhad při založení, ne na skutečnost při uzavření. Na poli stojí `MERENI.md` | čeká |
 | 33 | 2026-09-23 | **Po zahájení sprintu se rozchází stav zadání a registr** — v symbolonu dvakrát po sobě (Z-011, Z-012): task přejde na `v práci`, registr zůstane `čeká` a `check-dev` hlásí chybu; `new-sprint.ps1` registr nesrovná a v cyklu DEV není krok se `sync-zadani` | čeká |
@@ -68,6 +69,32 @@ s `OpenOrCreate` a po uvolnění ho nesmaže.
 i když proces spadne. Čekající proces pak může dostat `UnauthorizedAccessException`
 (soubor ve stavu čekajícího smazání), takže smyčka zámku ji musí chytat stejně jako
 `IOException`. Do `seed/.gitignore` to nepatří: skrýt smetí neznamená neudělat ho.
+
+---
+
+## 36 — rozcestí podnětu a schválení zadání
+
+**Zadáno:** 2026-09-23 (rozbor práce ARCH s autorem). **Stav:** čeká.
+
+Na cestě od podnětu autora ke sprintu jsou tři místa bez pravidla:
+
+1. **Rozcestí.** Podnět může jít jako rozbor do `BACKLOG.md` (DEV, otázky N.M, „pusť sprint“),
+   jako rozhodnutí do konceptu a zadání `Z-NNN` (ARCH), nebo jako `bug:` do `BUGS.md`. Kdo
+   a podle čeho volí cestu, není napsané.
+2. **Schválení.** ARCH smí spustit sprint u „schválené změny“ a fronta běží, „jakmile to autor
+   schválí“ — co se schvaluje (podnět, chování, zadání, frontu), není určeno. U Z-012 autor
+   schválil chování, 84řádkové zadání před předáním neviděl.
+3. **Sebestačnost.** Na sebestačném zadání stojí úspora kontextu DEV, ale nikdo ho nekontroluje.
+
+*Doporučení (k potvrzení autorem):*
+- 36.1 rozcestí: rozhodnutí o obsahu → ARCH, `Z-NNN`; změna, jejíž dopad je nejasný → DEV,
+  rozbor v `BACKLOG.md`; chyba → `BUGS.md`. Volí ARCH a do statusu napíše proč.
+- 36.2 schvaluje se **chování** (třída „změna chování, formátu, rozsahu“); technický přepis
+  do zadání je odpovědnost ARCH. Zadání, které mění rozsah nebo datový formát, jde autorovi.
+- 36.3 lehká kontrola skriptem: všech šest oddílů, neprázdné „Hotovo, když“, žádný odkaz do
+  konceptu místo opsané hodnoty.
+
+Nakresleno v [docs/prubeh-vyvoje.md](docs/prubeh-vyvoje.md).
 
 ---
 
