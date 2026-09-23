@@ -30,21 +30,112 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
-| 37 | 2026-09-23 | **Session držitele role nejde spolehlivě oslovit** — jméno „Symbolon DEV“ má víc session (živá + staré Remote Control), `[ref]` živé se mění po restartu; status role neuvádí adresu ([REQUESTS.md](REQUESTS.md), ARCH symbolonu) | čeká |
+| 38 | 2026-09-23 | **Požadavky jako složka, stav = podsložka** — `BACKLOG.md` v symbolonu má 375 KB (≈ 100 tis. tokenů), čte se celý kvůli jedné položce. Místo souboru `dev/pozadavky/<stav>/P-NNN-*.md`, generovaný index; `CHANGELOG.md` se jen zapisuje skriptem, nečte. Odpověď na 36.19 | rozhodnuto, čeká na zapracování |
+| 37 | 2026-09-23 | **Session držitele role nejde spolehlivě oslovit** — jméno „Symbolon DEV“ má víc session (živá + staré Remote Control), `[ref]` živé se mění po restartu; status role neuvádí adresu ([REQUESTS.md](REQUESTS.md), ARCH symbolonu) | zavřeno — v novém modelu stálá DEV session není (36, souhrn) |
 | 36 | 2026-09-23 | **Rozcestí podnětu a schválení zadání bez pravidla** — není určeno, kdy jde podnět přes rozbor v `BACKLOG.md` a kdy rovnou do `Z-NNN`, co autor schvaluje, a sebestačnost zadání nikdo nekontroluje. **36.1 rozhodnuto: vždy zadání**; model úplný, návrh procesu k revizi | rozhodnuto, čeká na zapracování |
-| 35 | 2026-09-23 | **Průběh sprintu se nedá zpětně zjistit** — deník je záměrně zakázaný a náhrada „průběh je v gitu“ nefunguje: práce bývá jeden commit a v okně sprintu jsou cizí commity ze sdíleného stromu | čeká |
-| 34 | 2026-09-23 | **Spotřeba tokenů se nezaznamenává** — v symbolonu naposledy sprint 013 (18. 9.), od 014 prázdné; pole je nepovinné a ptá se na odhad při založení, ne na skutečnost při uzavření. Na poli stojí `MERENI.md` | čeká |
-| 33 | 2026-09-23 | **Po zahájení sprintu se rozchází stav zadání a registr** — v symbolonu dvakrát po sobě (Z-011, Z-012): task přejde na `v práci`, registr zůstane `čeká` a `check-dev` hlásí chybu; `new-sprint.ps1` registr nesrovná a v cyklu DEV není krok se `sync-zadani` | čeká |
+| 35 | 2026-09-23 | **Průběh sprintu se nedá zpětně zjistit** — deník je záměrně zakázaný a náhrada „průběh je v gitu“ nefunguje: práce bývá jeden commit a v okně sprintu jsou cizí commity ze sdíleného stromu | rozhodnuto (36, souhrn), čeká na zapracování |
+| 34 | 2026-09-23 | **Spotřeba tokenů se nezaznamenává** — v symbolonu naposledy sprint 013 (18. 9.), od 014 prázdné; pole je nepovinné a ptá se na odhad při založení, ne na skutečnost při uzavření. Na poli stojí `MERENI.md` | rozhodnuto (36, souhrn), čeká na zapracování |
+| 33 | 2026-09-23 | **Po zahájení sprintu se rozchází stav zadání a registr** — v symbolonu dvakrát po sobě (Z-011, Z-012): task přejde na `v práci`, registr zůstane `čeká` a `check-dev` hlásí chybu; `new-sprint.ps1` registr nesrovná a v cyklu DEV není krok se `sync-zadani` | rozhodnuto (36, souhrn) — `new-sprint` spustí `sync-zadani` |
 | 32 | 2026-09-23 | **Hook na vlastnictví padá a při dvou rolích nic nekontroluje** — `check-vlastnictvi.ps1` přiřadí `$null` do `[ValidateSet]` parametru; hlavně ale neumí zjistit, která session commituje ([REQUESTS.md](REQUESTS.md), ARCH symbolonu) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.3 |
-| 31 | 2026-09-23 | **Instalátor nepozná zastaralou hlavičku RBAD od ruční úpravy** — hlavička `dev/zadani/README.md` v symbolonu se vrátila na šablonu z 0.10.1 (otisk přesně sedí na starý manifest), a `-Update` ji přesto odmítl jako ruční změnu; pomohl jen `-Force` | čeká |
+| 31 | 2026-09-23 | **Instalátor nepozná zastaralou hlavičku RBAD od ruční úpravy** — hlavička `dev/zadani/README.md` v symbolonu se vrátila na šablonu z 0.10.1 (otisk přesně sedí na starý manifest), a `-Update` ji přesto odmítl jako ruční změnu; pomohl jen `-Force` | rozhodnuto — otisky všech vydaných šablon |
 | 30 | 2026-09-23 | **`dev/.rbad.lock` zůstává v projektu** — zámek z 0.13.0 se otevře s `OpenOrCreate` a nikdy nesmaže; v symbolonu se objevil jako necommitnutý soubor | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.2 |
 | 29 | 2026-09-23 | **`sync-zadani.ps1` maže značku projektové části** — přepisuje registr od `## Seznam`, značka je pod ním; příští `-Update` pak soubor odmítne jako ručně změněný. **Symbolon už je zasažený** (commit `b656a3f`) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.2 |
 | 28 | 2026-09-23 | **Zkušební migrace symbolonu 0.10.1 → 0.14.0 našla čtyři chyby** — otisk citlivý na CRLF, evidence citací odvozená mimo existující soubor, `check-dev` nerozumí registru v oddílech, `new-citace -WhatIf` hlásí zápis | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.1 |
 | 27 | 2026-09-22 | **Nahrazení souboru selhávalo, když ho krátce držel jiný proces** — projevovalo se jako flaky test; nalezeno během celé sady | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
-| 26 | 2026-09-22 | **Test souběhu jednou selhal a nešel reprodukovat** — `test-role-soubeh.ps1` v jednom běhu celé sady spadl, samostatně i v dalších pěti bězích prošel; příčina neznámá | čeká |
+| 26 | 2026-09-22 | **Test souběhu jednou selhal a nešel reprodukovat** — `test-role-soubeh.ps1` v jednom běhu celé sady spadl, samostatně i v dalších pěti bězích prošel; příčina neznámá | čeká — sledovat |
 | 25 | 2026-09-22 | **Projekt nedostával `.gitattributes`** — git na Windows převáděl zapsané LF na CRLF; nalezeno testem souběhu | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 24 | 2026-09-21 | **Pořadí klíčů v manifestu nebylo stabilní** — `-Update` beze změn mohl vyrobit jiný soubor; nalezeno regresní sadou | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
-| 23 | 2026-09-21 | **Kontrakt migrace mezi verzemi** — zastřešuje 8 a 14; rozbor, co je deterministické a co potřebuje člověka | čeká |
+| 23 | 2026-09-21 | **Kontrakt migrace mezi verzemi** — zastřešuje 8 a 14; rozbor, co je deterministické a co potřebuje člověka | odloženo do vybudování nové struktury (38) |
+
+---
+
+## 38 — požadavky jako složka, stav = podsložka
+
+**Zadáno:** 2026-09-23 (autor, při odpovědi na 36.19). **Stav:** rozhodnuto, čeká na zapracování.
+
+*„36.19: oba stavy jsou možné, ODLOŽENO i ZAMÍTNUTO. Ale nechci tahat obří backlog — má 366 KB
+a to není dobré. Co převést backlog na adresář v dev a tam složky jako zamítnuto, odloženo,
+realizováno, rozpracováno — tedy status požadavku udělá složka, ne stav uvnitř, a nad tím jen
+index a readme. A CHANGELOG.md je jen snapshot toho, co bylo v minulé verzi, zapisuje se do něj
+průběžně, ale nečte. Když zápis bude rutina, ocitne se v kontextu jen jednou, a to subagenta.“*
+
+**Změřeno:** symbolon `BACKLOG.md` 374 896 B, 5 216 řádků, 95 položek (≈ 100 tis. tokenů);
+`CHANGELOG.md` 131 580 B; `BUGS.md` 38 765 B. RBAD `BACKLOG.md` 50 566 B. Kdo chce jednu položku,
+dnes načte všechny.
+
+**36.19 → rozhodnuto:** stavy `odloženo` i `zamítnuto`, vždy s důvodem.
+
+**Upřesnění autora 2026-09-23** (v citaci výše prohodil BACKLOG a CHANGELOG): *„Potřebujeme jen
+snapshot CHANGELOGu kvůli vkládání do verze. Backlog převedeme na strukturu, ten původní jen
+zazálohujeme a zůstane v repu jako commit.“*
+
+- **`CHANGELOG.md` zůstává souborem** ve stávajícím formátu — vkládá se do vydané verze
+  (symbolon ho ukazuje v aplikaci). Zapisuje do něj skript, při práci se nečte.
+- **`BACKLOG.md` po migraci zmizí.** Nezůstane ani jako generovaný přehled; přehled je
+  `dev/pozadavky/INDEX.md`. Původní soubor je zálohovaný v gitu: migrace ho smaže samostatným
+  commitem a do zprávy uvede hash posledního commitu, kde ještě je (v souladu s 23.3 — žádná
+  kopie souboru, záloha je git).
+
+**Návrh (revizor):**
+
+```
+dev/pozadavky/
+  README.md          pravidla (generuje RBAD)
+  INDEX.md           číslo · název · typ · stav · zadání — generuje nástroj, ručně se nepíše
+  rozpracovano/      P-NNN-slug.md — nové i v rozboru
+  realizovano/       má převzaté zadání
+  odlozeno/          s důvodem a podmínkou návratu
+  zamitnuto/         s důvodem
+```
+
+- **Stav = složka.** Změna stavu je `git mv`; historie položky zůstane čitelná jako přejmenování.
+  Kdo hledá otevřené, vylistuje jednu složku, nic nečte.
+- **Jedna položka = jeden soubor.** ARCH čte jen tu, na které pracuje. Stejný vzor už má
+  `dev/zadani/Z-NNN` s registrem — pozadavky ho převezmou včetně nástroje (obdoba `sync-zadani`).
+- **Chyby stejným mechanismem**, zvlášť `dev/chyby/<stav>/B-NNN-*.md`, aby platilo 36.8
+  (chyby mají vlastní vstup). Alternativa: jedna složka s prefixem P/B — k rozhodnutí 38.1.
+- **CHANGELOG jen zapisovat, nikdy nečíst.** Pozor na zápis: nástroj `Edit` musí soubor nejdřív
+  přečíst celý, takže „rutina“ musí být **skript**, ne agent. `close-sprint.ps1` připíše
+  Výsledek do *Nevydáno* bez čtení (`Add-Content`), vydání přesune *Nevydáno* pod číslo verze.
+  V kontextu se pak neocitne ani jednou.
+- **Totéž pro zápis požadavků:** `new-pozadavek.ps1` (číslo, soubor, index) a `set-stav.ps1`
+  (`git mv` + index). Agent píše jen obsah své položky.
+- **Archiv hotových** (`realizovano/`) se při běžné práci nečte, stejně jako `dev/sprinty/`.
+
+**Obecný princip (autor 2026-09-23):** *„Obecně místo velkých souborů složky s malými atomickými
+soubory.“*
+
+- Pravidlo pro RBAD: **co roste s časem, je složka souborů, ne jeden soubor.** Agent čte jen
+  položku, se kterou pracuje; přehled je generovaný index nebo výpis složky.
+- Výjimka: soubor, který je sám výstupem (`CHANGELOG.md` — snapshot do vydané verze). I ten se
+  ale jen zapisuje skriptem a nečte. Varianta k úvaze 38.4: průběžné zápisy jako malé soubory
+  `dev/changelog/nevydano/sprint-NNN.md` a `CHANGELOG.md` složí skript až při vydání.
+- Kandidáti v symbolonu (změřeno): `concept/` a `architecture/` už složky jsou;
+  `concept/citace-autora.md` (8 KB, roste s každou citací) → `concept/citace/C-NNN.md` s indexem;
+  `dev/zadani/README.md` (14 KB) je generovaný registr — zůstává, ale agent ho nemá číst celý,
+  stav zadání nese jeho hlavička; `dev/SPRINTY.md` (5 KB) zatím malý, archiv sprintů už složka je.
+
+**Dopady:**
+- Přejmenování a zrušení souborů = **major** podle pravidel verzování (rozbije projekt).
+- **První skutečný migrační krok** (BACKLOG 23): rozdělit existující `BACKLOG.md` a `BUGS.md`
+  na soubory. Deterministické — `check-dev` už oddíly `## N)` i tabulkový formát parsuje.
+  Tím se otevírá 23.1 (`schema`) a 23.2 (řetěz migrací).
+- `check-dev` přestane párovat sprint s řádkem tabulky (položka 17) a bude párovat se souborem.
+- **Jen pro projekty** (autor: „mluvil jsem o migraci symbolonu, ne zde“). Vlastní `BACKLOG.md`
+  repozitáře RBAD zůstává, jak je.
+
+**Otázky:**
+- **38.1 — Chyby zvlášť, nebo spolu?** Doporučení: zvlášť (`dev/chyby/`), drží 36.8 a hlášení
+  chyby má jinou šablonu. Mechanismus i nástroje stejné. **→ rozhodnuto autorem: `dev/chyby/`.**
+- **38.2 — Stav „nové“?** Doporučení: ne, nová položka jde do `rozpracovano/`. Rozdíl mezi „nikdo
+  se nedíval“ a „v rozboru“ nese obsah položky, složka by jen přibyla. **→ rozhodnuto: ne.**
+- **38.3 — Kam s položkou, která má zadání a čeká na sprint?** Doporučení: zůstává v
+  `rozpracovano/`, stav práce nese zadání Z-NNN; do `realizovano/` jde až s převzetím. **→ rozhodnuto: ano.**
+- **38.4 — CHANGELOG z úlomků?** Doporučení: ano — každý sprint zapíše malý soubor, skript při
+  vydání složí `CHANGELOG.md`. Zápis nic nečte, souběh ARCH a subagenta nemá kde kolidovat
+  a výsledný snapshot je stejný. **→ rozhodnuto autorem: ano.**
+- **38.5 — Citace autora jako složka?** Doporučení: ano, `concept/citace/C-NNN.md`; `new-citace.ps1`
+  založí soubor a index. Čísla citací zůstanou. **→ rozhodnuto autorem: ano.**
 
 ---
 
@@ -95,7 +186,7 @@ Na cestě od podnětu autora ke sprintu jsou tři místa bez pravidla:
 - 36.3 lehká kontrola skriptem: všech šest oddílů, neprázdné „Hotovo, když“, žádný odkaz do
   konceptu místo opsané hodnoty.
 
-Nakresleno v [docs/prubeh-vyvoje.md](docs/prubeh-vyvoje.md).
+Nakresleno v [docs/prubeh-vyvoje.puml](docs/prubeh-vyvoje.puml).
 
 **Rozhodnutí autora 2026-09-23 k 36.1:** *„Je jedno, jakou cestou požadavek na změnu přijde —
 bug, změna, malá úprava, velká úprava — vznikne zadání.“* Každý sprint tedy stojí na zadání
@@ -294,11 +385,121 @@ ale finální rozhodnutí je v 90 % na mně; ARCH může vyřešit implementačn
   konceptu“ neplatí. Pole `Rozhodl` v zadání zůstává.
 - **Obsah × forma:** autor vlastní obsah, ARCH formu (citace, záznamy, koncept, zadání).
 
+**Zjištění 2026-09-23 — čerstvý DEV na sprint:** test v symbolonu ukázal, že stálou DEV session
+nejde čistit zvenku. `clear_session` na cizí session odmítne nástroj a zprávu od jiné session
+s pokynem „vyčisti se“ auto režim DEV zamítne jako cizí pokyn, i když v projektu existuje
+povolení v `.claude/settings.local.json` (nová session ho načte, běžící ne). Druhá možnost:
+DEV jako **subagent**. Ten dostane čistý kontext, zvolený model a do kontextu ARCH vrátí jen
+závěrečnou zprávu. Umí se zastavit s otázkou a po odpovědi pokračovat se zachovaným kontextem.
+
+**Rozhodnutí autora 2026-09-23:** *„Mně jde o to, aby to ten subagent měl pěkně připravené, ať
+nemusí hádat, odvede práci a akorát si dovede pořešit problémy s ARCH. Já do toho zasahovat
+nemusím, ARCH rozhodne, a kdyby potřeboval, něco se mnou probere. Určitě může subagent i čekat.“*
+Autor potvrdil zápis 36.23 a 36.24 a kontroly zadání před GO.
+
+- **36.23 — DEV jako subagent, kterého spouští ARCH, jeden na sprint.** „GO sprint“ = ARCH
+  spustí subagenta `rbad-dev` na pozadí se zadáním Z-NNN. Subagent pracuje s čistým kontextem
+  (kód, testy, commity, CHANGELOG, `close-sprint`) a skončí zprávou. Eskalace (36.17): zastaví
+  se a vrátí přesnou otázku, ARCH odpoví (nebo se zeptá autora) a obnoví ho přes `SendMessage`.
+  Autor mezitím mluví s ARCH dál. Po sprintu se nic nečistí.
+  - *Zamítnutá varianta:* stálá DEV session, která pro tasky sprintu spouští vlastní subagenty.
+    Obrací mozek a svaly (koordinuje slabší model), vrací hromadění kontextu a nutnost čištění,
+    prodlužuje eskalaci (subagent → DEV → ARCH), kde slabší model má sklon odpovídat sám. Paralelní
+    tasky ve sdíleném stromu by se srazily; RBAD víc zapisovatelů vědomě neřeší.
+  - *Definice agenta:* `install.ps1` vygeneruje `.claude/agents/rbad-dev.md` (případně `rbad-rev.md`)
+    s modelem, effortem, povolenými nástroji a pravidly role. Model jde přebít při spuštění, effort
+    jen v definici. Ladí se na jednom místě v RBAD.
+  - *Měření (BACKLOG 34):* výsledek subagenta hlásí tokeny, počet volání nástrojů a dobu.
+    `close-sprint` je může zapsat rovnou. Ověřit, zda číslo zahrnuje i běhy po obnovení.
+  - *Ověřit ve zkoušce:* že subagent opravdu zastaví a nevymýšlí (36.17); že ho hook
+    `check-vlastnictvi.ps1` pozná jako DEV, když sdílí session s ARCH (asi `git -c rbad.role=dev`);
+    že definice agenta přijme klíč `effort`.
+  - *Co ztrácí smysl:* držení rolí mezi dvěma session (`claim-role`, tokeny), zprávy mezi session,
+    čištění DEV. Nemazat hned; zjednodušit až po ověření. Zámek a vlastnictví zůstávají, protože
+    ARCH a subagent zapisují do jednoho stromu současně.
+- **36.24 — Sprint = jeden cíl.** Test pro ARCH při stavění: cíl jde napsat **jednou větou**
+  a sprint jde **převzít nebo vrátit jako celek**. Jinak je to víc sprintů za sebou podle FRONTA.
+  Víc zadání v jednom sprintu smí být, když slouží jednomu cíli. Výjimka: dávka drobných chyb
+  v jedné oblasti, protože každý start subagenta stojí systémové instrukce a pravidla (u DEV
+  v symbolonu kolem 70 tisíc tokenů ještě před prací). Hlavička sprintu dostane povinné pole
+  `Cíl:` (jedna věta), `check-dev` ověří, že existuje. Souvislost věcí nástroj nepozná, za tu
+  odpovídá ARCH.
+- **36.25 — Kontrola zadání před GO.** Na kvalitě zadání stojí celý subagent: špatné zadání
+  znamená hádání nebo stálé eskalace. ARCH před GO ověří, že zadání má cíl jednou větou,
+  „Hotovo, když“, opsané hodnoty, „Mimo rozsah“ a *Podklady* — konkrétní soubory a místa
+  v kódu, odkud začít. Počet eskalací ve sprintu se měří jako ukazatel kvality zadání.
+  - *Kam subagent kouká:* co a proč **jen ze zadání**, jak z kódu volně (soubory, testy,
+    `ARCHITEKTURA.md`). Je to pravidlo v `rbad-dev.md`, ne zámek: v kódu se rozhlížet musí,
+    a zákaz čtení konceptu v nastavení projektu by zasáhl i ARCH. Chybí-li mu v zadání něco,
+    eskaluje, nehledá v konceptu. ARCH po sprintu projde jeho průběh; čtení konceptu nebo
+    citací se počítá jako díra v zadání.
+
+**Rozhodnutí autora 2026-09-23 — kontext ARCH:** *„S ARCH komunikuju sám a sám si ho vyčistím,
+když mám pocit, že je čas. Ale můžeme mu dát úkoly, aby to sám navrhoval, aby o tom věděl
+a pracoval neustále s vědomím, že paměť si musí persistovat.“*
+
+- **36.26 — ARCH pracuje s vědomím, že kontext skončí.** Čištění ARCH je vždy na autorovi.
+  ARCH ho jen navrhuje. Pravidla pro ARCH:
+  - *Nejdřív zápis, pak odpověď:* rozhodnutí, odpověď autora, stav rozpracované věci jde do
+    souboru hned, ne až „na konci“. Co je jen v kontextu, po vyčištění neexistuje.
+  - *Hlídá si kontext* (`get_usage`) a vyčištění **navrhne** na přirozené hranici: po převzetí
+    sprintu, po uzavření tématu, nebo nad prahem (doporučení 50 %).
+  - *Hlásí hranice po 100 000 tokenech* (návrh autora): když od posledního hlášení přešel další
+    stovku tisíc, připíše na konec odpovědi jeden řádek, např. `Kontext: 312 tis. / 1 mil. (31 %)`.
+    Jinak mlčí. ARCH svůj kontext bez `get_usage` nezná a kontrola stojí jedno volání nástroje.
+  - *Kdy kontroluje — v logických bodech procesu* (návrh autora), vždy jako dvojice
+    **„zapiš → zkontroluj kontext“**:
+    1. zapsal rozhodnutí autora (citace, odpovědi N.M),
+    2. uzavřel záznam (nedělat, zamítnuto, odloženo),
+    3. dopsal zadání Z-NNN nebo prošla kontrola před GO,
+    4. těsně před GO — dlouhý sprint nemá začínat s plným kontextem,
+    5. převzal nebo vrátil sprint,
+    6. vydání.
+    Kontrola přichází hned po zápisu, takže stav je v tu chvíli v souborech a vyčištění je
+    bezpečné. Proto je to zároveň jediné místo, kde ARCH vyčištění navrhuje.
+  - *Nikdy ne za běhu subagenta:* subagent žije se session, která ho spustila (ověřit ve zkoušce).
+    Navrhuje až po jeho skončení; jinak na to autora upozorní.
+  - *Předávací kontrola před návrhem:* „co by nová session nevěděla?“ — doplní status ARCH
+    (co dělám, otevřené otázky na autora, co běží) a teprve pak řekne „můžeš mě vyčistit“.
+  - *Vlákno debaty* (obava autora: „ze zvyku ukazatel ignoruju, mám strach, že ztratí vlákno
+    debaty“). **Přijato autorem** („persistence je ta cesta“): status ARCH má sekci **Rozpracovaná debata** — téma, kde jsme, co
+    padlo a co se zamítlo i proč, další otázka na autora. ARCH ji drží průběžně v bodech
+    „zapiš → zkontroluj“, ne až před čištěním. Uprostřed debaty se nečistí, ale kompaktuje
+    (`/compact` s pokynem, co zachovat); čistí se na hranici tématu. Test: po vyčištění musí
+    ARCH navázat jednou větou „jsme u X, poslední otevřená otázka je Y“ a autor posoudí, jestli
+    sedí.
+  - *Start po vyčištění:* přečte status ARCH, FRONTA a otevřené otázky v BACKLOG/BUGS; nic víc.
+    Kdyby potřeboval historii chatu, je to díra v zápisu — stejný ukazatel jako u zadání (36.25).
+
+**Rozhodnutí autora 2026-09-23 — souhrn otevřených otázek:**
+
+- **36.15 → ano:** sekce *Žádosti na architekta* i status DEV se ruší; kanálem je zpráva
+  subagenta, eskalace se zapisují do záznamu sprintu.
+- **36.20 → ano:** drobnost = obnovit téhož subagenta (má kontext); větší vada = nový sprint
+  po opravě zadání.
+- **36.21 → ano:** pokyn dává autor, ARCH připraví obsah a číslo verze, subagent provede
+  (úlomky CHANGELOG → snapshot, tag).
+- **Měření → ano:** zapisuje ARCH z výsledku subagenta; zda číslo zahrnuje běhy po obnovení,
+  ověří zkouška.
+- **38.2 → ne** (žádná složka „nové“), **38.3 → ano**, **38.4 → ano**, **38.5 → ano**.
+- **37 → zavřít:** *„DEV umře“* — stálá DEV session v novém modelu není, oslovovat není koho.
+- **35 → ano:** záznam sprintu odkáže na uložený průběh subagenta; deník se nezavádí.
+- **34 → ano:** tokeny z výsledku subagenta; **34.1 → jen subagent**.
+- **33 → ano:** `new-sprint.ps1` sám spustí `sync-zadani`.
+- **31:** autor potvrzuje, že soubor ručně neměnil — nález platí; oprava podle doporučení
+  (instalátor zná otisky všech vydaných šablon).
+- **26 → ano:** nechat otevřené a sledovat.
+- **23.1, 23.2 → odložit**, dokud nebude nová struktura vybudovaná.
+
+**Další krok:** zkušební sprint v symbolonu nad Z-013. ARCH spustí subagenta na Sonnetu, měří
+se tokeny, eskalace a výsledek. Podle toho RBAD 0.15.0: nový proces, definice `rbad-dev`
+a zjednodušení části pro dvě session.
+
 ---
 
 ## 35 — průběh sprintu se nedá zpětně zjistit
 
-**Zadáno:** 2026-09-23 (autor). **Stav:** čeká. Souvisí s 34 — obě mění `close-sprint.ps1`.
+**Zadáno:** 2026-09-23 (autor). **Stav:** rozhodnuto (36, souhrn) — průběh je uložený průběh subagenta. Souvisí s 34 — obě mění `close-sprint.ps1`.
 
 Průběžný deník je v RBAD **záměrně zakázaný** (`dev/README.md`: „Průběžný deník, prázdný plán,
 nestihnuté body ani poznámky se nevedou“). Pravidlo je převzaté z platformeru; **měření, které by
@@ -328,7 +529,7 @@ Na sprintu 022 symbolonu ten předpoklad neplatí dvakrát:
 
 ## 34 — spotřeba tokenů se nezaznamenává
 
-**Zadáno:** 2026-09-23 (autor si všiml, že ARCH symbolonu tokeny nevykazuje). **Stav:** čeká.
+**Zadáno:** 2026-09-23 (autor si všiml, že ARCH symbolonu tokeny nevykazuje). **Stav:** rozhodnuto (36, souhrn) — tokeny z výsledku subagenta, 34.1 jen subagent.
 
 Stav v symbolonu: pole *Tokeny* je vyplněné naposledy ve sprintu 013
 (`≈ 120 000 (14 997 786 → 14 878 000)`), v dalších dvanácti sprintech chybí. Na tom poli stojí
@@ -386,7 +587,7 @@ smíchané s jinými ne. Chce-li session plnou kontrolu proti své roli, řekne 
 
 ## 31 — zastaralá hlavička RBAD není ruční změna
 
-**Zadáno:** 2026-09-23. **Stav:** čeká.
+**Zadáno:** 2026-09-23. **Stav:** rozhodnuto — autor soubor ručně neměnil; instalátor bude znát otisky všech vydaných šablon.
 
 V symbolonu měl `dev/zadani/README.md` hlavičku přesně podle šablony 0.10.1 — otisk
 `1b13f30…` se shoduje s manifestem před migrací. Nejspíš session soubor obnovila z gitu.
@@ -402,7 +603,7 @@ přestane být běžnou součástí migrace.
 
 ## 26 — Test souběhu jednou selhal a nešel reprodukovat
 
-**Zadáno:** 2026-09-22. **Stav:** čeká, příčina neznámá.
+**Zadáno:** 2026-09-22. **Stav:** čeká, příčina neznámá — autor 2026-09-23: nechat otevřené a sledovat.
 
 Při jednom běhu `tests/run.ps1` skončila sada `test-role-soubeh.ps1` nenulovým kódem. Výstup
 se nepodařilo zachytit a v šesti dalších bězích — samostatně i v celé sadě — prošla.
