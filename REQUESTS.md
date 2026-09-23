@@ -24,3 +24,16 @@ Kód se nemění, dokud autor neřekne „pusť sprint“ / „zapracuj změny�
 - **Stav:** vyřízeno — [BACKLOG.md](BACKLOG.md) č. 32, opraveno ve `v0.14.3`.
 - **Ověřeno 2026-09-23:** pád potvrzen na čisté instalaci 0.14.2. Rozsah je větší: ani po opravě
   pádu by hook při dvou držených rolích nevěděl, kdo commituje, a nekontroloval by nic.
+
+## symbolon → adresování zpráv ARCH→DEV je křehké (duplicitní jména session)
+- **Zdroj:** ARCH symbolonu, 2026-09-23.
+- **Problém:** pod jménem „Symbolon DEV“ je vidět víc session (živá lokální + staré Remote Control),
+  bez `[ref]` zpráva selže, a `[ref]` živé DEV se mezi restarty mění (d5e4c8 → 6195d6 → 6a9f73).
+  Zpráva „pauza zápisů / vydání hotovo“ tak dvakrát napoprvé nedorazila. Status soubor držitele
+  role neuvádí, jak session oslovit.
+- **Žádost:** zapisovat do hlavičky status souboru (`claim-role.ps1`) i adresu session pro zprávy,
+  nebo postup „před zprávou ověř ref přes ListAgents / claim-role -Show“; zvážit, jak starým
+  Remote Control session odebrat jméno role.
+- **Stav:** zařazeno jako [BACKLOG.md](BACKLOG.md) č. 37.
+- **Ověřeno 2026-09-23:** odpovídá tomu, co vidí i session RBAD — `ListAgents` ukazuje pod
+  jménem „Symbolon DEV“ živou session a dvě offline Remote Control; zprávu šlo doručit jen s `[ref]`.
