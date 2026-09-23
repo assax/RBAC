@@ -190,6 +190,38 @@ Stále otevřené: 36.4 (šablona zadání pro chybu), 36.6 (vynucení nástroji
 položky), 36.9 (vlastník `BACKLOG.md`), 36.10 (plán sprintu = `FRONTA.md`?), 36.12 (zapisovatel
 `BUGS.md`).
 
+**Odpovědi autora 2026-09-23:**
+
+- **36.4 → ano:** zadání k chybě píše ARCH podle krátké šablony.
+- **36.5 → ano** (potvrzeno).
+- **36.6 → ano:** nástroje odmítnou sprint bez zadání a `check-dev` ohlásí sprint bez něj.
+- **36.7:** autor chtěl vysvětlit; vysvětleno v chatu, čeká na volbu (a) převést vše hned,
+  (b) převádět až při práci — doporučeno (b).
+- **36.9 → ARCH**, bez výjimky pro DEV (viz 36.12).
+- **36.10 → ano:** plán sprintu je `FRONTA.md`.
+- **36.12 → ne, jinak:** *„BUGS je registr stejně jako BACKLOG, obojí je ARCH, on řídí vývoj;
+  já poskytuju vstupy a rozhodnutí a ARCH je procesuje a má určitě menší rozhodovací pravomoci.
+  DEV má zdroj tasky/zadání a až od té chvíle zapisuje do stavu sprintu. Pokud má nějaký
+  požadavek na ARCH, bug, prostě něco, zapíše to do kanálu pro ARCH, ARCH vyzvedne a zpracuje.“*
+
+Výsledné rozdělení rolí:
+
+| Role | Dělá | Vlastní |
+|---|---|---|
+| autor | vstupy a rozhodnutí | — |
+| ARCH | řídí vývoj: přijímá vstupy, iteruje s autorem, rozhoduje v menší pravomoci, píše zadání a plán | koncept, `README.md`, `BACKLOG.md`, `BUGS.md`, zadání a registr, `FRONTA.md`, citace, status ARCH |
+| DEV | vývoj ze zadání; požadavky a chyby posílá kanálem ARCH | kód, testy, build, sprinty, stav a výsledek v zadání, status DEV; `ARCHITEKTURA.md` a `CHANGELOG.md` viz 36.14 |
+
+Nové otázky:
+
+- **36.13 — Hranice pravomoci ARCH.** Autor říká „menší rozhodovací pravomoci“ (dříve „o čemkoli“).
+  Doporučení: ARCH rozhodne sám opravy chyb, technické věci a upřesnění v mezích rozhodnutého
+  konceptu; nové chování, rozsah a priority rozhoduje autor. Zadání nese pole `Rozhodl`.
+- **36.14 — `ARCHITEKTURA.md` a `CHANGELOG.md`.** Dnes je píše DEV. Doporučení: nechat DEV —
+  technická rozhodnutí a záznam změny vznikají u kódu, ve stejném commitu; ARCH je čte.
+- **36.15 — Co je kanál pro ARCH.** Doporučení: sekce *Žádosti na architekta* v `dev/agent-vyvojar.md`
+  (existuje, zapisuje jen DEV, ARCH čte) + živá zpráva jako budíček. Žádný nový soubor.
+
 ---
 
 ## 35 — průběh sprintu se nedá zpětně zjistit
