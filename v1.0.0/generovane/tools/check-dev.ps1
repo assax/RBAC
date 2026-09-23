@@ -346,8 +346,8 @@ foreach ($druh in @('pozadavky', 'chyby')) {
         if ($p.Stav -in @('odlozeno', 'zamitnuto') -and [string]::IsNullOrWhiteSpace($p.Duvod)) {
             $chyby.Add("$($p.Id) je '$($p.Stav)', ale nemá pole Důvod.")
         }
-        if ($p.Stav -eq 'realizovano' -and $p.Zadani -notmatch 'Z-\d{3}') {
-            $varovani.Add("$($p.Id) je 'realizovano' bez vazby na zadání Z-NNN (převzato z doby před 1.0.0?).")
+        if ($p.Stav -eq 'realizovano' -and $p.Zadani -notmatch 'Z-\d{3}|před 1\.0\.0') {
+            $varovani.Add("$($p.Id) je 'realizovano' bez vazby na zadání Z-NNN.")
         }
     }
     if (Update-RbadIndex -Root $repoRoot -Druh $druh -Check) {

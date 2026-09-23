@@ -1,97 +1,89 @@
 <!-- Generováno z RBAD v{{RBAD_VERZE}} ({{DATUM}}). Needituj v projektu – oprav v {{RBAD_CESTA}} a spusť install.ps1 -Update. -->
 
-# Sprinty – záznamy o vývoji
+# dev/ — pracovní záznamy vývoje
 
-Každý ucelený sprint má právě jeden aktivní záznam v `dev/`. Po uzavření se záznam přesune do
-`dev/sprinty/`; archiv se při běžné práci obsahově nečte. Drobné opravy mimo sprint záznam nemají.
+Kanonická pravidla jsou v `AGENTS.md`. Tady je mapa složky, sprinty a šablona záznamu.
 
-## Nástroje
+## Mapa
 
-- `tools/new-sprint.ps1` bezpečně zvolí další číslo z indexu i názvů aktivních a archivních záznamů,
-  vytvoří stručný záznam a přidá řádek do `SPRINTY.md`. Obsah archivu nečte.
-- `tools/close-sprint.ps1` vyžaduje právě jeden aktivní sprint a právě jeden odpovídající řádek indexu,
-  doplní čas, délku, stav a commit/verzi, přesune záznam do archivu a opraví odkaz. Před zápisem ověří
-  cílovou kolizi; při chybě vrátí soubory do původního stavu. Nic necommituje ani neodesílá.
-- `tools/check-dev.ps1` zkontroluje mezisouborové invarianty `dev/`: nejvýš jeden otevřený sprint a jeho
-  shodu s indexem, duplicitní čísla včetně archivu, existenci odkazovaných záznamů, platné stavy tasků
-  a delta limit statusů. Nic neopravuje; při nálezu končí kódem 1. **Spusť ho před commitem sprintu.**
-- `tools/claim-role.ps1` zapíše do hlavičky statusu, kdo roli drží, a odmítne ji sebrat živému
-  držiteli. Spouští se **jen na přímý pokyn autora**; `-Show` vypíše obsazení obou rolí.
-- `tools/new-citace.ps1` přidělí citaci autora další volné číslo, zapíše ji a ověří, že se žádné číslo
-  neopakuje; při kolizi zápis vrátí. Číslo je sdílený čítač mezi session a **nesmí se brát z paměti**.
-
-Příklad založení:
-
-```powershell
-.\tools\new-sprint.ps1 -Title 'Krátký název' -Scope 'Z-007' `
-  -Assignment 'Jedna přesná věta zadání.' -Model 'Opus 5 / high'
-```
-
-Příklad uzavření taskového sprintu:
-
-```powershell
-.\tools\close-sprint.ps1 `
-  -Result '- Kanonický výsledek: [Z-007](zadani/Z-007-kratky-nazev.md).' `
-  -CommitOrVersion 'abc1234'
-```
-
-## Pravidla
-
-- Jeden souvislý cíl má jeden otevřený sprint. Navazující iterace jsou součástí stejného záznamu.
-- Nový sprint se zakládá před prvním zásahem do implementace. Preferovaný je `new-sprint.ps1`.
-- Uzavřený sprint se znovu neotevírá a jeho archiv se bez cíleného auditu nečte ani neskenuje.
-- Časy jsou místní ve formátu `YYYY-MM-DD HH:MM` a získávají se ze systému. Tokenový odhad je nepovinný
-  a zapisuje se jen tehdy, když ho prostředí spolehlivě poskytuje.
-- Běžný záznam má pouze `Zadání`, `Výsledek` a `Rozhodnutí`. Sekce `Odchylky / blokace` se přidává jen,
-  když skutečně nastaly. Průběžný deník, prázdný plán, nestihnuté body ani poznámky se nevedou.
-- Pro task `Z-NNN`, položku `BACKLOG` nebo `BUGS` obsahuje `Výsledek` jen odkaz na kanonický registr.
-  Vlastní výsledkovou větu nese pouze čistý sprint bez jiné vazby.
-- Trvalé technické rozhodnutí patří do `{{ARCHITEKTURA}}`; sprintový záznam na něj jen odkáže.
-  Není-li žádné, uvede se `- žádné`.
-- Aktivní a uzavřený záznam se commituje spolu s příslušnou částí práce. Živá zpráva následuje až po
-  trvalém zápisu výsledku.
-
-## Soubory
-
-| Soubor | Účel | Vlastník |
+| Cesta | Účel | Kdo |
 |---|---|---|
-| `README.md` | tato pravidla a šablona | RBAD (generováno) |
-| `SPRINTY.md` | stručný index všech sprintů | `DEV` |
-| `OTEVRENE.md` | blokace a rozhodnutí vyžadující autora | `DEV` |
-| `agent-architekt.md` | status session architekta | `ARCH` |
-| `agent-vyvojar.md` | status session vývojáře | `DEV` |
-| `zadani/` | tasky `Z-NNN` | `ARCH` (obsah), `DEV` (stav a výsledek) |
-| `sprint-NNN-YYYY-MM-DD-nazev.md` | jediný aktivní sprint | `DEV` |
-| `sprinty/sprint-NNN-YYYY-MM-DD-nazev.md` | archiv uzavřených sprintů | `DEV` |
-| `revize/` | nálezy nezávislých revizí (`R-NNN`) | `REV` |
+| `agent-architekt.md` | status ARCH a rozpracovaná debata | `ARCH` |
+| `pozadavky/<stav>/P-NNN-*.md` | požadavky; stav je složka, přehled `INDEX.md` | `ARCH` |
+| `chyby/<stav>/B-NNN-*.md` | chyby; stav je složka, přehled `INDEX.md` | `ARCH` |
+| `zadani/` | zadání `Z-NNN`, registr, `FRONTA.md` | `ARCH` |
+| `SPRINTY.md` | index sprintů | nástroje |
+| `sprint-NNN-YYYY-MM-DD-nazev.md` | jediný otevřený sprint | nástroje, `DEV` |
+| `sprinty/` | archiv uzavřených sprintů — **při běžné práci se nečte** | nástroje, `ARCH` měří |
+| `changelog/nevydano/` | úlomky změn pro příští vydání | `close-sprint.ps1` |
+| `revize/` | nálezy revizí `R-NNN` | `REV` |
+| `.rbad.json` | manifest instalace RBAD | instalátor |
 
-## Šablona
+## Sprint od založení po převzetí
+
+```powershell
+# ARCH: založí sprint nad zadáním, pak kontrola zadání a GO = spuštění subagenta rbad-dev
+.\tools\new-sprint.ps1 -Title 'Export do PDF' -Scope 'Z-031' `
+  -Cil 'Dokument jde uložit jako PDF se stejným vzhledem jako náhled.' -Model 'sonnet / medium'
+
+# DEV (subagent): na konci práce
+.\tools\close-sprint.ps1 -Vysledek 'Export do PDF funguje z nabídky i klávesou.' -CommitOrVersion 'abc1234' `
+  -Zmena 'Přidáno: **Export do PDF.** Dokument jde uložit jako PDF se stejným vzhledem jako náhled.'
+
+# ARCH: po výsledku subagenta, čísla z hlášení prostředí
+.\tools\set-mereni.ps1 -Sprint 031 -Tokeny 84210 -Volani 57 -DobaMs 612000 -Eskalace 1 -Prubeh '<id běhu>'
+```
+
+- `new-sprint.ps1` přijme jen rozsah `Z-NNN`, vyžaduje cíl jednou větou, přepne zadání na `v práci`
+  a srovná registr. Odmítne, když už jeden sprint běží.
+- `close-sprint.ps1` doplní konec, délku, stav a commit, přesune záznam do `sprinty/`, zapíše stav
+  a `Výsledek` zadání a úlomek změn. Nic necommituje.
+- `set-mereni.ps1` zapíše měření subagenta; po obnovení subagenta přičte další běh (`-Pricist`).
+- `check-dev.ps1` ověří invarianty `dev/`; **spusť ho před commitem sprintu.**
+
+## Pravidla záznamu
+
+- Záznam má pevnou hlavičku a sekce `Zadání`, `Výsledek`, `Eskalace`, `Rozhodnutí`. Hlavičku
+  a `Výsledek` zapisují nástroje; ručně se doplňují jen `Eskalace` (ARCH) a `Rozhodnutí`.
+- **Eskalace** jsou otázky, se kterými se subagent zastavil: otázka, kdo odpověděl, jak. Jejich počet
+  je ukazatel kvality zadání.
+- Průběžný deník se nevede: **průběh je uložený přepis subagenta**, na který odkazuje pole `Průběh`.
+- Trvalé technické rozhodnutí patří do `{{ARCHITEKTURA}}`; záznam na něj jen odkáže.
+- Časy jsou místní `YYYY-MM-DD HH:MM` a berou se ze systému.
+
+## Šablona záznamu
 
 ```markdown
 # Sprint NNN – krátký název
 
 | | |
 |---|---|
+| **Cíl** | jedna věta |
 | **Začátek** | YYYY-MM-DD HH:MM |
 | **Konec** | – |
 | **Délka** | – |
 | **Stav** | běží |
-| **Model** | přesný model / úsilí nebo neuvedeno |
+| **Subagent** | model / úsilí |
 | **Verze / commit** | nevydáno |
-| **Tokeny (odhad)** | jen pokud je údaj dostupný |
+| **Tokeny** | – |
+| **Volání nástrojů** | – |
+| **Doba subagenta** | – |
+| **Eskalace** | 0 |
+| **Průběh** | – |
 
 ## Zadání
 
-> Jedna přesná věta zadání a vazba na Z-NNN / BACKLOG / BUGS.
+- [Z-NNN](zadani/Z-NNN-nazev.md)
 
 ## Výsledek
 
-- Kanonický výsledek: [Z-NNN](zadani/Z-NNN-nazev.md).
+- Doplní close-sprint.ps1.
+
+## Eskalace
+
+- žádné
 
 ## Rozhodnutí
 
 - žádné
 ```
-
-U čistého sprintu se odkaz ve `Výsledku` nahradí jedinou stručnou výsledkovou větou. Pokud nastala
-skutečná odchylka nebo blokace, přidá se za `Rozhodnutí` sekce `## Odchylky / blokace`.

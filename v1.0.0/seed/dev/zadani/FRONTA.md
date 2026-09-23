@@ -1,17 +1,14 @@
-# Připravená vývojová fronta
+# Plán — pořadí sprintů
 
-> Vývojář zpracovává řádky **shora dolů bez dalšího čekání na pokyn**, jakmile to autor schválí.
-> Vždy pracuje jen na jednom řádku a čte jen uvedený task nebo přesně označenou sekci `BACKLOG.md`.
-> Neprochází `{{KONCEPT}}/` ani archiv sprintů.
+> Plán drží **`ARCH`**: které zadání jde do kterého sprintu a v jakém pořadí. Po převzetí sprintu
+> spustí další řádek, jakmile to autor schválil („pusť sprint“).
 
-## Pravidla běhu
+## Pravidla
 
-- Jeden souvislý cíl = jeden sprint. Související dvojice v jednom řádku patří do jednoho sprintu.
-- Po každém řádku: lokální testy → commit → krátký výsledek v příslušném registru → uzavření
-  a archivace sprintu → okamžitě další řádek.
-- Vlastní regresi vývojář opraví před pokračováním. Chybí-li skutečné autorovo rozhodnutí, označí
-  jen daný řádek `blokováno`, napíše přesnou otázku architektovi a pokračuje dalším nezávislým řádkem.
-- Vývojář smí v této tabulce měnit pouze `Stav` a `Výsledek`.
+- **Jeden řádek = jeden sprint = jeden cíl** napsaný jednou větou. Víc zadání v řádku smí být,
+  když slouží témuž cíli.
+- Řádek odkazuje jen na zadání `Z-NNN`; zadání nese všechno potřebné.
+- Stav a výsledek řádku mění `ARCH` po převzetí; subagent do plánu nepíše.
 
 <!-- RBAD:PROJEKTOVA-CAST — obsah pod tímto řádkem patří projektu a RBAD ho při aktualizaci nepřepisuje. -->
 

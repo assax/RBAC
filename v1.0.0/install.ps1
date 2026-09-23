@@ -16,6 +16,9 @@ a do projektu se vrací přegenerováním.
 
 .EXAMPLE
 .\install.ps1 -Target C:\MyWork\_project\novy-projekt -Update
+
+.EXAMPLE
+.\install.ps1 -Target C:\MyWork\_project\novy-projekt -Update -DevModel sonnet -DevEffort high
 #>
 [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
 param(
@@ -50,6 +53,13 @@ param(
     [string] $VetevVyvoj,
     [string] $VetevVydani,
 
+    # Subagenti (.claude/agents/rbad-dev.md, rbad-rev.md): model a úsilí. DEV je slabší
+    # kódovací model, REV jiný model než ARCH (BACKLOG 39.2, 39.3).
+    [ValidatePattern('^[A-Za-z0-9._\[\]-]+$')] [string] $DevModel,
+    [ValidateSet('low', 'medium', 'high', 'xhigh')] [string] $DevEffort,
+    [ValidatePattern('^[A-Za-z0-9._\[\]-]+$')] [string] $RevModel,
+    [ValidateSet('low', 'medium', 'high', 'xhigh')] [string] $RevEffort,
+
     [switch] $Force
 )
 
@@ -75,16 +85,23 @@ $Generovane = @(
     'AGENTS.md',
     'dev/README.md',
     'dev/zadani/README.md',
+    'dev/pozadavky/README.md',
+    'dev/chyby/README.md',
+    'dev/revize/README.md',
+    '.claude/agents/rbad-dev.md',
+    '.claude/agents/rbad-rev.md',
     'tools/rbad-lib.ps1',
     'tools/new-sprint.ps1',
     'tools/close-sprint.ps1',
     'tools/check-dev.ps1',
     'tools/new-citace.ps1',
-    'tools/claim-role.ps1',
+    'tools/new-polozka.ps1',
+    'tools/set-stav.ps1',
+    'tools/set-mereni.ps1',
+    'tools/vydani.ps1',
     'tools/sync-zadani.ps1',
     'tools/check-vlastnictvi.ps1',
-    'tools/install-hooks.ps1',
-    'dev/revize/README.md'
+    'tools/install-hooks.ps1'
 )
 
 # Značka, za kterou v generovaném souboru začíná projektový obsah; ten se při -Update zachová.
@@ -95,8 +112,6 @@ $Marker = '<!-- RBAD:PROJEKTOVA-CAST'
 # vůbec neprocházel, takže změna pravidla v RBAD nedorazila do založených projektů, přestože
 # manifest hlásil novou verzi (nález F08).
 $SeedRizeneHlavicky = @(
-    'BACKLOG.md',
-    'BUGS.md',
     'CHANGELOG.md',
     'dev/zadani/FRONTA.md'
 )
@@ -366,10 +381,14 @@ $defaults = @{
     TEST         = 'doplň příkaz testů'
     KONCEPT      = 'koncept'
     ARCHITEKTURA = 'ARCHITEKTURA.md'
-    CITACE       = 'koncept/citace-autora.md'
+    CITACE       = 'koncept/citace'
     OTAZKY       = 'koncept/otevrene-otazky.md'
     VETEV_VYVOJ  = 'dev'
     VETEV_VYDANI = 'main'
+    DEV_MODEL    = 'sonnet'
+    DEV_EFFORT   = 'medium'
+    REV_MODEL    = 'fable'
+    REV_EFFORT   = 'high'
 }
 foreach ($key in $defaults.Keys) {
     if (-not $values.ContainsKey($key)) { $values[$key] = $defaults[$key] }
@@ -387,9 +406,23 @@ $overrides = @{
     OTAZKY       = $Otazky
     VETEV_VYVOJ  = $VetevVyvoj
     VETEV_VYDANI = $VetevVydani
+    DEV_MODEL    = $DevModel
+    DEV_EFFORT   = $DevEffort
+    REV_MODEL    = $RevModel
+    REV_EFFORT   = $RevEffort
 }
 foreach ($key in $overrides.Keys) {
     if (-not [string]::IsNullOrWhiteSpace($overrides[$key])) { $values[$key] = $overrides[$key].Trim() }
+}
+
+# Do 1.0.0 byla evidence citací jediný soubor (…/citace-autora.md). Od 1.0.0 je to složka
+# malých souborů C-NNN.md; uložená cesta se převede na složku vedle starého souboru a starý
+# soubor rozseká migrace níž (BACKLOG 38.5).
+$staraCitace = $null
+if ($values['CITACE'] -ne 'vypnuto' -and $values['CITACE'] -match '\.md$') {
+    $staraCitace = $values['CITACE']
+    $rodic = Split-Path -Parent $staraCitace
+    $values['CITACE'] = if ([string]::IsNullOrEmpty($rodic)) { 'citace' } else { ($rodic -replace '\\', '/') + '/citace' }
 }
 
 # Koncept může být jediný soubor; do souboru se nedá nic vnořit, takže evidence citací
@@ -400,7 +433,7 @@ $konceptObsazen = (Test-Path -LiteralPath $konceptCesta -PathType Leaf) -or
     ((Test-Path -LiteralPath $konceptCesta -PathType Container) -and
      @(Get-ChildItem -LiteralPath $konceptCesta -Force).Count -gt 0)
 $konceptJeSoubor = [IO.Path]::HasExtension($values['KONCEPT'])
-foreach ($dvojice in @(@('CITACE', 'citace-autora.md'), @('OTAZKY', 'otevrene-otazky.md'))) {
+foreach ($dvojice in @(@('CITACE', 'citace'), @('OTAZKY', 'otevrene-otazky.md'))) {
     $klic = $dvojice[0]
     $jmeno = $dvojice[1]
     $zadano = if ($klic -eq 'CITACE') { $Citace } else { $Otazky }
@@ -410,7 +443,7 @@ foreach ($dvojice in @(@('CITACE', 'citace-autora.md'), @('OTAZKY', 'otevrene-ot
     # uvnitř svého konceptu a manifest o ní nic neví; kdyby se odvodila do kořene, nástroj
     # citací by po migraci hledal soubor, který neexistuje.
     $uvnitr = $values['KONCEPT'] + '/' + $jmeno
-    if (-not $konceptJeSoubor -and (Test-Path -LiteralPath (Join-Path $targetRoot $uvnitr) -PathType Leaf)) {
+    if (-not $konceptJeSoubor -and (Test-Path -LiteralPath (Join-Path $targetRoot $uvnitr))) {
         $values[$klic] = $uvnitr
     }
     # Do cizího konceptu se nesype: když si ho RBAD nezakládá (je to soubor, nebo už
@@ -547,13 +580,13 @@ if (-not $Update) {
         # Zdroje pravdy se nezakládají, když je projekt už má jinde (migrace zralého projektu).
         # Evidence citací a otázek jsou vlastní registry RBAD, ne část konceptu.
         # Zakládají se podle své konfigurace i tehdy, když projekt svůj koncept už má.
-        if ($relative -eq 'koncept/citace-autora.md' -or $relative -eq 'koncept/otevrene-otazky.md') {
-            $klic = if ($relative -like '*citace*') { 'CITACE' } else { 'OTAZKY' }
+        if ($relative -like 'koncept/citace/*' -or $relative -eq 'koncept/otevrene-otazky.md') {
+            $klic = if ($relative -like 'koncept/citace/*') { 'CITACE' } else { 'OTAZKY' }
             if ($values[$klic] -eq 'vypnuto') {
                 $preskoceno.Add("$relative — evidence je vypnutá (-$klic vypnuto)")
                 continue
             }
-            $relative = $values[$klic]
+            $relative = if ($klic -eq 'CITACE') { $values['CITACE'] + $relative.Substring('koncept/citace'.Length) } else { $values[$klic] }
         }
         elseif ($relative -like 'koncept/*') {
             if ($konceptObsazen) {
@@ -661,24 +694,304 @@ if ($Update) {
     }
 }
 
-# --- migrace na 0.12.0 ----------------------------------------------------
-# Přejmenování souboru s projektovými daty je jediná věc, kterou -Update umí udělat
-# se seedem: nesahá na obsah, jen na jméno. Běží ve stejné transakci jako zbytek,
-# takže se při chybě vrátí spolu s ním.
+# --- migrace na 1.0.0: velké soubory → složky malých souborů --------------
+# BACKLOG.md, BUGS.md a citace-autora.md rostly s projektem a agent je četl celé kvůli jedné
+# položce (symbolon: BACKLOG 375 KB, zhruba 100 tisíc tokenů). Od 1.0.0 je každá položka soubor
+# a stav je složka (BACKLOG 38). Rozdělení je deterministické, čísla zůstávají, starý soubor se
+# smaže ve stejné transakci jako všechno ostatní a jeho poslední podoba zůstane v gitu.
 $migracniKroky = [Collections.Generic.List[string]]::new()
+$citaceMigrovany = $false
+$headHash = $null
+. (Join-Path $RBADRoot 'generovane/tools/rbad-lib.ps1')
+
+function Get-CilovyStav {
+    param([string] $Text)
+    $t = $Text.ToLowerInvariant()
+    if ($t -match 'hotovo|vydáno|opraveno|realizov|převzat|zapracováno|uzavřen') { return 'realizovano' }
+    if ($t -match 'zamítnut|zrušen|zavřen|nereprodukov|neopravovat|neplatí') { return 'zamitnuto' }
+    if ($t -match 'odlož') { return 'odlozeno' }
+    return 'rozpracovano'
+}
+
+function Split-Evidence {
+    # Rozdělí registr na položky. Umí oba tvary, které se v projektech vyvinuly: přehledovou
+    # tabulku (| # | … | Stav |) s oddíly '## N — název', i oddíly '## 83) název' se stavem
+    # v textu. Co k žádné položce nepatří, vrátí jako obecný text.
+    param([string] $Text, [string] $Prefix)
+    $Text = $Text.Replace("`r`n", "`n")
+    $iZn = $Text.IndexOf($Marker)
+    if ($iZn -ge 0) {
+        $konecZn = $Text.IndexOf("`n", $iZn)
+        $Text = if ($konecZn -lt 0) { '' } else { $Text.Substring($konecZn + 1) }
+    }
+    $radky = @($Text -split "`n")
+
+    $tabulka = @{}
+    $zTabulky = [Collections.Generic.HashSet[int]]::new()
+    for ($i = 0; $i -lt $radky.Count - 1; $i++) {
+        if ($radky[$i] -notmatch '^\|' -or $radky[$i + 1] -notmatch '^\|\s*:?-{3,}') { continue }
+        $hlav = @($radky[$i].Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() })
+        $j = $i + 2
+        $radkyTab = [Collections.Generic.List[int]]::new()
+        $jePolozkova = $false
+        while ($j -lt $radky.Count -and $radky[$j] -match '^\|') {
+            $bunky = @($radky[$j].Trim().Trim('|').Split('|') | ForEach-Object { $_.Trim() })
+            $idm = [regex]::Match($bunky[0], "^(?:$Prefix-?)?(\d+)$")
+            if ($idm.Success) {
+                $jePolozkova = $true
+                $zaznam = [ordered]@{}
+                for ($k = 1; $k -lt [Math]::Min($hlav.Count, $bunky.Count); $k++) { $zaznam[$hlav[$k]] = $bunky[$k] }
+                $tabulka[[int] $idm.Groups[1].Value] = $zaznam
+            }
+            $radkyTab.Add($j)
+            $j++
+        }
+        if ($jePolozkova) {
+            $null = $zTabulky.Add($i)
+            $null = $zTabulky.Add($i + 1)
+            foreach ($x in $radkyTab) { $null = $zTabulky.Add($x) }
+        }
+        $i = $j - 1
+    }
+
+    $polozky = @{}
+    $obecne = [Collections.Generic.List[string]]::new()
+    $aktualni = $null
+    $vzor = if ($Prefix -eq 'B') { '^##\s+B-?(\d+)\b\s*[).:—–-]*\s*(.*)$' } else { '^##\s+(\d+)\b\s*[).:—–-]*\s*(.*)$' }
+    for ($i = 0; $i -lt $radky.Count; $i++) {
+        if ($zTabulky.Contains($i)) { continue }
+        $r = $radky[$i]
+        if ($r -match '^##\s') {
+            $m = [regex]::Match($r, $vzor)
+            if ($m.Success) {
+                $c = [int] $m.Groups[1].Value
+                if (-not $polozky.ContainsKey($c)) {
+                    $polozky[$c] = @{ Nazev = $m.Groups[2].Value.Trim(); Telo = [Collections.Generic.List[string]]::new() }
+                }
+                else {
+                    $polozky[$c].Telo.Add('')
+                    $polozky[$c].Telo.Add('### ' + $r.Substring(2).Trim())
+                }
+                $aktualni = $polozky[$c]
+                continue
+            }
+            $aktualni = $null
+        }
+        if ($null -ne $aktualni) { $aktualni.Telo.Add($r) } else { $obecne.Add($r) }
+    }
+    foreach ($c in @($tabulka.Keys)) {
+        if (-not $polozky.ContainsKey($c)) { $polozky[$c] = @{ Nazev = ''; Telo = [Collections.Generic.List[string]]::new() } }
+    }
+    return @{ Polozky = $polozky; Tabulka = $tabulka; Obecne = (($obecne -join "`n").Trim()) }
+}
+
+function New-MigrovanaPolozka {
+    param([string] $Prefix, [int] $Cislo, [hashtable] $Polozka, $ZTabulky, [string] $Zdroj)
+    $id = '{0}-{1}' -f $Prefix, $Cislo.ToString('000')
+    $telo = @($Polozka.Telo)
+    # Oddělovače a prázdné řádky na konci oddílu nejsou obsah položky.
+    $konec = $telo.Count
+    while ($konec -gt 0 -and ($telo[$konec - 1].Trim() -eq '' -or $telo[$konec - 1].Trim() -eq '---')) { $konec-- }
+    $zacatek = 0
+    while ($zacatek -lt $konec -and $telo[$zacatek].Trim() -eq '') { $zacatek++ }
+    $telo = if ($konec -gt $zacatek) { @($telo[$zacatek..($konec - 1)]) } else { @() }
+
+    $nazev = $Polozka.Nazev
+    $shrnuti = ''
+    if ($null -ne $ZTabulky) {
+        foreach ($k in @('Shrnutí', 'Název')) {
+            if ($ZTabulky.Contains($k)) { $shrnuti = [string] $ZTabulky[$k]; break }
+        }
+    }
+    if ([string]::IsNullOrWhiteSpace($nazev)) { $nazev = ($shrnuti -replace '\*\*', '').Trim() }
+    if ([string]::IsNullOrWhiteSpace($nazev)) { $nazev = '(bez názvu)' }
+    if ($nazev.Length -gt 140) { $nazev = $nazev.Substring(0, 140).TrimEnd() + '…' }
+
+    $puvodni = ''
+    if ($null -ne $ZTabulky -and $ZTabulky.Contains('Stav')) { $puvodni = [string] $ZTabulky['Stav'] }
+    if ([string]::IsNullOrWhiteSpace($puvodni)) {
+        $m = [regex]::Match(($telo -join "`n"), 'Stav\**\s*:\s*\**\s*([^*\n]+)')
+        if ($m.Success) { $puvodni = $m.Groups[1].Value.Trim().TrimEnd('.', ' ') }
+    }
+    if ([string]::IsNullOrWhiteSpace($puvodni)) { $puvodni = 'neuvedeno' }
+    $stav = Get-CilovyStav $puvodni
+
+    $r = [Collections.Generic.List[string]]::new()
+    $r.Add("# $id — $nazev")
+    $r.Add('')
+    $r.Add('| | |')
+    $r.Add('|---|---|')
+    $zapsano = '–'
+    if ($null -ne $ZTabulky) {
+        foreach ($k in @('Zadáno', 'Zapsáno')) { if ($ZTabulky.Contains($k)) { $zapsano = [string] $ZTabulky[$k]; break } }
+    }
+    if ($zapsano -eq '–') {
+        # Živé projekty nosí datum v první řádce oddílu: '*Zadáno 2026-09-21 (autor)*'.
+        $md = [regex]::Match((@($telo | Select-Object -First 6) -join "`n"),
+            '(?:Zadáno|Nahlášeno|Zapsáno)\**\s*:?\**\s*(\d{4}-\d{2}-\d{2})')
+        if ($md.Success) { $zapsano = $md.Groups[1].Value }
+    }
+    $r.Add("| **Zapsáno** | $zapsano |")
+    $r.Add("| **Zdroj** | $Zdroj |")
+    if ($null -ne $ZTabulky) {
+        foreach ($k in @($ZTabulky.Keys)) {
+            if ($k -in @('Stav', 'Shrnutí', 'Název', 'Zadáno', 'Zapsáno', '#', 'ID', '')) { continue }
+            $r.Add("| **$k** | $($ZTabulky[$k]) |")
+        }
+    }
+    # Položka hotová před 1.0.0 zadání Z-NNN mít nemusí; práce proběhla postaru.
+    $r.Add($(if ($stav -eq 'realizovano') { '| **Zadání** | před 1.0.0 |' } else { '| **Zadání** | – |' }))
+    $r.Add("| **Původní stav** | $($puvodni -replace '\|', '\|') |")
+    if ($stav -in @('odlozeno', 'zamitnuto')) {
+        $r.Add("| **Důvod** | převzato z původního stavu: $($puvodni -replace '\|', '\|') |")
+    }
+    $r.Add('')
+    if ($telo.Count -gt 0) { foreach ($x in $telo) { $r.Add($x) } }
+    else {
+        $r.Add('## Popis')
+        $r.Add('')
+        $r.Add("> $shrnuti")
+        $r.Add('')
+        $r.Add('*(Položka měla před migrací jen řádek v přehledové tabulce.)*')
+    }
+    return @{ Id = $id; Stav = $stav; Nazev = $nazev; Text = (($r -join "`n").TrimEnd() + "`n") }
+}
+
+function Split-Citace {
+    param([string] $Text)
+    $radky = @($Text.Replace("`r`n", "`n") -split "`n")
+    $start = 0
+    for ($i = 0; $i -lt $radky.Count; $i++) { if ($radky[$i] -match '^---\s*$') { $start = $i + 1; break } }
+    # Klíčem je číslo citace; [ordered] by int bral jako pozici, ne jako klíč.
+    $vysledek = [Collections.Generic.SortedDictionary[int, object]]::new()
+    $akt = $null
+    $odsazeni = 0
+    for ($i = $start; $i -lt $radky.Count; $i++) {
+        $r = $radky[$i]
+        $m = [regex]::Match($r, '^(\d+)\.\s(.*)$')
+        if ($m.Success) {
+            $c = [int] $m.Groups[1].Value
+            if (-not $vysledek.ContainsKey($c)) { $vysledek[$c] = [Collections.Generic.List[string]]::new() }
+            else { $vysledek[$c].Add('') }
+            $akt = $vysledek[$c]
+            $odsazeni = $r.Length - $m.Groups[2].Value.Length
+            $akt.Add($m.Groups[2].Value)
+            continue
+        }
+        if ($null -eq $akt) { continue }
+        if ($r.Length -ge $odsazeni -and $r.Substring(0, $odsazeni).Trim() -eq '') { $akt.Add($r.Substring($odsazeni)) }
+        else { $akt.Add($r.TrimStart()) }
+    }
+    return $vysledek
+}
+
 if ($Update) {
-    $stareChanges = Join-Path $targetRoot 'CHANGES.md'
-    $noveBacklog = Join-Path $targetRoot 'BACKLOG.md'
-    if ((Test-Path -LiteralPath $stareChanges -PathType Leaf) -and
-        -not (Test-Path -LiteralPath $noveBacklog -PathType Leaf)) {
-        $plan.Add(@{
-                Druh        = 'presun'
-                Relative    = 'CHANGES.md → BACKLOG.md'
-                Zdroj       = Assert-InsideTarget $stareChanges
-                Destination = Assert-InsideTarget $noveBacklog
-                Rendered    = $null
-            })
-        $migracniKroky.Add('CHANGES.md přejmenován na BACKLOG.md; obsah zůstal beze změny.')
+    $zdrojeMigrace = [ordered]@{}
+    foreach ($par in @(@('pozadavky', 'P', @('BACKLOG.md', 'CHANGES.md')), @('chyby', 'B', @('BUGS.md')))) {
+        $druh = $par[0]
+        $cilDir = Join-Path $targetRoot "dev/$druh"
+        $maPolozky = (Test-Path -LiteralPath $cilDir -PathType Container) -and
+            @(Get-ChildItem -LiteralPath $cilDir -Recurse -File -Filter "$($par[1])-*.md").Count -gt 0
+        foreach ($jmeno in $par[2]) {
+            $cesta = Join-Path $targetRoot $jmeno
+            if (-not (Test-Path -LiteralPath $cesta -PathType Leaf)) { continue }
+            if ($maPolozky) {
+                $zastarale.Add("$jmeno — evidence dev/$druh/ už položky má, soubor se nerozdělil; přenes zbytek ručně a smaž ho")
+                break
+            }
+            $zdrojeMigrace[$jmeno] = @{ Druh = $druh; Prefix = $par[1] }
+            break
+        }
+    }
+    if ($null -ne $staraCitace) {
+        $cesta = Join-Path $targetRoot $staraCitace
+        $cilCitaci = Join-Path $targetRoot $values['CITACE']
+        $maCitace = (Test-Path -LiteralPath $cilCitaci -PathType Container) -and
+            @(Get-ChildItem -LiteralPath $cilCitaci -File -Filter 'C-*.md').Count -gt 0
+        if ((Test-Path -LiteralPath $cesta -PathType Leaf) -and -not $maCitace) {
+            $zdrojeMigrace[$staraCitace] = @{ Druh = 'citace'; Prefix = 'C' }
+        }
+    }
+
+    if ($zdrojeMigrace.Count -gt 0) {
+        $jeGit = Test-Path -LiteralPath (Join-Path $targetRoot '.git')
+        if (-not $jeGit -and -not $Force) {
+            throw ("Migrace na 1.0.0 rozdělí a smaže $(@($zdrojeMigrace.Keys) -join ', '). Cíl není git " +
+                'repozitář, takže by nezůstala záloha. Zazálohuj projekt a spusť s -Force.')
+        }
+        if ($jeGit) {
+            $zmeny = @(& git -C $targetRoot status --porcelain -- @($zdrojeMigrace.Keys) 2>$null | Where-Object { $_ })
+            if ($zmeny.Count -gt 0 -and -not $Force) {
+                throw ("Migrace na 1.0.0 rozdělí a smaže soubory, které mají necommitnuté změny:`n" +
+                    ($zmeny -join "`n") + "`nCommitni je — git je záloha stavu před migrací — a spusť znovu.")
+            }
+            $headHash = (& git -C $targetRoot rev-parse --short HEAD 2>$null)
+        }
+    }
+
+    foreach ($jmeno in @($zdrojeMigrace.Keys)) {
+        $info = $zdrojeMigrace[$jmeno]
+        $zdroj = Join-Path $targetRoot $jmeno
+        $text = [IO.File]::ReadAllText($zdroj)
+
+        if ($info.Druh -eq 'citace') {
+            # Ne $citace: proměnné v PowerShellu nerozlišují velikost písmen a parametr -Citace
+            # má ValidatePattern, takže přiřazení slovníku by skript shodilo.
+            $mapaCitaci = Split-Citace $text
+            foreach ($c in @($mapaCitaci.Keys)) {
+                $radkyC = @($mapaCitaci[$c])
+                $konec = $radkyC.Count
+                while ($konec -gt 0 -and $radkyC[$konec - 1].Trim() -eq '') { $konec-- }
+                $obsah = @("# Citace $c", '', '| | |', '|---|---|', '| **Zapsáno** | před migrací na RBAD 1.0.0 |', '') +
+                    @(if ($konec -gt 0) { $radkyC[0..($konec - 1)] })
+                $rel = "$($values['CITACE'])/C-$($c.ToString('000')).md"
+                $plan.Add(@{ Druh = 'novy'; Relative = $rel; Destination = (Assert-InsideTarget (Join-Path $targetRoot $rel)); Rendered = (($obsah -join "`n") + "`n") })
+            }
+            $plan.Add(@{ Druh = 'smazat'; Relative = "$jmeno (rozdělen)"; Destination = (Assert-InsideTarget $zdroj); Rendered = $null })
+            $citaceMigrovany = $true
+            $migracniKroky.Add("$jmeno → $($values['CITACE'])/: $($mapaCitaci.Count) citací C-NNN.md.")
+            continue
+        }
+
+        $rozdeleno = Split-Evidence $text $info.Prefix
+        $pocty = @{}
+        foreach ($c in @($rozdeleno.Polozky.Keys | Sort-Object)) {
+            $zTab = if ($rozdeleno.Tabulka.ContainsKey($c)) { $rozdeleno.Tabulka[$c] } else { $null }
+            $pol = New-MigrovanaPolozka $info.Prefix $c $rozdeleno.Polozky[$c] $zTab "migrace z $jmeno"
+            $rel = "dev/$($info.Druh)/$($pol.Stav)/$($pol.Id)-$(ConvertTo-RbadSlug $pol.Nazev).md"
+            $plan.Add(@{ Druh = 'novy'; Relative = $rel; Destination = (Assert-InsideTarget (Join-Path $targetRoot $rel)); Rendered = $pol.Text })
+            $pocty[$pol.Stav] = 1 + $(if ($pocty.ContainsKey($pol.Stav)) { $pocty[$pol.Stav] } else { 0 })
+        }
+        if ($rozdeleno.Obecne) {
+            $rel = "dev/$($info.Druh)/obecne.md"
+            $obecneText = "# Obecné poznámky`n`n*(Text z $jmeno, který nepatřil k jedné položce; převzato při migraci na RBAD 1.0.0.)*`n`n" + $rozdeleno.Obecne + "`n"
+            $plan.Add(@{ Druh = 'novy'; Relative = $rel; Destination = (Assert-InsideTarget (Join-Path $targetRoot $rel)); Rendered = $obecneText })
+        }
+        $plan.Add(@{ Druh = 'smazat'; Relative = "$jmeno (rozdělen)"; Destination = (Assert-InsideTarget $zdroj); Rendered = $null })
+        $souhrn = (@('rozpracovano', 'realizovano', 'odlozeno', 'zamitnuto') | ForEach-Object {
+                "$_ $(if ($pocty.ContainsKey($_)) { $pocty[$_] } else { 0 })" }) -join ', '
+        $migracniKroky.Add("$jmeno → dev/$($info.Druh)/: $($rozdeleno.Polozky.Count) položek ($souhrn).")
+    }
+
+    foreach ($pozustatek in @('dev/agent-vyvojar.md', 'dev/OTEVRENE.md')) {
+        if (Test-Path -LiteralPath (Join-Path $targetRoot $pozustatek) -PathType Leaf) {
+            $zastarale.Add("$pozustatek — v RBAD 1.0.0 zaniká (DEV je subagent); přenes, co platí, a smaž ho")
+        }
+    }
+
+    # Kostra nové evidence, i když projekt neměl co rozdělit.
+    $novePlanovane = @($plan | ForEach-Object { $_.Destination })
+    $kostra = @()
+    foreach ($druh in @('pozadavky', 'chyby')) {
+        foreach ($st in @('rozpracovano', 'realizovano', 'odlozeno', 'zamitnuto')) { $kostra += "dev/$druh/$st/.gitkeep" }
+    }
+    $kostra += 'dev/changelog/nevydano/.gitkeep'
+    foreach ($rel in $kostra) {
+        $cesta = Assert-InsideTarget (Join-Path $targetRoot $rel)
+        $slozka = Split-Path -Parent $cesta
+        $uzJe = (Test-Path -LiteralPath $slozka -PathType Container) -or
+            @($novePlanovane | Where-Object { $_.StartsWith($slozka + [IO.Path]::DirectorySeparatorChar) }).Count -gt 0
+        if (-not $uzJe) { $plan.Add(@{ Druh = 'novy'; Relative = $rel; Destination = $cesta; Rendered = '' }) }
     }
 }
 
@@ -686,13 +999,16 @@ if ($Update) {
 # Pořadí klíčů musí být stabilní, jinak i -Update beze změn vyrobí jiný soubor
 # a v gitu z toho je šum, který se nedá odlišit od skutečné změny.
 $ulozene = [ordered]@{}
-foreach ($key in @('PROJEKT', 'POPIS', 'STACK', 'BUILD', 'TEST', 'KONCEPT', 'ARCHITEKTURA', 'CITACE', 'OTAZKY', 'VETEV_VYVOJ', 'VETEV_VYDANI')) {
+foreach ($key in @('PROJEKT', 'POPIS', 'STACK', 'BUILD', 'TEST', 'KONCEPT', 'ARCHITEKTURA', 'CITACE', 'OTAZKY', 'VETEV_VYVOJ', 'VETEV_VYDANI', 'DEV_MODEL', 'DEV_EFFORT', 'REV_MODEL', 'REV_EFFORT')) {
     $ulozene[$key] = $values[$key]
 }
 $serazeneHashe = [ordered]@{}
 foreach ($key in @($hashes.Keys | Sort-Object)) { $serazeneHashe[$key] = $hashes[$key] }
 $serazeneHlavicky = [ordered]@{}
-foreach ($key in @($hlavicky.Keys | Sort-Object)) { $serazeneHlavicky[$key] = $hlavicky[$key] }
+# Hlavičky, které RBAD už neřídí (BACKLOG.md a BUGS.md do 1.0.0), z manifestu vypadnou.
+foreach ($key in @($hlavicky.Keys | Where-Object { $SeedRizeneHlavicky -contains $_ } | Sort-Object)) {
+    $serazeneHlavicky[$key] = $hlavicky[$key]
+}
 $novyManifest = [ordered]@{
     RBAD       = 'https://local/_dev'
     verze       = $RBADVerze
@@ -717,7 +1033,7 @@ if ($PSCmdlet.ShouldProcess($targetRoot, "Zapsat $($plan.Count) souborů RBAD"))
             @{
                 cesta      = $_.Destination
                 existoval  = Test-Path -LiteralPath $_.Destination -PathType Leaf
-                presunutoZ = if ($_.Druh -eq 'presun') { $_.Zdroj } else { '' }
+                presunutoZ = ''
                 smazano    = ($_.Druh -eq 'smazat')
             }
         })
@@ -732,10 +1048,7 @@ if ($PSCmdlet.ShouldProcess($targetRoot, "Zapsat $($plan.Count) souborů RBAD"))
 
     try {
         foreach ($polozka in $plan) {
-            if ($polozka.Druh -eq 'presun') {
-                [IO.File]::Move($polozka.Zdroj, $polozka.Destination)
-            }
-            elseif ($polozka.Druh -eq 'smazat') {
+            if ($polozka.Druh -eq 'smazat') {
                 # Přesun do .rbad-bak, ne smazání: při chybě se soubor vrátí jako všechno ostatní.
                 Invoke-SOpakovanim { [IO.File]::Move($polozka.Destination, "$($polozka.Destination).rbad-bak") }
             }
@@ -766,6 +1079,18 @@ if ($PSCmdlet.ShouldProcess($targetRoot, "Zapsat $($plan.Count) souborů RBAD"))
     }
 
     Remove-JournalArtifacts $zurnalPolozky $zurnalPath
+
+    # Přehledy jsou odvozené ze souborů, takže se generují až nad zapsaným stavem. Kdyby tohle
+    # selhalo, nic se neztratí: přegeneruje je kterýkoli další zápis nástrojem.
+    foreach ($druh in @('pozadavky', 'chyby')) {
+        if (Test-Path -LiteralPath (Join-Path $targetRoot "dev/$druh") -PathType Container) {
+            $null = Update-RbadIndex -Root $targetRoot -Druh $druh
+        }
+    }
+    $slozkaCitaci = Join-Path $targetRoot $values['CITACE']
+    if ($citaceMigrovany -and (Test-Path -LiteralPath $slozkaCitaci -PathType Container)) {
+        Set-TextAtomic -Path (Join-Path $slozkaCitaci 'INDEX.md') -Text (New-RbadCitaceIndexText $slozkaCitaci)
+    }
 }
 
 # --- kontrola instrukčních souborů ---------------------------------------
@@ -821,22 +1146,12 @@ if ($bezZnacky.Count -gt 0) {
 }
 if ($migracniKroky.Count -gt 0) {
     Write-Host ''
-    Write-Host 'Migrace:'
+    Write-Host 'Migrace na 1.0.0 — velké soubory rozděleny na malé:'
     $migracniKroky | ForEach-Object { Write-Host "  > $_" -ForegroundColor Yellow }
-
-    # Odkazy na staré jméno v projektových souborech RBAD nepřepisuje – jsou to cizí data.
-    # Umí je ale najít, aby po migraci nezůstaly mrtvé odkazy.
-    $zbyle = [Collections.Generic.List[string]]::new()
-    foreach ($soubor in Get-ChildItem -LiteralPath $targetRoot -Recurse -File -Filter '*.md' -ErrorAction SilentlyContinue) {
-        if ($soubor.FullName -like '*\.git\*') { continue }
-        if ([IO.File]::ReadAllText($soubor.FullName) -match 'CHANGES\.md') {
-            $zbyle.Add($soubor.FullName.Substring($targetRoot.Length).TrimStart('\', '/').Replace('\', '/'))
-        }
-    }
-    if ($zbyle.Count -gt 0) {
+    if ($headHash) {
         Write-Host ''
-        Write-Warning 'Tyhle projektové soubory ještě odkazují na CHANGES.md; uprav je ručně:'
-        $zbyle | ForEach-Object { Write-Warning "  ~ $_" }
+        Write-Host "Původní soubory jsou v gitu naposledy v commitu $headHash; doporučený commit:"
+        Write-Host "  git add -A dev $($values['CITACE']) && git commit -m 'RBAD 1.0.0: evidence jako složky malých souborů (před migrací $headHash)'"
     }
 }
 if (-not $Update) {

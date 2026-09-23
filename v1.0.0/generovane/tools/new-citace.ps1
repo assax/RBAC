@@ -38,41 +38,9 @@ if (-not (Test-Path -LiteralPath $dir -PathType Container)) { throw "Chybí slo�
 
 . "$PSScriptRoot/rbad-lib.ps1"
 
-function Get-Citace {
-    param([string] $Slozka)
-    return @(Get-ChildItem -LiteralPath $Slozka -Filter 'C-*.md' -File |
-            Where-Object Name -match '^C-(\d{3,})\.md$' |
-            ForEach-Object { [pscustomobject]@{ Cislo = [int] ($_.Name -replace '^C-(\d+)\.md$', '$1'); Soubor = $_ } } |
-            Sort-Object Cislo)
-}
-
-function New-IndexCitaci {
-    param([string] $Slozka)
-    $r = [Collections.Generic.List[string]]::new()
-    $r.Add('<!-- Generuje tools/new-citace.ps1. Ručně se needituje. -->')
-    $r.Add('')
-    $r.Add('# Citace autora — přehled')
-    $r.Add('')
-    $r.Add('Doslovné výroky autora, jeden soubor na citaci. Odkazuje se na ně jako `cit. N`.')
-    $r.Add('Nepřepisují se, nepřečíslovávají ani nemažou.')
-    $r.Add('')
-    $r.Add('| # | Zapsáno | Začátek |')
-    $r.Add('|---|---|---|')
-    foreach ($c in Get-Citace $Slozka) {
-        $obsah = [IO.File]::ReadAllText($c.Soubor.FullName)
-        $zapsano = [string] (Get-RbadPole $obsah 'Zapsáno')
-        $prvni = [regex]::Match($obsah, '(?m)^>\s?(.*)$')
-        $zacatek = if ($prvni.Success) { $prvni.Groups[1].Value.Trim() } else { '' }
-        if ($zacatek.Length -gt 70) { $zacatek = $zacatek.Substring(0, 70).TrimEnd() + '…' }
-        $zacatek = $zacatek -replace '\|', '\|'
-        $r.Add("| $($c.Cislo) | $zapsano | [$zacatek]($($c.Soubor.Name)) |")
-    }
-    return ($r -join "`n") + "`n"
-}
-
 $pridano = 0
 Invoke-Serialized -Root $repoRoot -Telo {
-    $citace = @(Get-Citace $dir)
+    $citace = @(Get-RbadCitace $dir)
     $dalsi = if ($citace.Count -eq 0) { 1 } else { ($citace | Measure-Object -Property Cislo -Maximum).Maximum + 1 }
     $soubor = Join-Path $dir ('C-{0}.md' -f $dalsi.ToString('000'))
 
@@ -92,7 +60,7 @@ Invoke-Serialized -Root $repoRoot -Telo {
     if (-not $PSCmdlet.ShouldProcess($soubor, "Přidat citaci $dalsi")) { return }
     New-TextFileExclusive -Path $soubor -Text (($radky -join "`n") + "`n")
     try {
-        Set-TextAtomic -Path (Join-Path $dir 'INDEX.md') -Text (New-IndexCitaci $dir)
+        Set-TextAtomic -Path (Join-Path $dir 'INDEX.md') -Text (New-RbadCitaceIndexText $dir)
     }
     catch {
         Remove-Item -LiteralPath $soubor -Force -ErrorAction SilentlyContinue

@@ -1,36 +1,33 @@
 # Agent architekt
 
-> **Do tohoto souboru píše jen session architekt.** Vývojář ho pouze čte.
-> Vymezení role je v `AGENTS.md` § *Identita*.
+> **Do tohoto souboru píše jen `ARCH`.** Je to jeho paměť mimo kontext: po vyčištění session
+> začíná čtením tohohle souboru. Status je **delta, ne archiv** — historie patří do evidence a gitu.
 
 | | |
 |---|---|
 | **Volací znak** | `ARCH` |
-| **Drží roli** | — volné |
-| **Obsazeno od** | – |
-| **ID session** | – |
-| **Token** | – |
-| **Naposledy ožila** | – |
-| **Role** | návrh, rozhodnutí, zadání – **nesahá na kód** |
-| **Vlastní** | podle `AGENTS.md` § *Vlastnictví souborů* — kanonicky tam, kopie se sem nepíše |
+| **Model** | – |
 | **Poslední aktualizace** | {{DATUM}} |
-| **Stav** | projekt založen |
+| **Kontext naposledy** | – |
 
 ## Co dělám teď
 
 Nic rozdělaného.
 
-## Fronta
+## Rozpracovaná debata
 
-- prázdná
+- **Téma:** –
+- **Kde jsme:** –
+- **Co padlo a co se zamítlo (a proč):** –
+- **Další otázka na autora:** –
 
-## Soubory, které právě držím
+## Otevřené otázky na autora
 
-- žádné
+- žádné (otázky k položkám mají číslo `N.M` v `dev/pozadavky/` a `dev/chyby/`)
 
-## Žádosti na vývojáře
+## Běží
 
-- žádné
+- žádný sprint ani subagent
 
 ## Právě dokončené
 

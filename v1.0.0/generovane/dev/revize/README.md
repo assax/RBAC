@@ -2,12 +2,14 @@
 
 # Revize (`REV`) – nezávislá kontrola hotové práce
 
-Vymezení role je v `AGENTS.md` § *Revizor*. Tady je postup a šablona záznamu.
+Revizi dělá subagent `rbad-rev`, kterého spouští ARCH (`AGENTS.md` § *Subagenti*). Tady je
+postup a šablona záznamu.
 
 ## Kdo ji smí dělat
 
-**Jiný model v čerstvé session, ideálně od jiného dodavatele.** Revize provedená toutéž session,
-která práci dělala, **se nepočítá** – potvrdí vlastní předpoklady. Model, který kód psal, ho čte
+**Jiný model s čerstvým kontextem, ideálně od jiného dodavatele.** Subagent `rbad-rev` má čerstvý
+kontext sám od sebe a model nastavený jinak než ARCH. Revize provedená tím, kdo práci dělal,
+**se nepočítá** – potvrdí vlastní předpoklady. Model, který kód psal, ho čte
 s představou, jak má fungovat; revizor tu představu nemá, a proto zkouší vstupy, které autora
 nenapadly. To je celá hodnota téhle role.
 
@@ -31,10 +33,9 @@ Na hranicích, ne po každém sprintu – je to nejdražší role v procesu:
 | reprodukovat chování na dočasných kopiích | commitovat nebo pushovat |
 | hlásit rozpor mezi pravidly a skutečností | rozhodovat, co má produkt být |
 
-Opravy zařazuje **`ARCH`** jako `Z-NNN`, který vlastní; položku do `BUGS.md` nebo `BACKLOG.md`
-zapisuje **`DEV`** na jeho žádost, protože ty soubory vlastní (řádek 12 tabulky v `AGENTS.md`
-§ *Vlastnictví souborů*). Provádí je **`DEV`**. Záznam revize zůstává kanonickým zápisem
-o revizi samotné, ne o opravě.
+Nálezy zařazuje **`ARCH`**: založí chybu nebo požadavek (`new-polozka.ps1 -Zdroj 'revize R-NNN'`)
+a z nich zadání. Opravy provádí subagent `rbad-dev` ve sprintu. Záznam revize zůstává kanonickým
+zápisem o revizi samotné, ne o opravě.
 
 ## Nález musí být reprodukovatelný
 
@@ -88,8 +89,8 @@ U nepotvrzeného nálezu místo toho **Nepotvrzeno:** a důvod, proč reprodukce
 
 | Nález | Zařazeno jako | Stav |
 |---|---|---|
-| [P1] … | Z-NNN / BNNN | čeká |
+| [P1] … | B-NNN / P-NNN / Z-NNN | čeká |
 ```
 
 Poslední tabulku doplňuje **architekt** při zařazování nálezů; revizor ji nechává prázdnou.
-Je to jediné místo v `dev/revize/**`, kam architekt píše (řádek 5 tabulky vlastnictví).
+Je to jediné místo v `dev/revize/**`, kam architekt píše (tabulka v `AGENTS.md` § *Vlastnictví souborů*).
