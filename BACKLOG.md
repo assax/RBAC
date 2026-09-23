@@ -162,6 +162,34 @@ chyba:  kdokoli ─► bug ─► BUGS.md ────────────�
   zůstává DEV — ARCH hlásí žádostí ve statusu, autor zprávou `bug:`, DEV zapisuje (včetně
   kroků k reprodukci). Jeden zapisovatel = čísla `BNNN` se nesrazí.
 
+**Rozhodnutí autora 2026-09-23 — model:** *„BACKLOG a BUGS jsou jenom záznamy a zdroje požadavků
+buď na vývoj, nebo opravy. ARCH může se mnou 1000× iterovat, než je rozhodnuto, nebo on sám
+rozhodne o opravě nebo prostě o čemkoliv, ale VŽDY musí vzniknout ZADÁNÍ/TASK a pipeline vývoje
+je vždy stejná.“*
+
+```
+PŘED ZADÁNÍM — volné, iterativní                 PO ZADÁNÍ — vždy stejné
+vstup: chat · bug · revize · žádost projektu
+  → záznam v BACKLOG.md / BUGS.md                  ZADÁNÍ Z-NNN
+  → ARCH s autorem iteruje 0–1000×          ──►     ─► plán ─► sprint ─► vývoj ─► převzetí
+  → rozhodne autor, nebo ARCH sám
+```
+
+Tím rozhodnuto:
+
+- **36.5 → ano:** `BACKLOG.md` a `BUGS.md` jsou jen evidence a zdroj požadavků, ne vstup sprintu.
+- **Rozhodnutí smí udělat i ARCH**, o čemkoli. **Mění to dnešní pravidlo** v `AGENTS.md`
+  (třída „změna chování, formátu, rozsahu → rozhoduje autor“) — při zapracování upravit.
+- **Branou je zadání**, fáze před ním nejsou předepsané (iterace, rozbor, citace dle potřeby);
+  fáze po něm jsou pevné.
+
+Doporučení revizora k tomu: pole **`Rozhodl: autor / ARCH`** v hlavičce zadání — jedno slovo,
+ale zpětně je vidět, co rozhodl autor a co ARCH za něj.
+
+Stále otevřené: 36.4 (šablona zadání pro chybu), 36.6 (vynucení nástroji), 36.7 (rozběhnuté
+položky), 36.9 (vlastník `BACKLOG.md`), 36.10 (plán sprintu = `FRONTA.md`?), 36.12 (zapisovatel
+`BUGS.md`).
+
 ---
 
 ## 35 — průběh sprintu se nedá zpětně zjistit
