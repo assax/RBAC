@@ -31,8 +31,8 @@ activityDiagram {
 
 legend top left
   <b>Aktéři a značky</b>
-  |<#E4E2DA>  Autor  | vstupy a rozhodnutí |
-  |<#D8D4FA>  ARCH  | mozek, orchestrátor — nejsilnější model |
+  |<#E4E2DA>  Autor  | obsah a rozhodnutí (~90 %) |
+  |<#D8D4FA>  ARCH  | forma, kritik, orchestrátor — nejsilnější model |
   |<#C5EBDD>  DEV  | svaly — slabší kódovací model |
   |<#DCEEFB>  artefakt  | → zapisuje · ← čte |
   |<#FAEEDA>  nejasné  | nerozhodnuté místo |
@@ -43,8 +43,8 @@ endlegend
 ' 1. VSTUPY — kdokoli, cokoli
 ' =====================================================================
 start
-:Vstup
-<size:11>podnět v chatu · „bug:“ · rozhodnutí</size>
+:Vstup — obsah
+<size:11>poznámky v chatu kdykoli, i neuspořádaně · „bug:“ · rozhodnutí</size>
 <size:11>(další: nález revize, žádost jiného projektu)</size>
 <size:10><color:#888780>36.1 vstup nerozhoduje — vždy skončí zadáním</color></size>; <<autor>>
 
@@ -84,7 +84,9 @@ else (změna / úprava)
 endif
 
 repeat
-  :Rozbor požadavku; <<arch>>
+  :Dá vstupu formu
+  <size:11>strukturuje, co autor řekl; rozbor</size>
+  <size:10><color:#888780>36.22</color></size>; <<arch>>
   note right #DCEEFB
     → BACKLOG.md / BUGS.md — rozbor, otázky N.M
     ← concept/**, ARCHITEKTURA.md
@@ -100,19 +102,20 @@ repeat
     end note
   else (ne)
   endif
-  :Oponuje
-  <size:11>rozpor s konceptem, cena, riziko</size>
-  <size:10><color:#888780>36.16</color></size>; <<arch>>
-  if (Kdo rozhoduje?) then (autor — nové chování,\nrozsah, priority)
+  :Kriticky se doptává — otravně
+  <size:11>vydoluje detaily, podrobnosti a rozhodnutí;</size>
+  <size:11>navrhuje, rozporuje obsah: koncept, cena, riziko</size>
+  <size:10><color:#888780>36.16 · 36.22</color></size>; <<arch>>
+  if (Kdo rozhoduje?) then (autor — obsah, chování,\nrozsah, priority (~90 %))
     :Rozhodne, nebo pošle
     ARCH na další kolo; <<autor>>
     note right #DCEEFB
       → concept/citace-autora.md — rozhodnutí jako citace
       → BACKLOG.md / BUGS.md — odpovědi N.M
     end note
-  else (ARCH — oprava, technika,\nupřesnění v mezích konceptu)
+  else (ARCH — jen implementační\ndetail)
     :Rozhodne sám
-    <size:10><color:#888780>36.13</color></size>; <<arch>>
+    <size:10><color:#888780>36.13 (zúženo)</color></size>; <<arch>>
     note right #DCEEFB
       → BACKLOG.md / BUGS.md — rozhodnutí a důvod
     end note

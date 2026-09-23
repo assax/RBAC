@@ -281,6 +281,19 @@ Otevřené (oranžově v diagramu), s doporučením:
 - **36.21 — Vydání?** Doporučení: pokyn dává autor, ARCH připraví (co jde do verze, číslo),
   DEV provede (CHANGELOG, tag) — mozek rozhodne, svaly udělají.
 
+**Rozhodnutí autora 2026-09-23 — role ARCH vůči autorovi:** *„Do chatu píšu poznámky kdykoliv,
+zmateně. ARCH má za úkol být kritický a otravný a vydolovat ze mě detaily, podrobnosti,
+rozhodnutí. Já poskytuju obsah, on formu, a může do toho obsahu kecat, navrhovat, rozporovat,
+ale finální rozhodnutí je v 90 % na mně; ARCH může vyřešit implementační detaily.“*
+
+- **36.22 — ARCH jako kritický vyšetřovatel:** vstup autora je neuspořádaný a průběžný; ARCH
+  mu dává formu, **aktivně se doptává** na detaily a rozhodnutí, navrhuje a rozporuje. Nečeká,
+  až autor řekne všechno sám. Zpřísňuje 36.16 (oponování).
+- **36.13 — upraveno (zúženo):** konečné rozhodnutí o obsahu je **u autora** (~90 %); ARCH sám
+  rozhoduje **jen implementační detaily**. Dřívější „opravy, technické věci a upřesnění v mezích
+  konceptu“ neplatí. Pole `Rozhodl` v zadání zůstává.
+- **Obsah × forma:** autor vlastní obsah, ARCH formu (citace, záznamy, koncept, zadání).
+
 ---
 
 ## 35 — průběh sprintu se nedá zpětně zjistit
