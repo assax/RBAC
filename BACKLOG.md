@@ -222,6 +222,29 @@ Nové otázky:
 - **36.15 — Co je kanál pro ARCH.** Doporučení: sekce *Žádosti na architekta* v `dev/agent-vyvojar.md`
   (existuje, zapisuje jen DEV, ARCH čte) + živá zpráva jako budíček. Žádný nový soubor.
 
+**Rozhodnutí autora 2026-09-23 — hranice ARCH / DEV:** *„ARCH končí tam, kde DEV začíná; poslední
+akce ARCH je go sprint, do té doby je vše ARCH. Je orchestrátor: zpracovává požadavky, plánuje,
+oponuje, zařazuje do sprintu, staví sprint. ARCH je mozek, DEV jsou svaly.“*
+
+```
+ARCH — mozek: vstupy ► zpracuje ► oponuje ► rozhodne/iteruje ► zadání ► plán ► staví sprint ► GO
+DEV — svaly:                                                                         ► vývoj ► stav sprintu ► hotovo
+ARCH:                                                                  převzetí ◄──────────────────────────────┘
+```
+
+Důsledky pro zapracování:
+
+- **Oponování je povinnost ARCH:** před rozhodnutím upozorní na rozpor s konceptem, cenu, riziko.
+- **Převzetí je znovu ARCH** (výklad revizora — autor nepopřel/k potvrzení).
+
+Nové / upravené otázky:
+
+- **36.16 — Kdo zakládá sprint?** Doporučení: ARCH spustí `new-sprint.ps1` (záznam s rozsahem
+  a zadáním, řádek v `SPRINTY.md`) a dá „go“; tím záznam přechází na DEV, který zapisuje stav
+  a sprint uzavře. Předávka je vidět i na vlastnictví souboru.
+- **36.14 upraveno podle „mozek / svaly“:** `ARCHITEKTURA.md` → ARCH (návrh je mozek; DEV posílá
+  trvalá technická rozhodnutí kanálem); `CHANGELOG.md` → DEV (záznam provedeného, vzniká u kódu).
+
 ---
 
 ## 35 — průběh sprintu se nedá zpětně zjistit
