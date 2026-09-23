@@ -116,6 +116,35 @@ Z rozhodnutí plynou otázky — k potvrzení autorem:
 - **36.7 — Rozběhnuté položky?** Doporučení: platí jen pro nové požadavky; co už je
   v `BUGS.md` a `BACKLOG.md` rozebrané, dostane zadání až ve chvíli, kdy se na to půjde.
 
+**Rozhodnutí autora 2026-09-23 — jedna cesta, víc vstupů:** *„může být více cest, jak se tam
+dostane: chat > citace > návrh > backlog > řešení > rozhodnutí > koncept a zadání/task > plán
+sprintu > sprint > vývoj“.* Vstupy (chat, `bug:`, nález revize, žádost z jiného projektu, nápad
+agenta) se liší, fáze jsou společné:
+
+| # | Fáze | Kdo (návrh) | Artefakt | Dnes |
+|---|---|---|---|---|
+| 1 | podnět | autor | chat | ano |
+| 2 | citace | ARCH | `concept/citace-autora.md` | ano |
+| 3 | návrh | ARCH | návrh pochopení a postupu | jen chat / poznámka pod citací |
+| 4 | backlog | viz 36.9 | položka `BACKLOG.md` | jen změny, vlastní DEV |
+| 5 | řešení | DEV | technický rozbor, otázky N.M | ano, v položce |
+| 6 | rozhodnutí | autor | odpovědi N.M | ano |
+| 7 | koncept + zadání | ARCH | `concept/**`, `Z-NNN` | ano |
+| 8 | plán sprintu | viz 36.10 | pořadí a obsah sprintů | částečně (`FRONTA.md`) |
+| 9 | sprint | DEV | `dev/sprint-NNN` | ano |
+| 10 | vývoj | DEV | kód, commity | ano |
+
+Otevřené otázky (doporučení revizora):
+
+- **36.8 — Backlog i pro chyby?** Ano: jeden `BACKLOG.md` se sloupcem *Typ* (chyba / změna /
+  úprava), `BUGS.md` zaniká. Vyžaduje migraci projektů (symbolon má 19 chyb v `BUGS.md`).
+- **36.9 — Kdo vlastní `BACKLOG.md`?** ARCH (zakládá položku, návrh, rozhodnutí); DEV úzká
+  výjimka na oddíl *Řešení*.
+- **36.10 — Plán sprintu?** Je to `FRONTA.md` s jasnější rolí; ARCH určuje, které zadání jde
+  do kterého sprintu a v jakém pořadí. Nový soubor ne.
+- **36.11 — Přeskakování fází?** Nepřeskakuje se nic, ale fáze smí být krátká (u chyby návrh
+  jednou větou); pevné fáze umožní kontrolu nástrojem.
+
 ---
 
 ## 35 — průběh sprintu se nedá zpětně zjistit
