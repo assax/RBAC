@@ -30,6 +30,7 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 34 | 2026-09-23 | **Spotřeba tokenů se nezaznamenává** — v symbolonu naposledy sprint 013 (18. 9.), od 014 prázdné; pole je nepovinné a ptá se na odhad při založení, ne na skutečnost při uzavření. Na poli stojí `MERENI.md` | čeká |
 | 33 | 2026-09-23 | **Po zahájení sprintu se rozchází stav zadání a registr** — v symbolonu dvakrát po sobě (Z-011, Z-012): task přejde na `v práci`, registr zůstane `čeká` a `check-dev` hlásí chybu; `new-sprint.ps1` registr nesrovná a v cyklu DEV není krok se `sync-zadani` | čeká |
 | 32 | 2026-09-23 | **Hook na vlastnictví padá a při dvou rolích nic nekontroluje** — `check-vlastnictvi.ps1` přiřadí `$null` do `[ValidateSet]` parametru; hlavně ale neumí zjistit, která session commituje ([REQUESTS.md](REQUESTS.md), ARCH symbolonu) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.3 |
 | 31 | 2026-09-23 | **Instalátor nepozná zastaralou hlavičku RBAD od ruční úpravy** — hlavička `dev/zadani/README.md` v symbolonu se vrátila na šablonu z 0.10.1 (otisk přesně sedí na starý manifest), a `-Update` ji přesto odmítl jako ruční změnu; pomohl jen `-Force` | čeká |
@@ -66,6 +67,37 @@ s `OpenOrCreate` a po uvolnění ho nesmaže.
 i když proces spadne. Čekající proces pak může dostat `UnauthorizedAccessException`
 (soubor ve stavu čekajícího smazání), takže smyčka zámku ji musí chytat stejně jako
 `IOException`. Do `seed/.gitignore` to nepatří: skrýt smetí neznamená neudělat ho.
+
+---
+
+## 34 — spotřeba tokenů se nezaznamenává
+
+**Zadáno:** 2026-09-23 (autor si všiml, že ARCH symbolonu tokeny nevykazuje). **Stav:** čeká.
+
+Stav v symbolonu: pole *Tokeny* je vyplněné naposledy ve sprintu 013
+(`≈ 120 000 (14 997 786 → 14 878 000)`), v dalších dvanácti sprintech chybí. Na tom poli stojí
+metrika v [MERENI.md](MERENI.md) — od 18. 9. se tedy neměří nic.
+
+Příčina je v RBAD, ne v projektu:
+
+1. Šablona (`dev/README.md`) pole výslovně označuje za **nepovinné** — „jen pokud je údaj dostupný“.
+2. Ptá se **ve špatnou chvíli**: `new-sprint.ps1 -TokenEstimate` chce odhad při založení,
+   skutečnou spotřebu zná agent až na konci a `close-sprint.ps1` na ni nemá parametr.
+
+Sprint 013 ukazuje, že měřit to jde: agent si při založení a uzavření přečte zbývající
+rozpočet tokenů, který vidí v kontextu, a zapíše rozdíl.
+
+*Návrh:*
+- `new-sprint.ps1 -TokenyStart <zbývá>` a `close-sprint.ps1 -TokenyKonec <zbývá>`; spotřebu
+  spočítá skript, ne model. Zapíše do hlavičky „Tokeny: N (start → konec)“.
+- Pole přestane být „nepovinné“: kde údaj dostupný není, zapíše se `nedostupné` a proč.
+  Prázdné pole pak `check-dev` hlásí jako upozornění u uzavřených sprintů.
+- Sčítání přes víc session v jednom sprintu (ARCH + DEV) zatím neřešit — měří se session,
+  která sprint vede.
+
+**Otázka 34.1:** Mají se do sprintu počítat i tokeny ARCH, který zadání připravoval, nebo jen
+DEV, který sprint vede? Doporučení: jen DEV — ARCH práce na zadání se dá měřit zvlášť a smíchat
+obojí by znehodnotilo metriku tokenů na řádek kódu.
 
 ---
 
