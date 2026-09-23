@@ -145,6 +145,23 @@ Otevřené otázky (doporučení revizora):
 - **36.11 — Přeskakování fází?** Nepřeskakuje se nic, ale fáze smí být krátká (u chyby návrh
   jednou větou); pevné fáze umožní kontrolu nástrojem.
 
+**Rozhodnutí autora 2026-09-23 — cesta chyby:** *„kdokoliv (já, ARCH, DEV) > bug > BUGS.md >
+řešení > rozhodnutí > zadání/task > plán > sprint > vývoj“.* Tím jsou rozhodnuté:
+
+- **36.8 → ne:** `BUGS.md` zůstává, chyby mají vlastní vstup a do `BACKLOG.md` nejdou.
+- **36.11 → vyřešeno jinak:** počáteční fáze se liší podle vstupu, od *řešení* dál je cesta
+  společná a nepřeskakuje se nic.
+
+```
+změna:  autor ─► citace ─► návrh ─► BACKLOG ─┐
+                                              ├─► řešení ─► rozhodnutí ─► zadání ─► plán ─► sprint ─► vývoj
+chyba:  kdokoli ─► bug ─► BUGS.md ────────────┘
+```
+
+- **36.12 — Kdo zapisuje do `BUGS.md`, když chybu hlásí kdokoli?** Doporučení: vlastníkem
+  zůstává DEV — ARCH hlásí žádostí ve statusu, autor zprávou `bug:`, DEV zapisuje (včetně
+  kroků k reprodukci). Jeden zapisovatel = čísla `BNNN` se nesrazí.
+
 ---
 
 ## 35 — průběh sprintu se nedá zpětně zjistit
