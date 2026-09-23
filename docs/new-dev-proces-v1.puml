@@ -1,0 +1,224 @@
+' Nový proces vývoje v RBAD — návrh v1 k revizi autorem
+'
+' Stav: NÁVRH. Kreslí rozhodnutí autora z 2026-09-23 zapsaná v BACKLOG.md, položka 36.
+' Ještě není zapracováno do pravidel ani nástrojů — to bude RBAD 0.15.0 po revizi.
+' Dnešní (0.14.3) proces je v docs/prubeh-vyvoje.puml.
+'
+' Poznámky „36.x“ u kroků odkazují na rozhodnutí, ze kterého krok vychází, aby šel
+' zkontrolovat jeden po druhém. Oranžové poznámky jsou místa, která rozhodnutá nejsou.
+
+@startuml new-dev-proces-v1
+title Nový proces vývoje v RBAD — návrh v1 (k revizi)\nARCH je mozek (nejsilnější model), DEV jsou svaly (slabší kódovací model) · hranicí je „go sprint“
+
+skinparam defaultFontName Segoe UI
+skinparam shadowing false
+skinparam ArrowColor #555555
+skinparam ActivityBorderColor #555555
+skinparam ActivityDiamondBackgroundColor #F4F4F2
+skinparam NoteBorderColor #888780
+skinparam NoteBackgroundColor #F8F8F6
+skinparam NoteFontSize 11
+skinparam SwimlaneTitleFontStyle bold
+
+|#F1EFE8|Autor|
+|#EEEDFE|ARCH — mozek, orchestrátor|
+|#E1F5EE|DEV — svaly|
+
+' =====================================================================
+' 1. VSTUPY — kdokoli, cokoli
+' =====================================================================
+|Autor|
+start
+:Vstup
+<size:11>podnět v chatu · „bug:“ · rozhodnutí</size>
+<size:11>(další vstupy: nález revize, žádost</size>
+<size:11>jiného projektu, eskalace DEV kanálem)</size>;
+note left
+  <b>36.1</b> vstup nerozhoduje —
+  vždy skončí zadáním
+end note
+
+' =====================================================================
+' 2. ARCH ZPRACUJE — volná fáze, iterace
+' =====================================================================
+|ARCH — mozek, orchestrátor|
+:Vyzvedne vstup
+<size:11>chat, nebo kanál DEV</size>;
+note right
+  <b>36.15 · 36.17</b> kanál DEV → ARCH:
+  žádosti, chyby i eskalace problémů;
+  + živá zpráva jako budíček
+end note
+
+if (Je to výrok autora?) then (ano)
+  :Citace doslova
+  <size:11>new-citace.ps1 → cit. N</size>;
+else (ne)
+endif
+
+if (Chyba, nebo změna?) then (chyba)
+  :Záznam do BUGS.md
+  <size:11>kroky, očekávaný a skutečný stav</size>;
+else (změna / úprava)
+  :Záznam do BACKLOG.md;
+endif
+note right
+  <b>36.5 · 36.8 · 36.9 · 36.12</b>
+  BACKLOG i BUGS jsou jen záznamy
+  a zdroje požadavků; vlastní je ARCH,
+  DEV do nich nepíše
+end note
+
+repeat
+  :Rozbor požadavku;
+  if (Je v tom rutina?) then (ano — průzkum kódu,\nměření, mechanické kroky)
+    :Deleguje na DEV;
+    |DEV — svaly|
+    :Provede a vrátí výsledek
+    <size:11>fakta, ne rozhodnutí</size>;
+    |ARCH — mozek, orchestrátor|
+    note right
+      <b>36.18</b> ARCH nedělá rutinu,
+      deleguje ji na DEV
+    end note
+  else (ne)
+  endif
+  :Oponuje
+  <size:11>rozpor s konceptem, cena, riziko</size>;
+  note right
+    <b>36.16 (výklad)</b> oponování
+    je povinnost ARCH
+  end note
+  if (Kdo rozhoduje?) then (autor — nové chování,\nrozsah, priority)
+    |Autor|
+    :Rozhodne, nebo pošle
+    ARCH na další kolo;
+    |ARCH — mozek, orchestrátor|
+  else (ARCH — oprava, technika,\nupřesnění v mezích konceptu)
+    :Rozhodne sám
+    <size:11>do zadání pole Rozhodl</size>;
+    note right
+      <b>36.13</b> hranice pravomoci ARCH
+    end note
+  endif
+repeat while (Rozhodnuto?) is (ne — další iterace\n0–1000×)
+->ano;
+
+if (Výsledek rozhodnutí?) then (nedělat)
+  :Záznam v registru uzavřen
+  <size:11>s důvodem</size>;
+  note right #FAEEDA
+    <b>Nerozhodnuto:</b> stav pro zamítnutý
+    nebo odložený požadavek
+    (dnes jen „čeká“ / „hotovo“)
+  end note
+  stop
+else (dělat)
+endif
+
+' =====================================================================
+' 3. ARCH PŘIPRAVÍ ZADÁNÍ A SPRINT — pevná pipeline
+' =====================================================================
+:Koncept a architektura
+<size:11>concept/ — co a proč, pokud se mění obsah</size>
+<size:11>ARCHITEKTURA.md — pokud je to technické</size>;
+note right
+  <b>36.14</b> ARCHITEKTURA.md patří ARCH
+end note
+
+:Zadání Z-NNN — VŽDY
+<size:11>plná šablona, nebo krátká pro chybu</size>
+<size:11>Zdroj: BNNN / BACKLOG N · Rozhodl: autor / ARCH</size>
+<size:11>stav čeká · Revize 1</size>;
+note right
+  <b>36.1 · 36.4</b> zadání vždy;
+  krátká šablona pro chybu
+  <b>36.7</b> staré záznamy dostanou
+  zadání, až se na ně jde
+end note
+
+:Registr zadání
+<size:11>sync-zadani.ps1</size>;
+
+:Plán
+<size:11>FRONTA.md — pořadí, co jde do kterého sprintu</size>;
+note right
+  <b>36.10</b> plán sprintu = FRONTA.md
+end note
+
+:Staví sprint
+<size:11>new-sprint.ps1 · rozsah jen Z-NNN</size>;
+note right
+  <b>36.6</b> nástroj odmítne sprint bez zadání
+  <b>36.16</b> sprint zakládá ARCH
+end note
+
+:<b>GO sprint</b>
+<size:11>předání DEV + přihlášení k oznámení o dokončení</size>;
+note right
+  <b>Hranice ARCH / DEV</b>
+  poslední akce ARCH;
+  záznam sprintu přechází na DEV
+end note
+
+' =====================================================================
+' 4. DEV VYVÍJÍ — od „go“ dál
+' =====================================================================
+|DEV — svaly|
+:Převezme sprint
+<size:11>task → v práci; odteď zapisuje stav sprintu</size>;
+
+repeat
+  :Kód · lokální testy · commit vlastních cest
+  <size:11>hook check-vlastnictvi.ps1</size>;
+  if (Ví jistě, co dál?) then (ano — vratná volba\nv mezích zadání)
+    :Pokračuje;
+  else (ne — neví, nemůže rozhodnout,\nchybí údaj, chyba mimo rozsah)
+    :ESKALUJE do kanálu pro ARCH
+    <size:11>přesná otázka nebo popis problému;</size>
+    <size:11>dotčenou část odloží, dělá ostatní</size>;
+    note right
+      <b>36.17</b> DEV si nesmí vymýšlet
+      ani odhadovat — slabší model;
+      rozhoduje silnější ARCH
+      ————
+      <b>ARCH vyzvedne:</b> odpoví,
+      doplní zadání (Revize +1),
+      nebo založí nový vstup
+    end note
+  endif
+repeat while (Cíl hotový?) is (ne)
+->ano;
+
+:CHANGELOG — Nevydáno;
+note right
+  <b>36.14</b> CHANGELOG.md patří DEV
+end note
+:close-sprint.ps1
+<size:11>výsledek, archiv · task → hotovo</size>;
+:check-dev.ps1 a oznámení ARCH;
+
+' =====================================================================
+' 5. ARCH PŘEVEZME
+' =====================================================================
+|ARCH — mozek, orchestrátor|
+if (Ověří proti „Hotovo, když“) then (sedí)
+  :Převzato;
+else (nesedí)
+  :Vráceno
+  <size:11>důvod do Výsledku, další sprint</size>;
+  note right #FAEEDA
+    <b>Nerozhodnuto:</b> vrácení = nový sprint
+    nad týmž zadáním, nebo znovuotevření?
+  end note
+endif
+
+:Další sprint z plánu,
+nebo vydání;
+note right #FAEEDA
+  <b>Nerozhodnuto:</b> kdo vydává —
+  ARCH rozhodne a DEV provede?
+  (dnes: na pokyn autora, provádí DEV)
+end note
+stop
+@enduml

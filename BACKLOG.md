@@ -31,7 +31,7 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 37 | 2026-09-23 | **Session držitele role nejde spolehlivě oslovit** — jméno „Symbolon DEV“ má víc session (živá + staré Remote Control), `[ref]` živé se mění po restartu; status role neuvádí adresu ([REQUESTS.md](REQUESTS.md), ARCH symbolonu) | čeká |
-| 36 | 2026-09-23 | **Rozcestí podnětu a schválení zadání bez pravidla** — není určeno, kdy jde podnět přes rozbor v `BACKLOG.md` a kdy rovnou do `Z-NNN`, co autor schvaluje, a sebestačnost zadání nikdo nekontroluje. **36.1 rozhodnuto: vždy zadání**; otázky 36.4–36.7 | čeká na odpovědi |
+| 36 | 2026-09-23 | **Rozcestí podnětu a schválení zadání bez pravidla** — není určeno, kdy jde podnět přes rozbor v `BACKLOG.md` a kdy rovnou do `Z-NNN`, co autor schvaluje, a sebestačnost zadání nikdo nekontroluje. **36.1 rozhodnuto: vždy zadání**; model úplný, návrh procesu k revizi | rozhodnuto, čeká na zapracování |
 | 35 | 2026-09-23 | **Průběh sprintu se nedá zpětně zjistit** — deník je záměrně zakázaný a náhrada „průběh je v gitu“ nefunguje: práce bývá jeden commit a v okně sprintu jsou cizí commity ze sdíleného stromu | čeká |
 | 34 | 2026-09-23 | **Spotřeba tokenů se nezaznamenává** — v symbolonu naposledy sprint 013 (18. 9.), od 014 prázdné; pole je nepovinné a ptá se na odhad při založení, ne na skutečnost při uzavření. Na poli stojí `MERENI.md` | čeká |
 | 33 | 2026-09-23 | **Po zahájení sprintu se rozchází stav zadání a registr** — v symbolonu dvakrát po sobě (Z-011, Z-012): task přejde na `v práci`, registr zůstane `čeká` a `check-dev` hlásí chybu; `new-sprint.ps1` registr nesrovná a v cyklu DEV není krok se `sync-zadani` | čeká |
@@ -244,6 +244,42 @@ Nové / upravené otázky:
   a sprint uzavře. Předávka je vidět i na vlastnictví souboru.
 - **36.14 upraveno podle „mozek / svaly“:** `ARCHITEKTURA.md` → ARCH (návrh je mozek; DEV posílá
   trvalá technická rozhodnutí kanálem); `CHANGELOG.md` → DEV (záznam provedeného, vzniká u kódu).
+
+**Odpověď autora 2026-09-23 („ok“) — rozhodnuto podle doporučení:**
+
+- **36.7 → (b):** rozpracované položky dostanou zadání až ve chvíli, kdy se na ně půjde.
+- **36.13:** ARCH rozhodne sám opravy, technické věci a upřesnění v mezích konceptu; nové
+  chování, rozsah a priority rozhoduje autor. Zadání nese pole `Rozhodl`.
+- **36.14:** `ARCHITEKTURA.md` → ARCH, `CHANGELOG.md` → DEV.
+- **36.15:** kanál pro ARCH = sekce *Žádosti na architekta* ve statusu DEV + živá zpráva.
+- **36.16:** sprint zakládá ARCH (`new-sprint.ps1`) a dá „go“; záznam pak přechází na DEV.
+
+Model je úplný. Návrh procesu nakreslen k revizi autorem v
+[docs/new-dev-proces-v1.puml](docs/new-dev-proces-v1.puml); zapracování (0.15.0) čeká na
+„pusť sprint“.
+
+**Rozhodnutí autora 2026-09-23 — eskalace a delegace:** *„DEV potřebuje mít kanál, kde řeší
+problémy. DEV si nesmí vymýšlet odpovědi; pokud neví nebo nemůže rozhodnout, musí eskalovat
+na ARCH. DEV je slabší kódovací model, ARCH je vždy silnější, zpravidla nejlepší. Zároveň ARCH
+by pokud možno neměl dělat rutinní věci a delegovat je na DEV.“*
+
+- **36.17 — Eskalace:** DEV sám rozhoduje jen to, co ví jistě a je vratné v mezích zadání.
+  Cokoli jiného (neví, nemůže rozhodnout, chybí údaj, chyba mimo rozsah) **eskaluje** do kanálu
+  pro ARCH s přesnou otázkou, dotčenou část odloží a dělá ostatní. Odhadovat a vymýšlet nesmí.
+  Kanál je týž jako v 36.15 — žádosti, chyby i eskalace.
+- **36.18 — Delegace:** ARCH nedělá rutinu (průzkum kódu, měření, mechanické kroky), deleguje
+  ji na DEV; DEV vrací fakta, ne rozhodnutí.
+- **Modely:** ARCH obsazuje nejsilnější dostupný model, DEV slabší kódovací. Pravidla to mají
+  říct výslovně, protože z toho plyne 36.17 i 36.18.
+
+Otevřené (oranžově v diagramu), s doporučením:
+
+- **36.19 — Zamítnutý nebo odložený požadavek?** Doporučení: stavy `zamítnuto` a `odloženo`
+  v `BACKLOG.md` i `BUGS.md`, vždy s důvodem; nic se nemaže.
+- **36.20 — Vrácení po převzetí?** Doporučení: nový sprint nad týmž zadáním (uzavřený sprint se
+  neotevírá, jak platí dnes); zadání se vrací do `v práci`, důvod jde do Výsledku.
+- **36.21 — Vydání?** Doporučení: pokyn dává autor, ARCH připraví (co jde do verze, číslo),
+  DEV provede (CHANGELOG, tag) — mozek rozhodne, svaly udělají.
 
 ---
 
