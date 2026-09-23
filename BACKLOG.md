@@ -30,6 +30,7 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 35 | 2026-09-23 | **Průběh sprintu se nedá zpětně zjistit** — deník je záměrně zakázaný a náhrada „průběh je v gitu“ nefunguje: práce bývá jeden commit a v okně sprintu jsou cizí commity ze sdíleného stromu | čeká |
 | 34 | 2026-09-23 | **Spotřeba tokenů se nezaznamenává** — v symbolonu naposledy sprint 013 (18. 9.), od 014 prázdné; pole je nepovinné a ptá se na odhad při založení, ne na skutečnost při uzavření. Na poli stojí `MERENI.md` | čeká |
 | 33 | 2026-09-23 | **Po zahájení sprintu se rozchází stav zadání a registr** — v symbolonu dvakrát po sobě (Z-011, Z-012): task přejde na `v práci`, registr zůstane `čeká` a `check-dev` hlásí chybu; `new-sprint.ps1` registr nesrovná a v cyklu DEV není krok se `sync-zadani` | čeká |
 | 32 | 2026-09-23 | **Hook na vlastnictví padá a při dvou rolích nic nekontroluje** — `check-vlastnictvi.ps1` přiřadí `$null` do `[ValidateSet]` parametru; hlavně ale neumí zjistit, která session commituje ([REQUESTS.md](REQUESTS.md), ARCH symbolonu) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.3 |
@@ -67,6 +68,30 @@ s `OpenOrCreate` a po uvolnění ho nesmaže.
 i když proces spadne. Čekající proces pak může dostat `UnauthorizedAccessException`
 (soubor ve stavu čekajícího smazání), takže smyčka zámku ji musí chytat stejně jako
 `IOException`. Do `seed/.gitignore` to nepatří: skrýt smetí neznamená neudělat ho.
+
+---
+
+## 35 — průběh sprintu se nedá zpětně zjistit
+
+**Zadáno:** 2026-09-23 (autor). **Stav:** čeká. Souvisí s 34 — obě mění `close-sprint.ps1`.
+
+Průběžný deník je v RBAD **záměrně zakázaný** (`dev/README.md`: „Průběžný deník, prázdný plán,
+nestihnuté body ani poznámky se nevedou“) — psal ho model a stál tokeny; podle [MERENI.md](MERENI.md)
+spadla režie mezi sprinty z ~124 % na ~22 % práce, když se nepsalo, co není nutné.
+Předpoklad byl, že průběh zůstane v gitu, protože se commituje často a málo.
+
+Na sprintu 022 symbolonu ten předpoklad neplatí dvakrát:
+
+1. **Implementace je jeden commit** (`6537ce8`, 22 minut, 31 souborů). „Commituj často“ nic nehlídá.
+2. **Okno sprintu obsahuje cizí commity** — migraci RBAD (`9d03998`) a zadání ARCH (`24088cf`).
+   `git log` od založení po uzavření vrací práci celého repa, ne sprintu; statistika je zkreslená.
+
+*Návrh — průběh doplní skript, ne model:*
+- `close-sprint.ps1` vygeneruje sekci `## Průběh` z gitu: commity z okna sprintu, **bez cizích**
+  (podle pravidel vlastnictví z `check-vlastnictvi.ps1` — vypadnou generované soubory a práce
+  ARCH), u každého čas, zpráva a počet souborů; k tomu délka a tokeny (položka 34).
+- Model do sekce nepíše, takže režie, kvůli které se deník zakázal, se nevrací.
+- Vyjde-li průběh na jediný commit, skript to zapíše jako upozornění.
 
 ---
 
