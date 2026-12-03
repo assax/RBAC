@@ -35,8 +35,8 @@ RBAD na to jde čtyřmi principy:
 |---|---|---|
 | **autor** | ty | obsah a rozhodnutí — asi 90 % všech rozhodnutí je tvých |
 | **ARCH** | jediná stálá session, nejsilnější model | formu: zapisuje, rozebírá, kriticky se doptává, píše zadání, staví sprinty, přebírá výsledky |
-| **DEV** | subagent `rbad-dev`, slabší kódovací model | jeden sprint s čistým kontextem: kód, testy, commity; co neví, eskaluje |
-| **REV** | subagent `rbad-rev`, jiný model než ARCH | nezávislou revizi na hranicích; nic neopravuje |
+| **DEV** | subagent `rbad-dev`, slabší kódovací model | jeden sprint s čistým kontextem: kód, testy, commity, odevzdání; co neví, eskaluje |
+| **REV** | Codex, pracant jiného dodavatele, nebo subagent `rbad-rev` s jiným modelem než DEV | nezávislou revizi po každém sprintu s kódem; nic neopravuje, necommituje |
 
 **Mluvíš jen s ARCH.** Píšeš mu kdykoli a klidně neuspořádaně. Jeho práce je dát tomu formu
 a být **kritický a otravný**: doptávat se na detaily, navrhovat, rozporovat cenu i riziko. Konečné
@@ -48,30 +48,99 @@ a každý sprint začíná s čistou hlavou.
 ## Jak proteče jeden kus práce
 
 1. **Vstup.** Poznámka v chatu, `bug:`, rozhodnutí, nález revize. ARCH zapíše tvůj výrok doslova
-   jako citaci (`new-citace.ps1`) a založí požadavek nebo chybu (`new-polozka.ps1`).
+   jako citaci (`new-citace.ps1`) a založí záznam evidence (`new-zaznam.ps1`) jednoho ze čtyř druhů:
+   chyba `BUG`, nové chování `REQ`, otevřené rozhodnutí nebo dluh `GAP`, návrh řešení `SPEC`.
 2. **Rozbor — tolik kol, kolik je potřeba.** ARCH dává vstupu formu, rutinu (průzkum kódu, měření)
-   deleguje na subagenta a doptává se tě. Otázky mají stálá čísla `N.M`, takže odpovídáš čísly.
-3. **Rozhodnutí.** Nedělat → položka jde do `odlozeno/` nebo `zamitnuto/` s důvodem (`set-stav.ps1`).
-   Dělat → koncept, architektura a **zadání `Z-NNN`, vždy** — i pro jednořádkovou opravu.
-4. **Sprint.** ARCH ho založí (`new-sprint.ps1`) s **cílem napsaným jednou větou**, zkontroluje zadání
-   (cíl, „Hotovo, když“, opsané hodnoty, „Mimo rozsah“, Podklady) a dá **GO = spustí subagenta**.
-5. **Vývoj.** Subagent pracuje v krátkém cyklu kód → testy → commit. Co neví jistě, **eskaluje**:
-   zastaví se a vrátí otázku. ARCH odpoví, nebo se zeptá tebe, a subagenta obnoví.
-   Ty mezitím dál mluvíš s ARCH.
-6. **Uzavření.** Subagent spustí `close-sprint.ps1`: záznam do archivu, stav zadání a úlomek změn
-   pro CHANGELOG. Skončí závěrečnou zprávou.
-7. **Převzetí.** ARCH zapíše měření (`set-mereni.ps1` — tokeny, volání, doba, eskalace), ověří výsledek
-   proti „Hotovo, když“ a projde průběh subagenta. Sedí → zadání `převzato`, požadavek `realizovano/`.
-   Nesedí → drobnost opraví obnovený subagent, větší vada vede k opravě zadání a novému sprintu.
-8. **Vydání** na tvůj pokyn: ARCH připraví obsah a číslo, subagent spustí `vydani.ps1`, který složí
+   deleguje na subagenta a doptává se tě. Otázka stojí přímo u věty, které se týká (`Qn`), a odkazuje
+   se na ni číslem (`REQ-00083 Q2`). ARCH smí odpověď navrhnout, ale návrh nese značku `(návrh, AI)`
+   a za tvou odpověď se nepočítá. Otevřené otázky vypíše `get-otazky.ps1`.
+3. **Rozhodnutí.** Nedělat → záznam jde do `odlozeno/` nebo `zamitnuto/` s důvodem (`set-stav.ps1`).
+   Dělat → u větší věci ji schválíš: `set-stav.ps1` zapíše schválení jen s citací tvého výroku
+   a u specifikace `SPEC` až po revizi návrhu. Pak koncept, architektura a **zadání `Z-NNN`, vždy** —
+   i pro jednořádkovou opravu. `GAP` smí skončit samotným rozhodnutím.
+4. **Sprint = dávka zadání.** Na „pusť sprint“ ARCH zařadí **všechna připravená zadání** (výchozí
+   strop 5), určí pořadí, sprint založí (`new-sprint.ps1`), zkontroluje zadání (cíl, „Hotovo, když“,
+   opsané hodnoty, „Mimo rozsah“, Podklady, Ověření) a dá **GO = spustí subagenta**. Sprint nad
+   jediným zadáním jen na tvůj výslovný pokyn.
+5. **Vývoj.** Subagent dělá zadání postupně: kód → testy → **dílčí ověření dotčené části** → **právě
+   jeden commit** `Z-NNN: <název zadání>` → zápis (`set-zadani.ps1`, ten jméno commitu ověří). Oprava
+   má vlastní commit `Z-NNN: oprava <co>`. Co neví jistě, **eskaluje**; eskalace nad jedním zadáním sprint
+   nezastaví, subagent pokračuje dalším. Ty mezitím dál mluvíš s ARCH.
+6. **Odevzdání.** Po posledním zadání subagent pustí **jednou plné ověření**. Při regresi opraví
+   všechny nálezy, pouští jen dotčená dílčí ověření, dokud neprojdou, a pak plné ověření znovu —
+   jednou na celou dávku oprav. Potom sprint **odevzdá** (`close-sprint.ps1 -Faze odevzdani`):
+   výsledek plného ověření a úlomek změn pro CHANGELOG; záznam zůstane otevřený. Nástroj odmítne
+   odevzdání, když hotové zadání nemá právě jeden commit `Z-NNN: …`. Procesní zápisy commitne jako
+   `Sprint NNN: odevzdáno` a skončí závěrečnou zprávou.
+7. **Revize a uzavření.** Sprint, který změnil kód, projde **revizí** jiným modelem (§ *Revize po
+   každém sprintu*). ARCH nálezy zařadí, P1 nechá opravit v témže sprintu a opravu ověří reprodukcí.
+   Pak sprint **uzavře** (`close-sprint.ps1 -Faze uzavreni`) a záznam jde do archivu. Sprint bez
+   změny kódu uzavře bez revize s důvodem. Po úspěšném uzavření ARCH commitne uzávěrku
+   (`Sprint NNN: uzavřeno`) a **pushne vývojovou větev** — oba příkazy nástroj vypíše. Jedno
+   uzavření = jeden push; subagenti nepushují nikdy.
+8. **Převzetí — po zadáních.** ARCH zapíše měření (`set-mereni.ps1` — tokeny, volání, doba,
+   eskalace), každé zadání ověří proti „Hotovo, když“ a projde průběh subagenta. Sedí → zadání
+   `převzato`, zdrojový záznam `realizovano/`. Nesedí → vrací se jen to jedno: drobnost opraví
+   obnovený subagent, větší vada vede k opravě zadání a jde do dalšího sprintu.
+9. **Vydání** na tvůj pokyn: ARCH připraví obsah a číslo, subagent spustí `vydani.ps1`, který složí
    úlomky do `CHANGELOG.md`.
 
-### Proč „sprint = jeden cíl“
+### Proč „sprint = dávka zadání“
 
-Subagent má čistý kontext jen tehdy, když řeší jednu věc. Tři nesouvisející funkce v jednom sprintu
-by si kontext předávaly, eskalace k jedné by blokovala ostatní a sprint by nešel převzít ani vrátit
-jako celek. Test je jednoduchý: **jde cíl napsat jednou větou?** Výjimkou je dávka drobných chyb
-v jedné oblasti, protože každý start subagenta něco stojí.
+Sprint s jedním zadáním není sprint, ale fronta — a plné ověření pak běží po každém úkolu. V symbolonu
+to 1. 10. 2026 znamenalo sedm sprintů za den, každý s plným během e2e (≈ 220 scénářů v Electronu).
+Dávka to obrací: **dílčí ověření po každém zadání, plné jednou na konci** (BACKLOG 41).
+
+Co za to platíme a jak se to drží na uzdě:
+
+- **Kontext jednoho subagenta.** Pět zadání v jednom kontextu je víc než jedno. Proto strop
+  (výchozí 5), commit po každém zadání a tabulka *Průběh zadání* v záznamu sprintu — skončí-li
+  běh dřív, nový subagent naváže a nezačíná znovu.
+- **Hledání viníka.** Plné ověření selže nad pěti změnami najednou. Proto má každé zadání právě
+  jeden commit `Z-NNN: …` (opravy vlastní `Z-NNN: oprava …`) a záznam sprintu drží mapu zadání →
+  commity. Jména se hlídají dřív, než na commit cokoli odkáže: hash se zapisuje do zadání a revize
+  se váže na revidovaný commit, takže commity zpětně slučovat nejde (BACKLOG 57).
+- **Nestabilní testy.** Scénář, který v plném běhu selže, se nejdřív zopakuje izolovaně. Projde-li,
+  je to nestabilita, ne regrese, a kód se kvůli ní neopravuje.
+- **Smyčka bez konce.** Po třech neúspěšných bězích plného ověření (nastavitelné) subagent
+  další kolo nepouští a eskaluje.
+- **Převzetí po zadáních.** Jedno nepovedené zadání neblokuje ostatní; eskalace nad jedním
+  zadáním sprint nezastaví.
+
+Paralelní subagenti ve vlastních worktree jsou možný další krok, ne součást tohohle: nejdřív je
+potřeba změřit, kolik času sprintu bere vývoj a kolik ověřování.
+
+### Revize po každém sprintu
+
+Model, který kód psal, ho čte s představou, jak má fungovat. Revizor tu představu nemá, a proto zkouší
+vstupy, které autora nenapadly. V symbolonu našly tři revize od Codexu na 234 sprintů sedm nálezů
+P1, pokaždé při zelených testech; revize „na hranicích“ běžela v praxi skoro nikdy. Proto od 1.0.0
+běží **po každém sprintu, který změnil kód** (BACKLOG 56):
+
+1. DEV sprint odevzdá; v tu chvíli nepíše, takže revizor čte ustálený strom.
+2. ARCH připraví revizi (`new-revize.ps1 -Priprav`): číslo `R-NNN`, rozsah commitů od poslední
+   platné revize, snímek stromu a jeden vstupní soubor. Revizor dostane kód, zadání sprintu
+   a architekturu; záznam sprintu, evidenci, koncept ani citace ne — co autor chtěl, má znát jen
+   ze zadání.
+3. Revizora bere ARCH v pořadí, které projekt nastavil (`install.ps1 -RevCesty`, výchozí
+   `codex,susceptor,subagent`): Codex CLI, pracant jiného dodavatele přes susceptor, nebo subagent
+   `rbad-rev`. Všechny cesty dostanou tentýž vstup a vrátí tentýž záznam. Cesta jiného dodavatele
+   posílá kód projektu ven; projekt, kde to nejde, má jen `subagent`.
+4. ARCH revizi uzavře (`new-revize.ps1 -Zaver`): nástroj ověří, že záznam má povinné části
+   skutečně vyplněné (prázdná šablona ani prázdné „Místo:“ neprojde) a že revizor nic nezměnil mimo
+   `dev/revize/`. Jen platná revize se zapíše do záznamu sprintu.
+5. ARCH každý nález zařadí: opravit teď, odložit, zamítnout, nebo k autorovi. **P1 se opraví
+   v témže sprintu** (záznam `BUG`, opravné zadání, `new-sprint.ps1 -Pridat … -Nalez R-NNN Nk`) a ARCH
+   opravu ověří reprodukcí z nálezu; nová revize se nespouští, opravy uvidí revizor příštího sprintu.
+   Opravné zadání jde do sprintu jen s vazbou na nález; nová práce bez ní by chtěla novou revizi.
+   Zamítnout P1 smíš jen ty.
+6. Až má každý nález zařazení a P1 jsou opravená, ARCH sprint uzavře.
+
+Revize tím stojí na kritické cestě každého sprintu: dokud sprint čeká na revizi a opravy, další nejde
+založit. Proto se měří (doba revize, nálezy podle priority) a proto je sprint dávka, ne jedno zadání.
+
+Stejný nástroj dělá **revizi návrhu**: specifikaci `SPEC` nejde schválit bez revize, jejíž záznam
+nese otisk jejího textu. ARCH specifikaci napsal sám, takže ji kontrolovat nemá.
 
 ### Proč subagent nesmí hádat
 
@@ -98,19 +167,22 @@ k tomu musí být kdykoli připravený:
 koncept/                      co se staví a proč               ARCH
 koncept/citace/C-NNN.md       doslovné výroky autora           ARCH
 ARCHITEKTURA.md               jak je to postavené              ARCH
-dev/pozadavky/<stav>/P-NNN    požadavky, stav = složka         ARCH
-dev/chyby/<stav>/B-NNN        chyby, stav = složka             ARCH
+dev/evidence/<druh>/<stav>/   REQ, BUG, GAP, SPEC              ARCH
 dev/zadani/Z-NNN, FRONTA.md   zadání a plán                    ARCH
 dev/agent-architekt.md        status a rozpracovaná debata     ARCH
 dev/SPRINTY.md, sprinty/      sprinty                          nástroje
+dev/revize/R-NNN              záznamy revizí                   revizor, zařazení ARCH
 dev/changelog/nevydano/       úlomky změn                      subagent přes nástroj
 src/ tests/ docs/ build       kód                              subagent
 CHANGELOG.md                  snapshot do vydané verze         nástroj při vydání
 AGENTS.md, tools/, .claude/   generuje RBAD                    nikdo
 ```
 
-Stav požadavku a chyby je **složka**: `rozpracovano/`, `realizovano/`, `odlozeno/`, `zamitnuto/`.
-Kdo hledá otevřené, vylistuje jednu složku. Nic se nemaže; přehled `INDEX.md` generují nástroje.
+Stav záznamu evidence je **složka**: `rozpracovano/`, `realizovano/`, `odlozeno/`, `zamitnuto/`;
+přesněji ho říká pole **Stav** (třeba `schválený`, `řeší se`). Kdo hledá otevřené, vylistuje jednu
+složku. Číslo má pět číslic a vlastní řadu pro každý druh (`REQ-00083`), odkazuje se jen číslem.
+Nic se nemaže; přehled `INDEX.md` generují nástroje. Pravidla jsou v `dev/evidence/README.md`
+projektu.
 
 ## Co hlídají nástroje
 
@@ -120,14 +192,17 @@ by si ho musel celý načíst do kontextu.
 | Nástroj | K čemu |
 |---|---|
 | `new-citace.ps1` | citace autora jako `C-NNN.md`, číslo se nebere z paměti |
-| `new-polozka.ps1` | nový požadavek `P-NNN` nebo chyba `B-NNN`, přehled |
-| `set-stav.ps1` | změna stavu = přesun do složky (`git mv`); odložení a zamítnutí jen s důvodem |
+| `new-zaznam.ps1` | nový záznam `REQ`, `BUG`, `GAP` nebo `SPEC`, číslo pod zámkem, přehled |
+| `set-stav.ps1` | změna stavu = pole Stav a přesun do složky (`git mv`); odložení a zamítnutí jen s důvodem, schválení jen s citací autora (u `SPEC` i s revizí návrhu) |
+| `get-otazky.ps1` | otevřené otázky `Qn` a otevřené `GAP` napříč evidencí; ARCH ho pouští po vyčištění kontextu |
 | `sync-zadani.ps1` | registr zadání z hlaviček; `-Check` ohlásí rozejití |
-| `new-sprint.ps1` | sprint nad `Z-NNN` s cílem jednou větou, zadání → `v práci` |
-| `close-sprint.ps1` | uzavření sprintu, stav a výsledek zadání, úlomek změn |
+| `new-sprint.ps1` | sprint nad dávkou `Z-NNN` v pořadí práce, kontrola zdroje zadání, zadání → `v práci`; jediné zadání jen s `-Jedine`; po revizi `-Pridat … -Nalez` (oprava k nálezu) a `-Vratit … -Nalez` (oprava nálezu neprošla) |
+| `set-zadani.ps1` | po každém zadání: stav, commit a dílčí ověření do zadání i do průběhu sprintu; ověří, že commit se jmenuje `Z-NNN: …` |
+| `close-sprint.ps1` | dvě fáze: odevzdání (DEV — výsledek a počet běhů plného ověření, úlomek změn, jeden commit za zadání) a uzavření (ARCH — po revizi a zařazení nálezů; vypíše commit uzávěrky a push) |
+| `new-revize.ps1` | revize ve třech krocích: připraví vstup a snímek stromu, pustí Codex, ověří záznam a strom |
 | `set-mereni.ps1` | tokeny, volání, doba a eskalace subagenta; další běh po obnovení přičte |
 | `vydani.ps1` | složí úlomky do `CHANGELOG.md` pod číslo verze |
-| `check-dev.ps1` | invarianty `dev/` — sprinty, zadání, evidence, přehledy |
+| `check-dev.ps1` | invarianty `dev/` — sprinty, zadání, evidence, přehledy; bez otevřeného sprintu upozorní na nepushnuté commity vývojové větve |
 | `check-vlastnictvi.ps1`, `install-hooks.ps1` | pre-commit hook: commit nesmí míchat vlastníky |
 | `rbad-lib.ps1` | knihovna: zámek, bezpečný zápis, přehledy |
 
@@ -156,8 +231,9 @@ vlastní RBAD; pod ní projektová data, kterých se `-Update` nedotkne. Ruční
 instalátor podle otisků v manifestu `dev/.rbad.json` a aktualizaci **zastaví**. Celá aktualizace
 běží jako transakce: při chybě se projekt vrátí do stavu před spuštěním.
 
-Přechod z 0.x rozseká velké soubory na malé se zachovanými čísly; zálohou je git, proto migrace
-odmítne necommitnuté změny.
+Přechod z 0.x rozseká velké soubory na malé záznamy evidence se zachovanými čísly; zálohou je git,
+proto migrace odmítne necommitnuté změny a otevřený sprint. Původní číslo zůstane v poli
+**Původní ID** a nástroje ho přeloží.
 
 ## Co RBAD vědomě neřeší
 

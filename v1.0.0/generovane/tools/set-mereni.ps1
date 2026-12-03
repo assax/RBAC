@@ -20,7 +20,7 @@ Počet eskalací je ukazatel kvality zadání: čím víc, tím děravější za
 [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Low')]
 param(
     [Parameter(Mandatory)]
-    [ValidatePattern('^\d{1,3}$')]
+    [ValidatePattern('^\d+$')]
     [string] $Sprint,
 
     [Parameter(Mandatory)] [ValidateRange(0, [long]::MaxValue)] [long] $Tokeny,
@@ -42,7 +42,7 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 . "$PSScriptRoot/rbad-lib.ps1"
 $devDir = Join-Path $repoRoot 'dev'
-$cislo = ([int] $Sprint).ToString('000')
+$cislo = ([long] $Sprint).ToString('000')
 
 function Get-Cislo {
     param([string] $Hodnota)

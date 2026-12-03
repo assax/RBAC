@@ -25,13 +25,14 @@ sprint spouští čerstvého subagenta, který práci provede a skončí.
 | Kdo | Co je | Dělá |
 |---|---|---|
 | **autor** | člověk | dává obsah a rozhoduje (~90 %) |
-| **ARCH** | stálá session, nejsilnější model | formu: citace, požadavky, chyby, rozbor, koncept, architektura, zadání, sprinty, převzetí; kriticky se doptává |
-| **DEV** | subagent `rbad-dev`, slabší kódovací model, čistý kontext na sprint | kód, testy, commity, uzavření sprintu; co neví, eskaluje |
-| **REV** | subagent `rbad-rev`, jiný model než ARCH | nezávislou revizi; nic neopravuje |
+| **ARCH** | stálá session, nejsilnější model | formu: citace, evidence, rozbor, koncept, architektura, zadání, sprinty, zařazení nálezů revize, převzetí; kriticky se doptává |
+| **DEV** | subagent `rbad-dev`, slabší kódovací model, čistý kontext na sprint | kód, testy, commity, odevzdání sprintu; co neví, eskaluje |
+| **REV** | Codex, pracant jiného dodavatele, nebo subagent `rbad-rev` s jiným modelem než DEV | nezávislou revizi po každém sprintu s kódem; nic neopravuje |
 
-Kolem toho: vstup vždy skončí zadáním `Z-NNN`, sprint má jeden cíl, zadání se před GO kontroluje,
+Kolem toho: vstup vždy skončí zadáním `Z-NNN`, sprint je dávka zadání (dílčí ověření po každém,
+plné jednou na konci), zadání se před GO kontroluje, sprint s kódem projde před uzavřením revizí,
 ARCH pracuje s vědomím, že mu kontext jednou skončí, a **co roste s časem, je složka malých
-souborů** — požadavky, chyby i citace. Deterministické kroky dělají skripty.
+souborů** — evidence `REQ`, `BUG`, `GAP`, `SPEC` i citace. Deterministické kroky dělají skripty.
 
 ## Použití
 
@@ -64,11 +65,16 @@ Nanečisto (nic nezapíše):
 | `-Popis` | výzva k doplnění | úvod `AGENTS.md` |
 | `-Stack` | výzva k doplnění | `AGENTS.md`, `ARCHITEKTURA.md` |
 | `-Build`, `-Test` | výzva k doplnění | pravidlo lokálního ověřování, definice subagenta |
+| `-TestDilci` | výzva k doplnění | vzor příkazu dílčího ověření dotčené části (po každém zadání) |
+| `-TestPlny` | hodnota `-Test` | příkaz plného ověření (jednou na konci sprintu) |
+| `-SprintMax`, `-KolOprav` | `5`, `3` | strop zadání ve sprintu; strop neúspěšných běhů plného ověření |
 | `-Koncept` | `koncept` | zdroj pravdy o obsahu — složka, nebo jediný soubor |
 | `-Architektura` | `ARCHITEKTURA.md` | zdroj pravdy o architektuře — soubor, nebo složka |
-| `-Citace`, `-Otazky` | `koncept/citace`, `koncept/otevrene-otazky.md` | složka citací, soubor otázek; `vypnuto` je nezaloží |
+| `-Citace` | `koncept/citace` | složka citací; `vypnuto` ji nezaloží a schválení se pak zapisuje doslovným výrokem (`set-stav.ps1 -Vyrok`) místo `-Citace` |
+| `-Otazky` | – | **zaniklo v 1.0.0**: otázky jsou záznamy `GAP` a `Qn` u textu; instalátor parametr přijme, ohlásí a nic s ním neudělá |
 | `-DevModel`, `-DevEffort` | `sonnet`, `medium` | `.claude/agents/rbad-dev.md` |
-| `-RevModel`, `-RevEffort` | `fable`, `high` | `.claude/agents/rbad-rev.md` |
+| `-RevModel`, `-RevEffort` | `fable`, `high` | `.claude/agents/rbad-rev.md`; `-RevModel` shodný s `-DevModel` instalátor odmítne (obejít jde `-Force`) |
+| `-RevCesty` | `codex,susceptor,subagent` | cesty k revizorovi v pořadí, ve kterém je ARCH zkouší; `codex` a `susceptor` posílají kód jinému dodavateli, projekt, jehož kód ven nesmí, má jen `subagent` |
 | `-VetevVyvoj`, `-VetevVydani` | `dev`, `main` | pravidla větví |
 | `-Update` | – | přegeneruje procesní soubory a provede migraci |
 | `-Force` | – | přepíše i ručně změněné generované soubory |
@@ -79,11 +85,11 @@ Nanečisto (nic nezapíše):
 
 ```
 AGENTS.md                      ← projektová část za značkou RBAD:PROJEKTOVA-CAST se zachovává
-dev/README.md  dev/revize/README.md  dev/pozadavky/README.md  dev/chyby/README.md
+dev/README.md  dev/revize/README.md  dev/evidence/README.md  dev/evidence/sablony/{req,bug,gap,spec}.md
 dev/zadani/README.md           ← registr za značkou se zachovává
 .claude/agents/rbad-dev.md  .claude/agents/rbad-rev.md
-tools/rbad-lib.ps1  new-citace  new-polozka  set-stav  sync-zadani  new-sprint  close-sprint
-      set-mereni  vydani  check-dev  check-vlastnictvi  install-hooks
+tools/rbad-lib.ps1  new-citace  new-zaznam  set-stav  get-otazky  sync-zadani  new-sprint  set-zadani
+      close-sprint  new-revize  set-mereni  vydani  check-dev  check-vlastnictvi  install-hooks
 ```
 
 **Seed** (`v1.0.0/seed/`, jen při instalaci; hlavičky `CHANGELOG.md` a `FRONTA.md` řídí RBAD):
@@ -91,21 +97,71 @@ tools/rbad-lib.ps1  new-citace  new-polozka  set-stav  sync-zadani  new-sprint  
 ```
 CLAUDE.md  README.md  CHANGELOG.md  ARCHITEKTURA.md  .gitattributes
 dev/agent-architekt.md  dev/SPRINTY.md  dev/zadani/FRONTA.md  dev/sprinty/  dev/revize/
-dev/pozadavky/<stav>/  dev/chyby/<stav>/  dev/changelog/nevydano/
-<koncept>/README.md  <koncept>/01-cile.md  <koncept>/otevrene-otazky.md  <citace>/INDEX.md
+dev/evidence/{req,bug,gap,spec}/<stav>/  dev/changelog/nevydano/
+<koncept>/README.md  <koncept>/01-cile.md  <citace>/INDEX.md
 ```
+
+Instalátor navíc hlídá `dev/revize/.gitignore` s řádkem `prace/`: pracovní data revizí nepatří do gitu.
+Soubor není generovaný, projekt si do něj smí připsat vlastní pravidla.
 
 **Manifest** `dev/.rbad.json` — verze RBAD, použité hodnoty a otisky generovaných souborů.
 Podle otisků `-Update` pozná ručně změněný soubor a **nepřepíše** ho; vypíše varování. Změnu pak
-přenes do RBAD a spusť `-Update` znovu.
+přenes do RBAD a spusť `-Update` znovu. Manifest si pamatuje i **dřívější otisky** (`predchozi`):
+soubor vrácený na podobu z dřívější verze RBAD (typicky obnovený z gitu) není ruční úprava
+a přepíše se bez `-Force`.
 
-### Migrace z 0.x na 1.0.0
+### Převod existujícího projektu — řez, ne fúze
 
-`-Update` z `v1.0.0` rozseká `BACKLOG.md`, `BUGS.md` a `citace-autora.md` na soubory
-`P-NNN`, `B-NNN` a `C-NNN` **se zachovanými čísly**; stav položky určí podle původního textu.
-Všechno běží v jedné transakci. Migrace odmítne soubory s necommitnutými změnami a projekt mimo
-git (bez `-Force`), protože záloha stavu před migrací je git. Na konci vypíše commit, ve kterém
-jsou původní soubory naposledy. Ověřeno na klonu symbolonu: 94 požadavků, 19 chyb, 18 citací.
+Projekt, který už jede podle vlastního, ručně vedeného procesu (vlastní `AGENTS.md`, `CHANGES.md`,
+`BUGS.md`, sprinty), se na RBAD **nepřevádí položku po položce**. Starý proces se ukončí a nový začne
+čistě; převezme se jen to, co je znalost o produktu (BACKLOG 42, ověřeno na susceptoru).
+
+1. **Bod řezu.** Commit a tag na posledním stavu starého procesu. Stará evidence a záznamy zůstanou
+   jen v historii gitu. Pracuj na samostatné větvi (nebo v `git worktree`), ať původní zůstane netknutý.
+2. **Smazat starý proces** přes `git rm`: ručně psaný `AGENTS.md`, evidence (`CHANGES.md`, `BUGS.md`,
+   `BACKLOG.md`), celé `dev/`. Originál `AGENTS.md` si nech mimo repo jako podklad pro krok 4.
+3. **Čistá instalace** — běžná, bez `-Force`; kolize už nejsou. Existující dokumenty zapoj parametry:
+   koncept v jednom souboru `-Koncept CONCEPT.md`, architektura popsaná v README `-Architektura README.md`
+   a citace mimo koncept `-Citace dev/citace`. Otevřené otázky ze starého procesu založ jako `GAP`
+   (`tools/new-zaznam.ps1 -Druh gap`).
+4. **Převzít znalost o produktu — to dělá model nebo člověk, ne skript.** Z původních pravidel do
+   *Zásad projektu* jen to, co platí o produktu (jak se zkouší, co se nesmí, architektonické hranice,
+   nástroje vydání); procesní oddíly vypustit celé. Kolize, které řez nevyřeší (vlastní skript vydání ×
+   úlomky změn), založit jako první požadavek nového procesu.
+5. **Dočistit:** do `CHANGELOG.md` vložit hlavičku RBAD se značkou nad historii verzí, opravit odkazy
+   na smazané soubory, do *Zásad projektu* jednou větou, kam míří stará čísla (`CHANGES 17`, `B008`)
+   v kódu a changelogu. `tools/check-dev.ps1`, `tools/install-hooks.ps1` a jeden commit.
+
+Nový projekt s **existujícími dokumenty** (koncept, poznámky) se založí běžnou instalací; dokumenty
+lze předem odložit do `koncept/podklady/` — složka jen s podsložkami se bere jako koncept, který si
+RBAD zakládá (BACKLOG 43). Obsah se pak rozdělí do souborů konceptu ručně.
+
+### Migrace z 0.x a z rozpracované 1.0.0 na 1.0.0
+
+`-Update` z `v1.0.0` převede evidenci do `dev/evidence/` **se zachovanými čísly** doplněnými na pět
+číslic; původní číslo zůstane v poli **Původní ID** a nástroje ho přeloží (`set-stav.ps1 -Id P-083`).
+
+| Odkud | Co | Kam |
+|---|---|---|
+| 0.14.x | `BACKLOG.md` / `CHANGES.md`, `BUGS.md`, `citace-autora.md` | `REQ-000NN`, `BUG-000NN`, `C-NNN` |
+| rozpracovaná 1.0.0 | `dev/pozadavky/<stav>/P-NNN-*.md`, `dev/chyby/<stav>/B-NNN-*.md` | `dev/evidence/req/<stav>/REQ-00NNN-*.md`, `dev/evidence/bug/<stav>/BUG-00NNN-*.md` |
+| obojí | soubor otevřených otázek (dřív `-Otazky`), tabulka i číslovaný seznam | `dev/evidence/gap/<stav>/GAP-000NN-*.md` |
+| obojí | `obecne.md` a text registru mimo položky | `dev/evidence/<druh>/obecne.md` beze změny textu |
+
+- **Stav** záznamu určí podle původního textu nebo složky. Text záznamu se nemění, přibudou jen pole
+  hlavičky. Otázky `N.M` zůstanou jako text. Odkazy v zadáních, changelogu a commitech se nepřepisují,
+  kromě pole **Zdroj** u zadání `čeká`, `v práci` a `blokováno`.
+- **Migrace odmítne** soubory s necommitnutými změnami a projekt mimo git (bez `-Force`), protože záloha
+  stavu před migrací je git. Odmítne i **otevřený sprint** (`dev/sprint-*.md`): dokonči ho starými
+  nástroji a spusť `-Update` znovu.
+- Soubory přesouvá jen v pracovním stromu, **bez `git mv`** a beze změny indexu; celé běží v jedné
+  transakci a selhání vrátí strom do stavu před spuštěním. Přejmenování git pozná při commitu.
+  Na konci vypíše commit, ve kterém jsou původní soubory naposledy, a doporučený commit.
+- Soubor otázek, který neodpovídá ani tabulce, ani číslovanému seznamu, nechá na místě a ohlásí;
+  manifest si ho pamatuje pod klíčem `OTAZKY_NEPREVEDENO` a `check-dev.ps1` varuje, dokud soubor existuje.
+
+Ověřeno na klonu symbolonu (převod z 0.14.x na první podobu 1.0.0): 94 požadavků, 19 chyb, 18 citací.
+Co po migraci udělat, je v [CHANGELOG.md](CHANGELOG.md) § *Nevydáno* › *Migrace*.
 
 ## Jak RBAD udržovat
 

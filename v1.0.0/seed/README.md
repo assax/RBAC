@@ -16,8 +16,7 @@ Technologie: **{{STACK}}**.
 | co se staví a proč | [{{KONCEPT}}]({{KONCEPT}}) |
 | jak je to postavené | [{{ARCHITEKTURA}}]({{ARCHITEKTURA}}) |
 | co se změnilo | [CHANGELOG.md](CHANGELOG.md) |
-| požadavky a jejich stav | [dev/pozadavky/INDEX.md](dev/pozadavky/INDEX.md) |
-| známé chyby | [dev/chyby/INDEX.md](dev/chyby/INDEX.md) |
+| požadavky, chyby, otevřená rozhodnutí a návrhy | [dev/evidence/INDEX.md](dev/evidence/INDEX.md) |
 | plán a zadání | [dev/zadani/FRONTA.md](dev/zadani/FRONTA.md) |
 | historie sprintů | [dev/SPRINTY.md](dev/SPRINTY.md) |
 

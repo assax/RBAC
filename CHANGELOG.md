@@ -15,7 +15,9 @@ v `install.ps1` rozpracované verze a přidej řádek sem.
 ## [Nevydáno]
 
 Rozpracovaná verze **1.0.0** (`v1.0.0/`): zásadní koncepční změna podle návrhu procesu v2
-([docs/new-dev-proces-v2.puml](docs/new-dev-proces-v2.puml), BACKLOG 36, 38, 39). Major nejen proto,
+([docs/new-dev-proces-v2.puml](docs/new-dev-proces-v2.puml), BACKLOG 36, 38, 39) a evidence a revize
+podle [docs/spec-evidence-a-revize-po-sprintu.md](docs/spec-evidence-a-revize-po-sprintu.md)
+(BACKLOG 55, 56). Major nejen proto,
 že rozbíjí projekty, ale hlavně proto, že mění, kdo co dělá.
 
 ### Změněno
@@ -25,25 +27,137 @@ Rozpracovaná verze **1.0.0** (`v1.0.0/`): zásadní koncepční změna podle n�
   `rbad-rev`. Stálá DEV session, její status a držení rolí zanikají — čištění DEV zvenku nešlo
   a subagent začíná s čistým kontextem sám. BACKLOG 36.23, 39.1, 39.2.
 - **Jeden průběh pro každý vstup, vždy zadání.** Autor dává obsah (~90 % rozhodnutí), ARCH formu
-  a kriticky se doptává; sprint má jeden cíl napsaný jednou větou; zadání se před GO kontroluje;
-  subagent sám rozhoduje jen vratné volby v mezích zadání, jinak eskaluje. BACKLOG 36.1–36.25.
+  a kriticky se doptává; zadání se před GO kontroluje; subagent sám rozhoduje jen vratné volby
+  v mezích zadání, jinak eskaluje. BACKLOG 36.1–36.25.
+- **Sprint je dávka zadání, plné ověření běží jednou na konci.** Pravidlo „sprint = jeden cíl“
+  (36.24) neplatí: jedno zadání na sprint je fronta, ne sprint, a plné ověření pak běželo po každém
+  úkolu. ARCH řadí všechna připravená zadání do stropu (výchozí 5); subagent je dělá postupně,
+  po každém pustí jen **dílčí ověření dotčené části** a zapíše ho, po posledním **plné ověření jednou**.
+  Při regresi opraví všechny nálezy, pouští jen dotčená dílčí ověření a plné znovu jednou na celou
+  dávku oprav; po třech neúspěšných bězích eskaluje. Selhaný scénář se nejdřív opakuje izolovaně —
+  nestabilita testu není regrese. Převzetí je po zadáních a eskalace nad jedním zadáním sprint
+  nezastaví. Sprint nad jediným zadáním jen na výslovný pokyn autora. BACKLOG 41.
 - **ARCH pracuje s vědomím, že kontext skončí.** Nejdřív zápis, pak odpověď; rozpracovaná debata
   ve statusu; „zapiš → zkontroluj kontext“ v šesti bodech procesu; vyčištění jen navrhuje. BACKLOG 36.26.
-- **Co roste s časem, je složka malých souborů.** Požadavky `dev/pozadavky/<stav>/P-NNN`, chyby
-  `dev/chyby/<stav>/B-NNN`, citace `<citace>/C-NNN.md`; stav je složka, přehled generovaný
-  `INDEX.md`. Symbolonu to z 375 KB jednoho BACKLOGu udělalo 94 souborů. BACKLOG 38.
+- **Co roste s časem, je složka malých souborů.** Evidence `dev/evidence/<druh>/<stav>/` (dřív
+  `dev/pozadavky/` a `dev/chyby/`, viz níž BACKLOG 55), citace `<citace>/C-NNN.md`; stav je složka,
+  přehled generovaný `INDEX.md`. Symbolonu to z 375 KB jednoho BACKLOGu udělalo 94 souborů. BACKLOG 38.
+- **Evidence má čtyři druhy záznamů: `REQ`, `BUG`, `GAP`, `SPEC`.** Požadavek říká co a proč,
+  specifikace jak, `GAP` je otevřené rozhodnutí nebo dluh a nahrazuje soubor otevřených otázek; chyba
+  zůstává chybou. Leží v jedné složce `dev/evidence/<druh>/<stav>/`, číslo má pět číslic a vlastní řadu
+  pro každý druh (`REQ-00083`), přiděluje ho nástroj. Vedle složky stavu nese záznam pole **Stav**
+  (`schválený`, `řeší se` …); obojí zapisuje `set-stav.ps1` a `check-dev` hlídá, že si neodporují.
+  Pravidla a šablony jsou v `dev/evidence/README.md`. Převzato z CLM bez mechaniky pro souběh lidí. BACKLOG 55.
+- **Otázky stojí u textu, kterého se týkají** (`Qn`, odkaz `REQ-00083 Q2`). ARCH smí odpověď jen
+  navrhnout se značkou `(návrh, AI)`; návrh se za odpověď nepočítá. Otázky `N.M` se nově nepoužívají:
+  se čtyřmi řadami čísel by `83.2` znamenalo dva záznamy. Soubor otevřených otázek (`-Otazky`) zaniká. BACKLOG 55.4, Q4.
+- **Schvaluje autor, ARCH to jen zapisuje.** `REQ` s `FR-n` a `SPEC` jdou do stavu schválený jen
+  s citací autora (`set-stav.ps1 -Citace`; projekt s vypnutými citacemi `-Vyrok 'doslovný text'`)
+  a bez otevřené otázky; `SPEC` navíc jen po platné revizi návrhu, jejíž záznam nese otisk jejího
+  textu. `new-sprint` nezaloží sprint nad zadáním, jehož zdroj podmínku nesplní; `BUG` a malý `REQ`
+  schvaluje pokyn „pusť sprint“. BACKLOG 55.6, 56.4.
+- **Revize běží po každém sprintu, který změnil kód**, ne „na hranicích“: v symbolonu tak proběhly
+  tři revize na 234 sprintů a každá našla P1. Revizora bere ARCH v pořadí projektu — Codex, pracant
+  jiného dodavatele přes susceptor, subagent `rbad-rev` — a všem dává tentýž vstupní soubor: kód,
+  zadání a architekturu, ne záznam sprintu, evidenci ani koncept. Revizor necommituje; záznam commitne
+  ARCH za něj s `rbad.role=rev` (BACKLOG 52.2). BACKLOG 56.
+- **Sprint odevzdává DEV, uzavírá ARCH po revizi.** `close-sprint.ps1` má dvě fáze: `-Faze odevzdani`
+  (DEV) nechá záznam otevřený ve stavu `odevzdáno`, `-Faze uzavreni` (ARCH) ho uzavře, až má každý
+  nález zařazení a každé P1 je opravené, nebo ho zamítl autor. Sprint bez změny kódu se uzavře
+  s `-BezRevize 'důvod'`. P1 se opravuje v témže sprintu opravným zadáním; opravu ověří ARCH
+  reprodukcí, nová revize se nespouští. BACKLOG 56.6–56.9.
 - **CHANGELOG se při práci nečte.** Sprint zapíše úlomek `dev/changelog/nevydano/`, vydání ho složí.
   BACKLOG 38.4.
+- **Jedno uzavření sprintu = jeden push vývojové větve.** Pravidlo „nepushovat bez výslovného pokynu“
+  zaniká: v symbolonu kvůli němu zmizely tři týdny historie, která byla jen na jednom disku. Po
+  úspěšném `close-sprint.ps1 -Faze uzavreni` ARCH commitne uzávěrku (`Sprint NNN: uzavřeno`) a pushne;
+  oba příkazy nástroj vypíše (název větve z manifestu v jednoduchých uvozovkách, ať ho PowerShell
+  nerozvine), sám nic necommituje ani neodesílá. Subagenti nepushují nikdy, větev
+  vydání a značky jen při vydání. `check-dev.ps1` bez otevřeného sprintu upozorní na commity, které
+  nejsou na `origin` (nic nestahuje). BACKLOG 57.
+- **Jeden commit za zadání.** Po zadání vznikne právě jeden commit `Z-NNN: <název zadání>`, procesní
+  zápisy jdou do `Sprint NNN: odevzdáno`, opravy do vlastních commitů `Z-NNN: oprava <co>`
+  (`Z-NNN: oprava R-NNN Nk`). `set-zadani.ps1` ověří jméno commitu dřív, než hash zapíše;
+  `close-sprint.ps1 -Faze odevzdani` odmítne zadání bez commitu nebo se dvěma, hash v *Průběhu zadání*,
+  který není commit zadání, opravu cizího zadání (i ve sprintu bez hotových zadání) a commit, který
+  jmenuje víc zadání bez slova oprava. Rozsah sprintu začíná Výchozím commitem, který musí existovat
+  a být předkem HEAD; celá historie platí jen u sprintu založeného v repozitáři bez commitu. Zkratka
+  jediného zadání zapíše jeho commit do *Průběhu zadání* i do Výsledku. Commity zpětně slučovat
+  nejde, protože na hash odkazují zadání i revize. BACKLOG 57, revize R-004.
 
 ### Přidáno
 
-- **Nástroje** `new-polozka`, `set-stav`, `set-mereni` (tokeny, volání, doba a eskalace subagenta —
+- **Nástroje** `set-stav`, `set-mereni` (tokeny, volání, doba a eskalace subagenta —
   BACKLOG 34), `vydani`; definice subagentů `.claude/agents/rbad-dev.md` a `rbad-rev.md` s modelem
   a úsilím z parametrů `-DevModel`, `-DevEffort`, `-RevModel`, `-RevEffort` (BACKLOG 39.3).
-- `new-sprint` přijme jen `Z-NNN`, vyžaduje cíl a sám srovná registr zadání (BACKLOG 33, 36.6);
-  `close-sprint` zapíše stav a výsledek zadání a úlomek změn; průběh sprintu je uložený průběh
-  subagenta (BACKLOG 35).
+- `new-sprint` přijme jen `Z-NNN` a sám srovná registr zadání (BACKLOG 33, 36.6); `close-sprint`
+  zapíše úlomek změn; průběh sprintu je uložený průběh subagenta (BACKLOG 35).
+- **Nástroj `set-zadani`** uzavírá jedno zadání uvnitř sprintu (`hotovo` s commitem a výsledkem
+  dílčího ověření, nebo `blokováno`) a vede v záznamu sprintu tabulku *Průběh zadání*, podle které
+  naváže nový subagent po přerušeném běhu. `new-sprint` odmítne zadání bez pole **Ověření**, dávku
+  nad stropem a jediné zadání bez `-Jedine`; `-Cil` je volitelné téma. `close-sprint` vyžaduje
+  `-PlneOvereni`, zapisuje počet běhů (`-BehuPlneho`) a odmítne hotový sprint, ve kterém zůstalo
+  zadání `v práci`. `check-dev` hlídá zadání `čeká` uvnitř otevřeného sprintu. BACKLOG 41.
+- **Parametry instalátoru** `-TestDilci`, `-TestPlny` (bez něj se bere `-Test`), `-SprintMax` (5)
+  a `-KolOprav` (3); šablona zadání má nové pole `Ověření`. BACKLOG 41.
+- **Postup převodu existujícího projektu** v `README.md`: řez, ne fúze — starý proces skončí v historii
+  gitu, nový začne čistou instalací a převezme se jen znalost o produktu. Ověřeno na susceptoru. BACKLOG 42.
+- **Nástroj `new-zaznam`** zakládá záznam `REQ`, `BUG`, `GAP` nebo `SPEC` ze šablony v
+  `dev/evidence/sablony/` s číslem pod zámkem a přegeneruje jeden `INDEX.md` (sloupce druh, číslo,
+  název, stav, priorita, zadání, otevřené otázky). Nahrazuje `new-polozka`. BACKLOG 55.
+- **Nástroj `get-otazky`** vypíše otevřené otázky `Qn` a otevřené `GAP` napříč evidencí, s příznakem,
+  jestli má otázka návrh ARCH. ARCH ho pouští po vyčištění kontextu místo čtení souboru otázek. BACKLOG 55.
+- **`set-stav`** bere stavy druhu (`-Stav schvaleny`, `k-pripominkam`, `opraveno` …) a podle nich
+  určí složku; vynucuje podmínky schválení (`-Citace` nebo `-Vyrok`, u `SPEC` `-Revize`) a konce
+  (převzaté zadání, u `GAP` vyplněné *Rozhodnutí*). Přijme i původní číslo (`-Id P-083`) a přeloží ho
+  přes pole **Původní ID**. BACKLOG 55.
+- **Nástroj `new-revize`** ve třech krocích: `-Priprav` přidělí `R-NNN`, určí rozsah (commity od
+  poslední platné revize), uloží snímek stromu a zapíše vstupní soubor; `-Spust` pustí Codex
+  (`codex exec`) nad projektem; `-Zaver` ověří záznam a že revizor nezměnil nic mimo `dev/revize/`,
+  a jen při úspěchu zapíše do záznamu sprintu řádky **Revize**, **Doba revize** a **Nálezy revize**.
+  `-Rozsah navrh -Spec SPEC-…` je revize návrhu s polem **Předmět** (otisk textu specifikace). BACKLOG 56.
+- **`new-sprint -Pridat` a `-Vratit`** pro opravy po revizi: přidají opravné zadání do odevzdaného
+  sprintu (strop se na ně nevztahuje) jen s vazbou na existující nález platné revize tohoto sprintu
+  (`-Nalez R-NNN Nk`), nebo vrátí zadání, jehož oprava neprošla reprodukcí, a sprint vrátí do `běží`.
+  Po revizi chce vazbu na nález i `-Vratit`; bez ní by se do sprintu dostal nerevidovaný kód (R-003 N8).
+  Záznam sprintu má nová pole **Výchozí commit**, **Revize**, **Doba revize**,
+  **Nálezy revize** a oddíly *Odevzdání* a *Opravy po revizi*; `new-sprint` přepne zdrojové záznamy
+  zadání na `realizuje se` / `řeší se`. BACKLOG 56.
+- **Parametr instalátoru `-RevCesty`** (výchozí `codex,susceptor,subagent`): pořadí cest k revizorovi.
+  Cesta jiného dodavatele posílá kód projektu ven, proto se použije jen ta, kterou projekt má.
+  Instalátor odmítne `-RevModel` shodný s `-DevModel` (obejít jde `-Force`). BACKLOG 56.
+- **`check-dev`** hlídá nové invarianty evidence (složka × pole Stav, schválený záznam bez citace nebo
+  s otevřenou otázkou, duplicitní číslo i `Qn`, `INDEX.md` proti souborům, zdroj zadání `čeká`)
+  a pracovní data revizí (`dev/revize/.gitignore` s `prace/`, nesledované soubory a soubory nad 1 MB).
+  BACKLOG 55, 56.
+- Testovací sada `tests/test-revize.ps1` (revize, snímek stromu, rozsah po opravách, dvě fáze
+  uzavření, `-Pridat` a `-Vratit`), zapojená do `tests/run.ps1`.
+
+### Opraveno
+
+- **Soubor vrácený na dřívější podobu z RBAD už není „ruční úprava“.** Manifest si pamatuje dřívější
+  otisky generovaných souborů a řízených hlaviček (`predchozi`); soubor, který na některý sedí — typicky
+  obnovený z gitu —, `-Update` přepíše bez `-Force`. Dřív zbýval jen `-Force` po ručním ověření otisku. BACKLOG 31.
+- **Koncept jen s podsložkou se zakládá celý.** Složka `koncept/` obsahující jen `podklady/` s původními
+  dokumenty se brala jako cizí koncept: nevznikla kostra konceptu a citace s otázkami skončily v kořeni
+  repa. Cizí je teď jen složka se soubory přímo v ní. BACKLOG 43.
 - Lint hlídá ve skriptech znaky z azbuky a řečtiny — podvržené písmeno dělá z proměnné jinou proměnnou.
+- **Čísla zadání a sprintů přes 999.** Nástroje sprintu hledaly `Z-\d{3}` a `sprint-(\d{3})-`, takže
+  z `Z-1000` vzaly `Z-100`; symbolon má dnes zadání Z-203 a sprint 234. Teď berou tři a víc číslic
+  a řadí podle hodnoty. Tvar čísel se nemění. BACKLOG 55, Q3.
+- **Nálezy revize sprintu R-003** (Codex, 13 nálezů, 10 P1), opravené před vydáním: obnova po přerušeném
+  úklidu žurnálu už nemaže převedenou evidenci (N1); migrace nebere tabulku uvnitř položky za registr
+  (N2) a escapovaná svislice nedělí buňku (N3); zdroj jen v závorce a prázdné `**A:**` neprojdou (N5, N6);
+  výjimka z otisku `SPEC` chce řádek historie s konkrétním nálezem (N7); `-Pridat` a `-Vratit` po revizi
+  chtějí nález (N8); kontrola zdroje pod zámkem čte aktuální hlavičku (N9); Windows PowerShell 5.1 čte
+  manifest a žurnál jako UTF-8 (N10); `-Zaver` odmítne nevyplněnou šablonu (N11); `rbad-rev` smí u revize
+  návrhu číst evidenci (N12). N4 (ručně vyrobené pole **Ověřeno**) autor zamítl: úmyslný podvrh je mimo
+  model hrozeb. BACKLOG 56.
+- **`dev/revize/.gitignore` vlastní ARCH.** Instalátor říkal, že soubor není generovaný a projekt si do
+  něj smí připsat pravidla, `check-vlastnictvi.ps1` ho ale bral jako generovaný (nikdo nepíše). Teď
+  je to soubor ARCH ve skriptu i v tabulce vlastnictví; řádek `prace/` dál hlídá instalátor. Když ho
+  `-Update` založí nebo doplní, vypíše dva commity: generované soubory zvlášť a `.gitignore` zvlášť
+  s `rbad.role=arch`; hook tak projde bez výjimky. BACKLOG 57, revize R-004.
 
 ### Migrace
 
@@ -52,6 +166,32 @@ na soubory se zachovanými čísly a stavem podle původního textu, v jedné tr
 s necommitnutými změnami a projekt mimo git (bez `-Force`); vypíše commit, kde jsou původní soubory
 naposledy. `dev/agent-vyvojar.md` a `dev/OTEVRENE.md` jen ohlásí k ručnímu přenesení a smazání;
 `tools/claim-role.ps1` odstraní. Ověřeno na klonu symbolonu.
+
+Po migraci **doplň do zadání ve stavu `čeká` pole `Ověření`** (příkaz dílčího ověření dotčené části);
+bez něj `new-sprint.ps1` sprint nezaloží. Příkazy projektu nastav při migraci parametry `-TestDilci`
+a `-TestPlny`; bez `-TestPlny` se jako plné ověření vezme dosavadní `-Test`.
+
+**Evidence a revize (BACKLOG 55, 56)** — týká se projektů na 0.14.x i na rozpracované 1.0.0
+(`jira-desktop-client`, `susceptor-rbad`). Tatáž migrace převede `BACKLOG.md` / `CHANGES.md` a `BUGS.md`
+z 0.14.x, nebo `dev/pozadavky/` a `dev/chyby/` z rozpracované 1.0.0, do `dev/evidence/` na `REQ-000NN`
+a `BUG-000NN` se zachovaným číslem a polem **Původní ID**; soubor otevřených otázek převede na `GAP`.
+Soubory přesouvá jen v pracovním stromu, bez `git mv` a beze změny indexu.
+
+1. **Před `-Update` uzavři otevřený sprint** starými nástroji (`close-sprint.ps1` dosavadní verze)
+   a commitni. Nad otevřeným sprintem migraci instalátor odmítne: bez Výchozího commitu by nešel
+   sestavit rozsah revize.
+2. **Nastav cesty k revizorovi:** `-RevCesty codex,susceptor,subagent` je výchozí. Projekt, jehož kód
+   nesmí k jinému dodavateli, spusť s `-RevCesty subagent`. `-RevModel` musí být jiný než `-DevModel`.
+   Parametr `-Otazky` vynech; instalátor ho jen ohlásí.
+3. **Projdi výpis instalátoru:** počty podle druhu a seznam *K ručnímu dořešení*. Soubor otázek
+   v neznámém tvaru zůstal na místě a manifest ho drží pod `OTAZKY_NEPREVEDENO`: převeď otázky ručně
+   (`tools/new-zaznam.ps1 -Druh gap`) a soubor smaž; dokud existuje, `check-dev.ps1` varuje a
+   `get-otazky.ps1` ho vypisuje.
+4. **Zkontroluj pole Zdroj u zadání `čeká`:** migrace přepíše `P-NNN` / `B-NNN` na nové číslo; co
+   nenašla, ohlásí. Zadání `čeká` bez zdroje v evidenci `check-dev.ps1` odmítne a `new-sprint.ps1` u něj
+   kontroluje podmínky schválení (schválený `REQ` s `FR-n`, schválená `SPEC`, `GAP` s *Rozhodnutím*).
+5. Pusť `tools/check-dev.ps1` a commitni převod jedním commitem (instalátor vypíše doporučený).
+6. Vlastní skripty projektu, které volají `new-polozka.ps1`, přepiš na `new-zaznam.ps1`.
 
 Zbývá z rozhodnutého: BACKLOG 31 (instalátor má znát otisky všech vydaných šablon).
 

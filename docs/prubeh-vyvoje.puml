@@ -2,10 +2,12 @@
 '
 ' Není autoritativní: kanonická pravidla jsou ve v1.0.0/generovane/AGENTS.md a při rozporu
 ' platí ona. Popisuje verzi 1.0.0 a udržuje se podle změn. Souvislý výklad je
-' v docs/jak-to-funguje.md. Vznikl z návrhu docs/new-dev-proces-v2.puml (BACKLOG 36, 38, 39).
+' v docs/jak-to-funguje.md. Vznikl z návrhu docs/new-dev-proces-v2.puml (BACKLOG 36, 38, 39);
+' evidenci čtyř druhů a revizi po každém sprintu doplnila specifikace
+' docs/spec-evidence-a-revize-po-sprintu.md (BACKLOG 55, 56).
 '
 ' Barva kroku = aktér (legenda nahoře). Světle modré poznámky jsou artefakty, které krok
-' zapisuje (→) nebo čte (←). Šedé číslo v kroku odkazuje na rozhodnutí v BACKLOG 36 a 38.
+' zapisuje (→) nebo čte (←). Šedé číslo v kroku odkazuje na rozhodnutí v BACKLOG 36, 38, 55 a 56.
 ' Oranžové poznámky jsou místa, která se ještě ověřují.
 
 @startuml prubeh-vyvoje
@@ -26,6 +28,7 @@ activityDiagram {
   .autor { BackgroundColor #E4E2DA }
   .arch  { BackgroundColor #D8D4FA }
   .dev   { BackgroundColor #C5EBDD }
+  .rev   { BackgroundColor #F6D7C3 }
 }
 </style>
 
@@ -34,10 +37,11 @@ legend top left
   |<#E4E2DA>  Autor  | obsah a rozhodnutí (~90 %) |
   |<#D8D4FA>  ARCH  | forma, kritik, orchestrátor — nejsilnější model, stálá session |
   |<#C5EBDD>  DEV  | subagent rbad-dev — slabší kódovací model, čistý kontext na každý sprint |
+  |<#F6D7C3>  REV  | revizor — Codex, pracant jiného dodavatele, nebo subagent rbad-rev |
   |<#DCEEFB>  artefakt  | → zapisuje · ← čte |
   |<#FAEEDA>  nejasné  | nerozhodnuté místo |
   |<#FFFFFF>  <b>[K]</b>  | zapiš → zkontroluj kontext; jen tady smí ARCH navrhnout vyčištění (36.26) |
-  <size:10><color:#888780>šedé číslo = rozhodnutí v BACKLOG 36</color></size>
+  <size:10><color:#888780>šedé číslo = rozhodnutí v BACKLOG 36, 38, 41, 55, 56</color></size>
 endlegend
 
 ' =====================================================================
@@ -68,32 +72,38 @@ if (Je to výrok autora?) then (ano)
 else (ne)
 endif
 
-if (Chyba, nebo změna?) then (chyba)
-  :Záznam chyby
-  <size:11>kroky, očekávaný a skutečný stav · nástroj založí soubor</size>
-  <size:10><color:#888780>36.8 · 36.12 · 38.1</color></size>; <<arch>>
-  note right #DCEEFB
-    → dev/chyby/rozpracovano/B-NNN-*.md
-    → dev/chyby/INDEX.md
-  end note
-else (změna / úprava)
-  :Záznam požadavku
-  <size:11>new-pozadavek.ps1 — číslo, soubor, index</size>
-  <size:10><color:#888780>36.5 · 36.9 · 38</color></size>; <<arch>>
-  note right #DCEEFB
-    → dev/pozadavky/rozpracovano/P-NNN-*.md
-    → dev/pozadavky/INDEX.md
-  end note
-endif
+switch (Jaký je první krok?)
+case (opravit takto)
+  :Záznam BUG
+  <size:11>kroky, očekávaný a skutečný stav, závažnost</size>
+  <size:10><color:#888780>36.8 · 55.1 · 55.2</color></size>; <<arch>>
+case (nově umět)
+  :Záznam REQ
+  <size:11>koncept, požadavek FR-n, akceptační kritéria</size>
+  <size:10><color:#888780>36.5 · 55.1 · 55.2</color></size>; <<arch>>
+case (rozhodnout / dluh)
+  :Záznam GAP
+  <size:11>otevřené rozhodnutí nebo dluh; zadání z něj plynout nemusí</size>
+  <size:10><color:#888780>55.4</color></size>; <<arch>>
+case (větší návrh řešení)
+  :Záznam SPEC
+  <size:11>jak to postavíme · vychází z REQ a GAP</size>
+  <size:10><color:#888780>55.1</color></size>; <<arch>>
+endswitch
+note right #DCEEFB
+  new-zaznam.ps1 — číslo pod zámkem, soubor, index
+  → dev/evidence/<druh>/rozpracovano/<PREFIX>-NNNNN-*.md
+  → dev/evidence/INDEX.md
+end note
 
 repeat
   :Dá vstupu formu
   <size:11>strukturuje, co autor řekl; rozbor</size>
   <size:10><color:#888780>36.22</color></size>; <<arch>>
   note right #DCEEFB
-    → P-NNN / B-NNN — rozbor, otázky N.M
+    → záznam — rozbor, otázky Qn u textu, návrh odpovědi „(návrh, AI)“
     ← concept/**, ARCHITEKTURA.md
-    ← jen ta jedna položka, ne celý seznam
+    ← jen ten jeden záznam, ne celý seznam
   end note
   if (Je v tom rutina?) then (ano — průzkum kódu,\nměření, mechanické kroky)
     :Deleguje rutinu na subagenta
@@ -115,14 +125,16 @@ repeat
     ARCH na další kolo; <<autor>>
     note right #DCEEFB
       → concept/citace/C-NNN.md — rozhodnutí jako citace
-      → P-NNN / B-NNN — odpovědi N.M
+      → záznam — odpověď u Qn, pak do oddílu Rozhodnutí
+      → schválení REQ / SPEC: set-stav.ps1 -Citace (vypnuté citace: -Vyrok);
+         SPEC jen po platné revizi návrhu (-Revize R-NNN)
       <b>[K]</b> ARCH zapíše → zkontroluje kontext
     end note
   else (ARCH — jen implementační\ndetail)
     :<size:10><b>[K]</b></size> Rozhodne sám
     <size:10><color:#888780>36.13 (zúženo)</color></size>; <<arch>>
     note right #DCEEFB
-      → P-NNN / B-NNN — rozhodnutí a důvod
+      → záznam — rozhodnutí a důvod
     end note
   endif
 repeat while (Rozhodnuto?) is (ne — další iterace\n0–1000×)
@@ -130,12 +142,12 @@ repeat while (Rozhodnuto?) is (ne — další iterace\n0–1000×)
 
 if (Výsledek rozhodnutí?) then (nedělat)
   :<size:10><b>[K]</b></size> Přesune záznam s důvodem
-  <size:11>set-stav.ps1 — git mv + index</size>
-  <size:10><color:#888780>36.19 · 38</color></size>; <<arch>>
+  <size:11>set-stav.ps1 — pole Stav, git mv + index</size>
+  <size:10><color:#888780>36.19 · 38 · 55.3</color></size>; <<arch>>
   note right #DCEEFB
-    → P-NNN / B-NNN → odlozeno/ — důvod a podmínka návratu
-    → P-NNN / B-NNN → zamitnuto/ — důvod
-    → INDEX.md
+    → záznam → odlozeno/ — důvod a podmínka návratu
+    → záznam → zamitnuto/ — důvod
+    → dev/evidence/INDEX.md
   end note
   stop
 else (dělat)
@@ -157,7 +169,7 @@ end note
 <size:10><color:#888780>36.1 · 36.4 · 36.7</color></size>; <<arch>>
 note right #DCEEFB
   → dev/zadani/Z-NNN-*.md
-     Zdroj: P-NNN / B-NNN · Rozhodl: autor / ARCH
+     Zdroj: REQ- / BUG- / SPEC- / GAP-NNNNN · Rozhodl: autor / ARCH
      Podklady: soubory a místa v kódu, odkud začít
      stav čeká · Revize 1
 end note
@@ -178,16 +190,19 @@ end note
 repeat
   :Staví sprint
   <size:11>new-sprint.ps1 · rozsah jen Z-NNN</size>
-  <size:11>Cíl: jedna věta · převzít nebo vrátit jako celek</size>
-  <size:10><color:#888780>36.6 · 36.16 · 36.24</color></size>; <<arch>>
+  <size:11>dávka připravených zadání do stropu · pořadí práce</size>
+  <size:11>jediné zadání jen na výslovný pokyn (-Jedine)</size>
+  <size:11>zdroj zadání musí být schválený (SPEC, REQ s FR-n) nebo rozhodnutý (GAP)</size>
+  <size:10><color:#888780>36.6 · 36.16 · 41 · 55.6</color></size>; <<arch>>
   note right #DCEEFB
-    → dev/sprint-NNN-*.md — Cíl:
+    → dev/sprint-NNN-*.md — Průběh zadání, Výchozí commit
     → dev/SPRINTY.md
+    → zdrojové záznamy — realizuje se / řeší se
   end note
   :<size:10><b>[K]</b></size> Kontrola zadání před GO
   <size:11>cíl jednou větou · Hotovo, když · opsané hodnoty ·</size>
-  <size:11>Mimo rozsah · Podklady</size>
-  <size:10><color:#888780>36.25</color></size>; <<arch>>
+  <size:11>Mimo rozsah · Podklady · Ověření (dílčí)</size>
+  <size:10><color:#888780>36.25 · 41</color></size>; <<arch>>
   note right #DCEEFB
     ← dev/zadani/Z-NNN-*.md
     → Z-NNN — Revize +1, pokud doplňuje
@@ -214,7 +229,7 @@ note left
 end note
 
 ' =====================================================================
-' 4. DEV (subagent) VYVÍJÍ — čistý kontext, jeden cíl
+' 4. DEV (subagent) VYVÍJÍ — čistý kontext, dávka zadání po jednom
 ' =====================================================================
 :Přečte zadání a rozhlédne se v kódu
 <size:11>co a proč jen ze zadání · jak z kódu, volně</size>
@@ -226,11 +241,16 @@ note right #DCEEFB
 end note
 
 repeat
-  :Kód · lokální testy · commit vlastních cest
-  <size:11>git -c rbad.role=dev · hook check-vlastnictvi.ps1</size>; <<dev>>
+  :Jedno zadání: kód · testy · dílčí ověření · jeden commit
+  <size:11>git -c rbad.role=dev commit -m "Z-NNN: název" · hook check-vlastnictvi.ps1</size>
+  <size:11>set-zadani.ps1 — stav, commit (ověří jméno Z-NNN), dílčí ověření</size>
+  <size:10><color:#888780>57 — oprava: vlastní commit Z-NNN: oprava …</color></size>
+  <size:10><color:#888780>41 — plné ověření po zadání neběží</color></size>; <<dev>>
   note right #DCEEFB
     → src/, tests/, build
     → git — commity
+    → Z-NNN — stav hotovo, Výsledek
+    → dev/sprint-NNN — Průběh zadání
   end note
   if (Ví jistě, co dál?) then (ano — vratná volba\nv mezích zadání)
     :Pokračuje; <<dev>>
@@ -257,22 +277,94 @@ repeat
       → dev/sprint-NNN — eskalace (počet, otázka)
     end note
   endif
-repeat while (Cíl hotový?) is (ne)
+repeat while (Všechna zadání zapsaná?) is (ne)
 ->ano;
 
-:Uzavře sprint a skončí
-<size:11>close-sprint.ps1 · check-dev.ps1 · závěrečná zpráva</size>
+:Plné ověření — jednou
+<size:11>selhání nejdřív zopakovat izolovaně (nestabilita ≠ regrese)</size>
+<size:11>regrese: opravit vše · jen dotčená dílčí ověření · plné znovu jednou</size>
+<size:11>po stropu neúspěšných běhů eskalace</size>
+<size:10><color:#888780>41</color></size>; <<dev>>
+
+:Odevzdá sprint a skončí
+<size:11>close-sprint.ps1 -Faze odevzdani · check-dev.ps1 · závěrečná zpráva</size>
 <size:11>úlomek změn zapíše skript — CHANGELOG nikdo nečte</size>
-<size:10><color:#888780>36.14 · 38</color></size>; <<dev>>
+<size:10><color:#888780>36.14 · 38 · 56.6</color></size>; <<dev>>
 note right #DCEEFB
-  → dev/sprinty/sprint-NNN-*.md
-  → dev/SPRINTY.md
-  → Z-NNN — stav hotovo, Výsledek
-  → dev/changelog/nevydano/sprint-NNN.md — úlomek (38.4)
+  → dev/sprint-NNN-*.md — stav odevzdáno, Plné ověření,
+     počet běhů, řádek v tabulce Odevzdání; záznam zůstává v dev/
+  → dev/changelog/nevydano/sprint-NNN.md — úlomek (38.4);
+     další odevzdání připíše, nepřepíše
 end note
 
 ' =====================================================================
-' 5. ARCH PŘEVEZME
+' 5. REVIZE — po každém sprintu, který změnil kód
+' =====================================================================
+if (Změnil sprint kód?) then (ano)
+  repeat
+    :Připraví revizi
+    <size:11>new-revize.ps1 -Priprav — číslo R, rozsah od poslední</size>
+    <size:11>platné revize, snímek stromu, jeden vstupní soubor</size>
+    <size:10><color:#888780>56</color></size>; <<arch>>
+    note right #DCEEFB
+      → dev/revize/prace/R-NNN/vstup.md, snimek.json
+      → dev/revize/R-NNN-*.md — připravená hlavička
+    end note
+    :Revize
+    <size:11>cesta v pořadí projektu: codex → susceptor → subagent</size>
+    <size:11>čte kód, zadání a architekturu; nic neopravuje, necommituje</size>
+    <size:10><color:#888780>56 · 56.10</color></size>; <<rev>>
+    note right #DCEEFB
+      ← vstup.md, src/, tests/, zadání sprintu, ARCHITEKTURA.md
+      nečte záznam sprintu, evidenci, koncept, citace
+      → dev/revize/R-NNN-*.md — Nálezy, Prověřeno
+    end note
+    :Uzavře revizi
+    <size:11>new-revize.ps1 -Zaver — povinné části záznamu,</size>
+    <size:11>strom beze změn proti snímku</size>; <<arch>>
+    note right #DCEEFB
+      → dev/sprint-NNN — Revize, Doba revize, Nálezy revize
+         (jen platná revize)
+      → git -c rbad.role=rev commit -- dev/revize/R-NNN-*.md
+    end note
+  repeat while (Revize platná?) is (ne — cesta selhala nebo revizor\nzměnil strom: zapsat proč, další cesta)
+  ->ano;
+  :Zařadí nálezy
+  <size:11>opravit teď · odložit · zamítnout · k autorovi</size>
+  <size:11>zamítnutí P1 jen autor; při nejistotě se ptá</size>
+  <size:10><color:#888780>56.8</color></size>; <<arch>>
+  note right #DCEEFB
+    → dev/revize/R-NNN — tabulka Zařazení
+    → dev/evidence/bug/ — BUG ke každému opravit teď / odložit
+  end note
+  while (Zůstává neopravené P1?) is (ano)
+    :Opravné zadání do téhož sprintu
+    <size:11>new-sprint.ps1 -Pridat Z-… -Nalez R-NNN Nk · neprošlá oprava -Vratit Z-… -Nalez R-NNN Nk</size>
+    <size:11>obnoví subagenta · ten opraví, plné ověření jednou, odevzdá znovu</size>
+    <size:10><color:#888780>56.9</color></size>; <<arch>>
+    :Ověří opravu reprodukcí z nálezu
+    <size:11>nová revize se nespouští — opravy jsou v rozsahu příští</size>; <<arch>>
+  endwhile (ne)
+  :<size:10><b>[K]</b></size> Uzavře sprint
+  <size:11>close-sprint.ps1 -Faze uzavreni</size>
+  <size:10><color:#888780>56.6</color></size>; <<arch>>
+else (ne — jen dokumentace, proces)
+  :<size:10><b>[K]</b></size> Uzavře sprint bez revize
+  <size:11>close-sprint.ps1 -Faze uzavreni -BezRevize 'důvod'</size>
+  <size:10><color:#888780>56.7</color></size>; <<arch>>
+endif
+:Commitne uzávěrku a pushne vývojovou větev
+<size:11>git commit -m "Sprint NNN: uzavřeno" -- <cesty> · git push origin <vývojová větev></size>
+<size:11>oba příkazy vypíše close-sprint.ps1; neprošlé uzavření se nepushuje, subagenti nikdy</size>
+<size:10><color:#888780>57 — jedno uzavření = jeden push</color></size>; <<arch>>
+note right #DCEEFB
+  → dev/sprinty/sprint-NNN-*.md — stav hotovo
+  → dev/SPRINTY.md
+  → origin/<vývojová větev>
+end note
+
+' =====================================================================
+' 6. ARCH PŘEVEZME — s nálezy revize v ruce
 ' =====================================================================
 :Zapíše měření
 <size:11>zapisuje ARCH z výsledku subagenta</size>
@@ -295,7 +387,7 @@ if (Ověří proti „Hotovo, když“\na projde průběh subagenta) then (sedí
   note right #DCEEFB
     → Z-NNN — stav převzato
     → dev/zadani/README.md
-    → P-NNN / B-NNN → realizovano/
+    → zdrojový záznam → realizovano/
     ← průběh: četl koncept? = díra v zadání
   end note
 else (nesedí)

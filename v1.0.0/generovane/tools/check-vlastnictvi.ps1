@@ -60,22 +60,23 @@ $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 # 'sdilene' = patří ARCH, ale DEV v nich smí měnit stav a výsledek svého tasku.
 $pravidla = @(
     @{ Vzor = '^AGENTS\.md$'; Kdo = 'rbad'; Popis = 'generovaný soubor (projektová část patří ARCH)' }
-    @{ Vzor = '^dev/(README|revize/README|pozadavky/README|chyby/README)\.md$'; Kdo = 'rbad'; Popis = 'generovaný soubor' }
+    @{ Vzor = '^dev/(README|revize/README|evidence/README)\.md$'; Kdo = 'rbad'; Popis = 'generovaný soubor' }
+    @{ Vzor = '^dev/revize/\.gitignore$'; Kdo = 'arch'; Popis = 'pravidla ignorování revizí; řádek prace/ hlídá instalátor' }
     @{ Vzor = '^\.claude/agents/rbad-(dev|rev)\.md$'; Kdo = 'rbad'; Popis = 'generovaná definice subagenta' }
+    @{ Vzor = '^dev/evidence/sablony/'; Kdo = 'rbad'; Popis = 'generovaná šablona záznamu' }
     @{ Vzor = '^dev/\.rbad\.json$'; Kdo = 'rbad'; Popis = 'manifest RBAD' }
-    @{ Vzor = '^tools/(rbad-lib|new-sprint|close-sprint|check-dev|new-citace|new-polozka|set-stav|set-mereni|vydani|sync-zadani|check-vlastnictvi|install-hooks)\.ps1$'; Kdo = 'rbad'; Popis = 'procesní skript' }
+    @{ Vzor = '^tools/(rbad-lib|new-sprint|close-sprint|check-dev|new-citace|new-zaznam|new-revize|get-otazky|set-stav|set-mereni|set-zadani|vydani|sync-zadani|check-vlastnictvi|install-hooks)\.ps1$'; Kdo = 'rbad'; Popis = 'procesní skript' }
     @{ Vzor = '^dev/zadani/README\.md$'; Kdo = 'sdilene'; Popis = 'registr zadání (odvozený nástrojem)' }
     @{ Vzor = '^dev/zadani/FRONTA\.md$'; Kdo = 'sdilene'; Popis = 'fronta (DEV jen Stav a Výsledek)' }
-    @{ Vzor = '^dev/zadani/Z-\d{3}-'; Kdo = 'sdilene'; Popis = 'zadání (DEV jen Stav, Výsledek a Vazba)' }
-    @{ Vzor = '^dev/(SPRINTY\.md|sprint-\d{3}-|sprinty/)'; Kdo = 'sdilene'; Popis = 'sprinty (ARCH zakládá a měří, DEV uzavírá)' }
+    @{ Vzor = '^dev/zadani/Z-\d{3,}-'; Kdo = 'sdilene'; Popis = 'zadání (DEV jen Stav, Výsledek a Vazba)' }
+    @{ Vzor = '^dev/(SPRINTY\.md|sprint-\d{3,}-|sprinty/)'; Kdo = 'sdilene'; Popis = 'sprinty (ARCH zakládá, měří a uzavírá, DEV odevzdává)' }
     @{ Vzor = '^dev/revize/'; Kdo = 'rev'; Popis = 'revize (ARCH jen tabulku Zařazení)' }
     @{ Vzor = '^dev/agent-architekt\.md$'; Kdo = 'arch'; Popis = 'status architekta' }
-    @{ Vzor = '^dev/(pozadavky|chyby)/'; Kdo = 'arch'; Popis = 'evidence požadavků a chyb' }
+    @{ Vzor = '^dev/evidence/'; Kdo = 'arch'; Popis = 'evidence REQ, BUG, GAP, SPEC (INDEX.md generují nástroje)' }
     @{ Vzor = '^dev/changelog/'; Kdo = 'dev'; Popis = 'úlomky změn' }
     @{ Vzor = '^dev/'; Kdo = 'dev'; Popis = 'ostatní pracovní soubory vývoje' }
     @{ Vzor = '^(README\.md|{{KONCEPT}}(/|$))'; Kdo = 'arch'; Popis = 'zdroj pravdy o obsahu a rozcestník' }
     @{ Vzor = '^{{CITACE}}(/|$)'; Kdo = 'arch'; Popis = 'citace autora' }
-    @{ Vzor = '^{{OTAZKY}}$'; Kdo = 'arch'; Popis = 'otevřené otázky na autora' }
     @{ Vzor = '^{{ARCHITEKTURA}}(/|$)'; Kdo = 'arch'; Popis = 'architektura (návrh je práce ARCH)' }
     @{ Vzor = '.'; Kdo = 'dev'; Popis = 'kód, testy, build, konfigurace, CHANGELOG' }
 )

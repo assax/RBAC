@@ -79,7 +79,7 @@ Invoke-Serialized -Root $repoRoot -Telo {
     Split-Kategorie $m.Groups[1].Value $podle
 
     $ulomky = @(if (Test-Path -LiteralPath $ulomkyDir -PathType Container) {
-            Get-ChildItem -LiteralPath $ulomkyDir -Filter '*.md' -File | Sort-Object Name
+            Get-ChildItem -LiteralPath $ulomkyDir -Filter '*.md' -File | Sort-Object { Get-RbadCisloZ $_.Name }, Name
         })
     foreach ($u in $ulomky) { Split-Kategorie ([IO.File]::ReadAllText($u.FullName)) $podle }
 

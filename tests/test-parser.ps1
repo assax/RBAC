@@ -47,6 +47,24 @@ foreach ($s in $skripty) {
     }
 }
 
+# --- čtení textu jako UTF-8 -----------------------------------------------
+# Manifest, žurnál, snímky revizí i markdown jsou UTF-8 bez BOM. Get-Content bez -Encoding je
+# ve Windows PowerShellu 5.1 čte v systémové kódové stránce a diakritiku poškodí (R-003 N10).
+# Skripty v obou runtimes čtou přes [IO.File]::ReadAllText (UTF-8), nebo s výslovným -Encoding.
+foreach ($s in $skripty) {
+    $radky = [IO.File]::ReadAllText($s.FullName) -split "`n"
+    for ($i = 0; $i -lt $radky.Count; $i++) {
+        $r = $radky[$i]
+        if ($r -match '^\s*#') { continue }
+        if ($r -match '\bGet-Content\b' -and $r -notmatch '-Encoding\b' -and $r -notmatch '-AsByteStream\b') {
+            $chyby.Add("$($s.Name):$($i + 1) — Get-Content bez -Encoding; ve Windows PowerShellu 5.1 čte v systémové kódové stránce.")
+        }
+        if ($r -match 'ConvertFrom-Json' -and $r -match 'ReadAllText\(' -and $r -notmatch 'ReadAllText\([^)]*,\s*\[Text\.Encoding\]::UTF8\)') {
+            $chyby.Add("$($s.Name):$($i + 1) — JSON se čte bez výslovného UTF-8 ([IO.File]::ReadAllText(cesta, [Text.Encoding]::UTF8)).")
+        }
+    }
+}
+
 # --- parser v obou runtimes -----------------------------------------------
 $runtimes = @(
     @{ Nazev = 'pwsh 7';       Exe = 'pwsh' },

@@ -23,7 +23,7 @@ Nic rozdělaného.
 
 ## Otevřené otázky na autora
 
-- žádné (otázky k položkám mají číslo `N.M` v `dev/pozadavky/` a `dev/chyby/`)
+- žádné (otázky stojí u textu záznamu jako `Qn`; vypíše je `tools/get-otazky.ps1`)
 
 ## Běží
 

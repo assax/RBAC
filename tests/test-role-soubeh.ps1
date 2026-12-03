@@ -12,7 +12,8 @@ držení rolí (claim-role, F04) zaniklo spolu se stálou session DEV.
 pwsh -NoProfile -File .\tests\test-role-soubeh.ps1
 #>
 [CmdletBinding()]
-param([string] $Verze)
+# -Jen: jen scénáře, jejichž název odpovídá regulárnímu výrazu (pro ladění; run.ps1 ho nepředává).
+param([string] $Verze, [string] $Jen)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -33,6 +34,7 @@ $vysledky = [Collections.Generic.List[hashtable]]::new()
 
 function Test-Scenar {
     param([string] $Nazev, [scriptblock] $Telo)
+    if ($Jen -and $Nazev -notmatch $Jen) { return }
     try {
         & $Telo
         $vysledky.Add(@{ Nazev = $Nazev; Ok = $true })
@@ -105,31 +107,41 @@ Test-Scenar 'A01 — osm souběžných citací se všechny zapíše s unikátní
     Assert-True (@([regex]::Matches($index, '\(C-\d{3}\.md\)')).Count -eq 8) 'Přehled citací nemá všech osm řádků.'
 }
 
-Test-Scenar 'A01 — osm souběžných požadavků dostane osm různých čísel' {
+Test-Scenar 'A01 — osm souběžných záznamů dostane osm různých čísel' {
+    # Do 1.0.0 tenhle scénář náhodně ztrácel jeden zápis: pod zámkem běžela i pomalá první volání
+    # cmdletů v čerstvém procesu, osm procesů na sebe čekalo déle než timeout zámku a poslední
+    # skončil chybou. Výstup jobů se proto při selhání vypíše, ne zahodí.
     $p = New-Projekt 'a01p'
-    $skript = Join-Path $p 'tools/new-polozka.ps1'
+    $skript = Join-Path $p 'tools/new-zaznam.ps1'
     $joby = 1..8 | ForEach-Object {
         Start-Job -ScriptBlock {
             param($s, $i)
-            & pwsh -NoProfile -File $s -Druh pozadavek -Nazev "Soubezny pozadavek $i" 2>&1 | Out-String
+            # Polovina zakládá REQ, polovina BUG: dvě řady čísel pod jedním zámkem.
+            $druh = if ($i % 2) { 'req' } else { 'bug' }
+            $o = & pwsh -NoProfile -File $s -Druh $druh -Nazev "Soubezny zaznam $i" 2>&1 | Out-String
+            "[$i] kód $LASTEXITCODE`n$o"
         } -ArgumentList $skript, $_
     }
     $null = $joby | Wait-Job
-    $null = $joby | Receive-Job
+    $vystupy = @($joby | Receive-Job)
     $joby | Remove-Job
 
-    $soubory = @(Get-ChildItem -LiteralPath (Join-Path $p 'dev/pozadavky/rozpracovano') -Filter 'P-*.md' -File)
-    Assert-True ($soubory.Count -eq 8) "Požadavků je $($soubory.Count) místo 8."
-    $cisla = @($soubory | ForEach-Object { ($_.Name -replace '^P-(\d+)-.*$', '$1') } | Sort-Object -Unique)
-    Assert-True ($cisla.Count -eq 8) 'Čísla požadavků se opakují.'
+    foreach ($druh in @('req', 'bug')) {
+        $prefix = $druh.ToUpperInvariant()
+        $soubory = @(Get-ChildItem -LiteralPath (Join-Path $p "dev/evidence/$druh/rozpracovano") -Filter "$prefix-*.md" -File)
+        Assert-True ($soubory.Count -eq 4) "$prefix je $($soubory.Count) místo 4. Výstup jobů:`n$($vystupy -join "`n")"
+        $cisla = @($soubory | ForEach-Object { ($_.Name -replace "^$prefix-(\d+)-.*$", '$1') } | Sort-Object -Unique)
+        Assert-True ($cisla.Count -eq 4) "Čísla $prefix se opakují: $($soubory.Name -join ', ')"
+        Assert-True ((@($cisla) -join ',') -eq '00001,00002,00003,00004') "Čísla $prefix nejsou souvislá řada pěti číslic: $($cisla -join ', ')"
+    }
     $r = Invoke-Nastroj (Join-Path $p 'tools/check-dev.ps1') @('-Strict')
     Assert-True ($r.Kod -eq 0) "check-dev po souběhu hlásí problém (přehled?): $($r.Vystup)"
 }
-
 Test-Scenar 'A01 — souběžné zakládání sprintů nerozbije index' {
     $p = New-Projekt 'a01b' -Git
+    $null = Invoke-Nastroj (Join-Path $p 'tools/new-zaznam.ps1') @('-Druh', 'bug', '-Nazev', 'zdroj')
     foreach ($i in 1..4) {
-        $obsah = "# Z-00$i — zadani $i`n`n| | |`n|---|---|`n| **Stav** | čeká |`n| **Revize** | 1 |`n| **Výsledek** | – |`n"
+        $obsah = "# Z-00$i — zadani $i`n`n| | |`n|---|---|`n| **Stav** | čeká |`n| **Revize** | 1 |`n| **Zdroj** | BUG-00001 |`n| **Ověření** | test $i |`n| **Výsledek** | – |`n"
         [IO.File]::WriteAllText((Join-Path $p "dev/zadani/Z-00$i-zadani.md"), $obsah, [Text.UTF8Encoding]::new($false))
     }
     $null = Invoke-Nastroj (Join-Path $p 'tools/sync-zadani.ps1') @()
@@ -138,7 +150,7 @@ Test-Scenar 'A01 — souběžné zakládání sprintů nerozbije index' {
     $joby = 1..4 | ForEach-Object {
         Start-Job -ScriptBlock {
             param($s, $i)
-            & pwsh -NoProfile -File $s -Title "Soubezny $i" -Cil "Cil $i." -Scope "Z-00$i" 2>&1 | Out-String
+            & pwsh -NoProfile -File $s -Title "Soubezny $i" -Cil "Cil $i." -Scope "Z-00$i" -Jedine 2>&1 | Out-String
         } -ArgumentList $skript, $_
     }
     $null = $joby | Wait-Job
@@ -156,6 +168,49 @@ Test-Scenar 'A01 — souběžné zakládání sprintů nerozbije index' {
 
     $r = Invoke-Nastroj (Join-Path $p 'tools/check-dev.ps1') @()
     Assert-True ($r.Kod -eq 0) "check-dev po souběhu hlásí chyby: $($r.Vystup)"
+}
+
+Test-Scenar 'R-003 N9 — zdroj zadání změněný během čekání na zámek se pod zámkem ověří znovu' {
+    $p = New-Projekt 'r003-n9' -Git
+    $null = Invoke-Nastroj (Join-Path $p 'tools/new-zaznam.ps1') @('-Druh', 'bug', '-Nazev', 'zdroj')
+    $null = Invoke-Nastroj (Join-Path $p 'tools/new-zaznam.ps1') @('-Druh', 'spec', '-Nazev', 'neschvaleny navrh')
+    $zadani = Join-Path $p 'dev/zadani/Z-001-zadani.md'
+    $obsah = "# Z-001 — zadani`n`n| | |`n|---|---|`n| **Stav** | čeká |`n| **Revize** | 1 |`n| **Zdroj** | BUG-00001 |`n| **Ověření** | test 1 |`n| **Výsledek** | – |`n"
+    [IO.File]::WriteAllText($zadani, $obsah, [Text.UTF8Encoding]::new($false))
+    $null = Invoke-Nastroj (Join-Path $p 'tools/sync-zadani.ps1') @()
+
+    # Proces A drží zámek; proces B (new-sprint) projde kontrolami před zámkem a čeká na něj.
+    $zamek = [IO.FileStream]::new((Join-Path $p 'dev/.rbad.lock'), [IO.FileMode]::OpenOrCreate,
+        [IO.FileAccess]::ReadWrite, [IO.FileShare]::None, 4096, [IO.FileOptions]::DeleteOnClose)
+    $vystupB = Join-Path $koren 'r003-n9-b.txt'
+    try {
+        $b = Start-Process -FilePath 'pwsh' -PassThru -NoNewWindow -RedirectStandardOutput $vystupB -RedirectStandardError "$vystupB.err" -ArgumentList @(
+            '-NoProfile', '-File', (Join-Path $p 'tools/new-sprint.ps1'), '-Title', 'Zkouska', '-Scope', 'Z-001', '-Jedine')
+        $konec = [datetime]::UtcNow.AddSeconds(90)
+        # Výstup B je otevřený pro zápis; číst jde jen se sdílením.
+        $precti = {
+            param($cesta)
+            if (-not (Test-Path -LiteralPath $cesta)) { return '' }
+            $s = [IO.FileStream]::new($cesta, 'Open', 'Read', 'ReadWrite')
+            try { return [IO.StreamReader]::new($s, [Text.Encoding]::UTF8).ReadToEnd() } finally { $s.Dispose() }
+        }
+        while ([datetime]::UtcNow -lt $konec -and -not $b.HasExited) {
+            if ((& $precti $vystupB) -match 'Posledních pět commitů') { break }
+            Start-Sleep -Milliseconds 200
+        }
+        Assert-True (-not $b.HasExited) "Proces B skončil dřív, než začal čekat na zámek: $(& $precti $vystupB) $(& $precti "$vystupB.err")"
+        # Ať B opravdu visí na zámku, ne těsně před ním.
+        Start-Sleep -Milliseconds 500
+        # A pod drženým zámkem přepne zdroj zadání na neschválenou SPEC.
+        [IO.File]::WriteAllText($zadani, $obsah.Replace('| **Zdroj** | BUG-00001 |', '| **Zdroj** | SPEC-00001 |'), [Text.UTF8Encoding]::new($false))
+    }
+    finally { $zamek.Dispose() }
+    $b.WaitForExit()
+    $vystup = [IO.File]::ReadAllText($vystupB) + [IO.File]::ReadAllText("$vystupB.err")
+    Assert-True ($b.ExitCode -ne 0) "Sprint vznikl nad zadáním, jehož aktuální zdroj je neschválená SPEC: $vystup"
+    Assert-True ($vystup -match 'SPEC-00001') "Odmítnutí nejmenuje aktuální zdroj SPEC-00001: $vystup"
+    Assert-True (@(Get-ChildItem -LiteralPath (Join-Path $p 'dev') -Filter 'sprint-*.md' -File).Count -eq 0) 'Odmítnutý sprint po sobě nechal záznam.'
+    Assert-True ([IO.File]::ReadAllText($zadani) -match '\| \*\*Stav\*\* \| čeká \|') 'Zadání se přepnulo do práce.'
 }
 
 Test-Scenar 'A01 — po zápisech nezůstanou zámky ani dočasné soubory' {
@@ -192,10 +247,48 @@ Test-Scenar '32 — hook bez známé role nepadá' {
 
 Test-Scenar '1.0.0 — ARCH smí v jednom commitu evidenci, koncept, citace a architekturu' {
     $p = New-ProjektObeRole 'h7'
-    $r = Invoke-Vlastnictvi $p @('-Cesty', 'dev/pozadavky/rozpracovano/P-001-x.md', 'dev/pozadavky/INDEX.md',
-        'dev/chyby/rozpracovano/B-001-y.md', 'koncept/01-cile.md', 'koncept/citace/C-001.md',
+    $r = Invoke-Vlastnictvi $p @('-Cesty', 'dev/evidence/req/rozpracovano/REQ-00001-x.md', 'dev/evidence/INDEX.md',
+        'dev/evidence/bug/rozpracovano/BUG-00001-y.md', 'dev/evidence/spec/odlozeno/SPEC-00002/priloha.png', 'koncept/01-cile.md', 'koncept/citace/C-001.md',
         'ARCHITEKTURA.md', 'dev/agent-architekt.md', 'dev/zadani/Z-001-x.md')
     Assert-True ($r.Kod -eq 0) "Běžný commit ARCH zablokován: $($r.Vystup)"
+}
+
+Test-Scenar '1.0.0 — dev/pozadavky/ a dev/chyby/ už nejsou evidence ARCH (migrace je převedla)' {
+    $p = New-ProjektObeRole 'h8'
+    $r = Invoke-Vlastnictvi $p @('-Cesty', 'dev/evidence/req/rozpracovano/REQ-00001-x.md', 'dev/pozadavky/rozpracovano/P-001-x.md')
+    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'dev/pozadavky/') "Stará evidence se pořád počítá k ARCH: $($r.Vystup)"
+}
+
+Test-Scenar '57 C — dev/revize/.gitignore vlastní ARCH, ostatní dev/revize/ revizor' {
+    $p = New-ProjektObeRole 'h9'
+    $skript = Join-Path $p 'tools/check-vlastnictvi.ps1'
+    $vystup = & pwsh -NoProfile -Command "& '$skript' -Show -Cesty 'dev/revize/.gitignore','dev/revize/R-001-x.md'; exit `$LASTEXITCODE" 2>&1 | Out-String
+    Assert-True ($LASTEXITCODE -eq 0) "check-vlastnictvi -Show selhal: $vystup"
+    Assert-True ($vystup -match '(?m)^arch\s+dev/revize/\.gitignore\s') "dev/revize/.gitignore nemá vlastníka arch: $vystup"
+    Assert-True ($vystup -match '(?m)^rev\s+dev/revize/R-001-x\.md\s') "Záznam revize přestal patřit revizorovi: $vystup"
+    $r = Invoke-Vlastnictvi $p @('-Cesty', 'dev/revize/.gitignore', 'dev/agent-architekt.md')
+    Assert-True ($r.Kod -eq 0) "ARCH nesmí commitnout svá pravidla ignorování revizí se statusem: $($r.Vystup)"
+}
+
+Test-Scenar 'R-004 N3 — -Update s novým dev/revize/.gitignore doporučí dva commity a oba projdou hookem' {
+    $p = New-ProjektObeRole 'h10'
+    & git -C $p config user.email t@t
+    & git -C $p config user.name T
+    $null = & pwsh -NoProfile -File (Join-Path $p 'tools/install-hooks.ps1') 2>&1
+    # Projekt bez .gitignore revizí a s chybějícím generovaným souborem: -Update založí obojí.
+    $null = & git -C $p rm -q -- dev/revize/.gitignore tools/get-otazky.ps1 2>&1
+    $null = & git -C $p commit -q --no-verify -m 'starsi stav' 2>&1
+    $v = & pwsh -NoProfile -File $installer -Target $p -Update 2>&1 | Out-String
+    Assert-True ($LASTEXITCODE -eq 0) "-Update selhal: $v"
+    $radky = @($v -split "`r?`n" | Where-Object { $_ -match '^\s*git add ' })
+    Assert-True ($radky.Count -eq 2) "-Update nedoporučil dva commity: $v"
+    Assert-True ($radky[1] -match 'git -c rbad\.role=arch commit -m .* -- dev/revize/\.gitignore\s*$' -and $radky[0] -notmatch 'dev/revize/\.gitignore') "Doporučené commity nedělí .gitignore od generovaných souborů: $($radky -join ' / ')"
+    foreach ($radek in $radky) {
+        $o = & pwsh -NoProfile -Command "Set-Location -LiteralPath '$p'; $($radek.Trim()); exit `$LASTEXITCODE" 2>&1 | Out-String
+        Assert-True ($LASTEXITCODE -eq 0) "Doporučený commit neprošel hookem: $($radek.Trim()) → $o"
+    }
+    $zbyva = (& git -C $p status --porcelain -- dev/revize/.gitignore tools/get-otazky.ps1 dev/.rbad.json | Out-String).Trim()
+    Assert-True ($zbyva -eq '') "Po doporučených commitech zůstaly změny: $zbyva"
 }
 
 Test-Scenar '32 — stage míchající ARCH a DEV se odmítne i bez známé role' {
@@ -215,7 +308,8 @@ Test-Scenar '32 — DEV smí v jednom commitu kód, build i stav svého tasku' {
 
 Test-Scenar '32 — commit jen z generovaných souborů projde, smíšený s kódem ne' {
     $p = New-ProjektObeRole 'h4'
-    $r = Invoke-Vlastnictvi $p @('-Cesty', 'AGENTS.md', 'tools/check-dev.ps1', 'dev/.rbad.json')
+    $r = Invoke-Vlastnictvi $p @('-Cesty', 'AGENTS.md', 'tools/check-dev.ps1', 'dev/.rbad.json', 'tools/new-zaznam.ps1',
+        'tools/get-otazky.ps1', 'tools/new-revize.ps1', 'dev/evidence/README.md', 'dev/evidence/sablony/req.md')
     Assert-True ($r.Kod -eq 0) "Přegenerování zablokováno: $($r.Vystup)"
     $r = Invoke-Vlastnictvi $p @('-Cesty', 'AGENTS.md', 'src/app.cs')
     Assert-True ($r.Kod -ne 0) 'Generovaný soubor smíchaný s kódem prošel.'

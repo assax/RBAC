@@ -54,13 +54,14 @@ function Get-Nazev {
 }
 
 function New-Seznam {
-    $tasky = @(Get-ChildItem -LiteralPath $zadaniDir -Filter 'Z-*.md' -File | Sort-Object Name)
+    # Řadí se podle hodnoty čísla, ne podle textu: jinak by Z-1000 stálo před Z-999.
+    $tasky = @(Get-ChildItem -LiteralPath $zadaniDir -Filter 'Z-*.md' -File | Sort-Object { Get-RbadCisloZ $_.Name }, Name)
     $radky = [Collections.Generic.List[string]]::new()
     $radky.Add('| # | Task | Cíl | Stav | Výsledek |')
     $radky.Add('|---|---|---|---|---|')
 
     foreach ($task in $tasky) {
-        if ($task.Name -notmatch '^(Z-(\d{3}))-') { continue }
+        if ($task.Name -notmatch '^(Z-(\d{3,}))-') { continue }
         $id = $Matches[1]
         $cislo = $Matches[2]
         $obsah = [IO.File]::ReadAllText($task.FullName)
