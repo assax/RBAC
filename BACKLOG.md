@@ -30,6 +30,24 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 57 | 2026-12-03 | **Push `dev` po převzetí a jeden commit za zadání** ([REQUESTS.md](REQUESTS.md), autor 2026-12-03 v ARCH symbolonu) — v symbolonu se ztratily tři týdny historie, které byly jen na jednom disku, protože pravidlo „nepushovat bez pokynu, ani na `dev`“ push nikdy nepustilo. Autor chce jeden push za předání a jeden commit za `Z-NNN`. Navržené slučování commitů přes `git reset --soft` s 1.0.0 nejde (hashe v zadání, sprintu a revizi) | hotovo (1.0.0, nevydáno, [CHANGELOG](CHANGELOG.md)) — sprint 2026-12-03 uzavřen 2026-12-03 po revizi [R-004](revize/R-004-2026-12-03-sprint-push-a-commit-za-zadani.md), 6 nálezů opraveno; 57.4 (pravidlo v symbolonu) provede ARCH symbolonu |
+| 56 | 2026-11-29 | **Revize po každém sprintu, přednostně jiným dodavatelem** — ověření na pokyn autora: RBAD měl dvě nezávislé revize, obě 2026-09-21, a sedm verzí i rozpracovaná 1.0.0 po nich žádnou; symbolon tři cílené revize od Codexu na 234 sprintů, dohromady 18 nálezů, z toho 7 P1. Subagent `rbad-rev` nikdy neběžel. Autor rozhodl: revize po každém sprintu (Codex CLI nebo jiná cesta, jinak místní subagent bez kontextu), nálezy vyhodnotí a zařadí ARCH, při nejistotě eskaluje | hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno; sprint 2026-12-01 uzavřen 2026-12-03, revize R-003 vyřízena; úkol 9 (zkouška nad kopií symbolonu) autor odložil; otevřené zůstávají 56.1, 56.3, 56.5, 56.10 |
+| 55 | 2026-11-29 | **Evidence po vzoru CLM** — autor chce do RBAD zapracovat princip evidence z `pki-ng` (`Evidence/`: `BUG`, `GAP`, `REQ`, `SPEC`, soubor na záznam, verze, otázky u textu). RBAD 1.0.0 má `P-NNN`, `B-NNN` a stav jako složku; druh pro dluh a rozhodnutí ani pro specifikaci nemá | rozhodnuto 2026-11-29 (55.1–55.6): druhy `REQ`/`BUG`/`GAP`/`SPEC` s pěti číslicemi, čtyři složky stavu, `GAP` místo `otevrene-otazky.md`, schvalování s výjimkou, do 1.0.0 — hotovo (1.0.0, nevydáno), [CHANGELOG.md](CHANGELOG.md) § Nevydáno; sprint 2026-12-01 uzavřen 2026-12-03 |
+| 54 | 2026-11-29 | **Nápady z harness engineeringu bez rozhodnutí** — sedm bodů z `docs/napady-z-harness-engineeringu.md`, které nemají vlastní položku: důkazy o běhu v repozitáři, dvě cesty revize, kontrola zadání před GO skriptem, hlášky kontrol, nestabilní testy, tabulka pravidlo → vynucení, třídy rozhodnutí v `rbad-dev.md` | čeká — otázka 54.1 |
+| 53 | 2026-11-29 | **Pilot před vydáním 1.0.0** — nad 1.0.0 není v RBAD záznam o žádném sprintu se subagentem; z BACKLOG 39 zbývá ověřit, že subagent zastaví místo hádání a co zahrnuje číslo tokenů; `MERENI.md` nemá pro 1.0.0 řádek | čeká — otázky 53.1, 53.2 |
+| 52 | 2026-11-29 | **Drobné rozpory v šablonách 1.0.0** — seed `FRONTA.md` říká „jeden sprint = jeden cíl“; `dev/revize/README.md` zakazuje REV commit, který `rbad-rev.md` přikazuje; migrace neříká, kam přenést `dev/OTEVRENE.md`; `CHANGELOG.md` uvádí hotovou položku 31 jako zbývající | čeká na „zapracuj změny“ |
+| 51 | 2026-11-29 | **Revize v rozsahu údržba** — REV se po vydání minor verze dívá zpět na kód a dokumentaci a zapisuje položky `P-NNN` se zdrojem `udrzba`; zadání `docs/zadani-rev-udrzba.md` | rozhodnuto autorem 2026-10-08 (podle hlavičky zadání) — čeká na „pusť sprint“ |
+| 50 | 2026-11-29 | **`AGENTS.md` jako mapa s rozpočtem** — generovaná část nejvýš 100 řádků (šablona má dnes 271), každé pravidlo na jednom místě; zadání `docs/zadani-agents-jako-mapa.md` | rozhodnuto autorem 2026-10-07 (podle hlavičky zadání) — čeká na „pusť sprint“ |
+| 49 | 2026-11-29 | **Invarianty kódu** — generovaný `tools/check-kod.ps1` čte tabulku invariantů z architektonického souboru, slot `-Lint` v cyklu zadání; zadání `docs/zadani-invarianty-kodu.md` | rozhodnuto autorem 2026-10-07 (podle hlavičky zadání) — čeká na „pusť sprint“ |
+| 48 | 2026-11-29 | **Subagent ve vlastním worktree** — `rbad-dev` i `rbad-rev` pracují v izolovaném worktree na vlastní větvi; zadání `docs/zadani-worktree-izolace.md`, první ze čtyř. Řeší i souběh revize s vývojem ([REQUESTS.md](REQUESTS.md), 2026-10-05, problém 1) | rozhodnuto autorem 2026-10-08 (podle hlavičky zadání) — čeká na „pusť sprint“ |
+| 47 | 2026-11-29 | **Změna zadání za běhu subagenta** — zbytek žádosti „zprávy mezi session se míjejí“ ([REQUESTS.md](REQUESTS.md), 2026-10-18): stálá DEV session v 1.0.0 není, ale pravidlo o změně zadání počítá jen s obnovením po eskalaci, ne se změnou, kterou autor přinese uprostřed běhu | čeká — otázka 47.1 |
+| 46 | 2026-11-29 | **Obnova po kompresi kontextu a jazyk komunikace** ([REQUESTS.md](REQUESTS.md), 2026-09-27) — 1.0.0 řeší start po vyčištění a zápis před odpovědí; automatickou kompresi a jazyk, kterým se mluví s autorem, neřeší | čeká — otázka 46.1 |
+| 45 | 2026-11-29 | **`close-sprint.ps1` počítá s místním časem bez posunu** ([REQUESTS.md](REQUESTS.md), 2026-10-25) — při přechodu na zimní čas odmítne uzávěrku („konec před začátkem“), při každém přechodu vyjde délka o hodinu špatně; v 1.0.0 beze změny | čeká — otázka 45.1 |
+| 44 | 2026-11-29 | **Hook vlastnictví posuzuje soubor celý** — neumí projektovou část `AGENTS.md` (řádek 2 tabulky vlastnictví) ani tabulku *Zařazení* v `dev/revize/**` (řádek 5); ARCH commit s rolí neprojde a obchází se ([REQUESTS.md](REQUESTS.md), 2026-09-23 a 2026-10-05 problém 2) | čeká — otázka 44.1 |
+| 43 | 2026-10-16 | **Neprázdná složka konceptu přepne instalaci do režimu „koncept už existuje“** — v jira-desktop-client stačil jen `koncept/podklady/` s původními dokumenty a instalátor nezaložil `koncept/README.md`, `01-cile.md` ani evidenci uvnitř konceptu; citace a otázky položil do kořene repa. Obešlo se odložením podkladů mimo a druhou instalací | hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 42 | 2026-10-07 | **Adopce existujícího repozitáře** — instalátor umí čistou složku a `-Update` vlastní instalace, ale ne projekt s ručně vedeným procesem (susceptor: vlastní `AGENTS.md`, `CHANGES.md`, `BUGS.md`, sprinty v kořeni `dev/`). Zkouška na kopii: jde to, ale na dvakrát, s `-Force` a čtyřmi ručními kroky | hotovo (1.0.0, nevydáno) — postup v [README.md](README.md); 42.6: jen postup, bez přepínače |
+| 41 | 2026-10-01 | **Sprint jako dávka zadání** — dnes 1 sprint = 1 zadání (kanban, ne sprint) a po každém běží plné e2e; autor chce 4–5 zadání ve sprintu, po každém jen dílčí e2e dotčené části, plné e2e jednou na konci a smyčku oprav při regresi. Podnět ze symbolonu | hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
+| 40 | 2026-09-27 | **Vložená instalace — celé RBAD v jedné ignorované složce** (např. `pki-ng/_dev/rbad/`), aby záznamy a artefakty neopustily stroj; kód zůstává v týmovém repu, jehož `AGENTS.md`/`CLAUDE.md` patří týmu | zamítnuto pro RBAD 1.x — autor 2026-09-27: v1.0.0 se nemění; rozbor slouží jako inspirace samostatné edice **RBAD-SE**, jejíž MVP vzniká přímo v `pki-ng/_dev/` |
 | 39 | 2026-09-23 | **RBAD 1.0.0 podle `docs/new-dev-proces-v2.puml`** — zásadní koncepční změna: ARCH jediná stálá session, DEV a REV subagenti, požadavky, chyby a citace jako složky malých souborů. Zastřešuje 36 a 38 | hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 38 | 2026-09-23 | **Požadavky jako složka, stav = podsložka** — `BACKLOG.md` v symbolonu má 375 KB (≈ 100 tis. tokenů), čte se celý kvůli jedné položce. Místo souboru `dev/pozadavky/<stav>/P-NNN-*.md`, generovaný index; `CHANGELOG.md` se jen zapisuje skriptem, nečte. Odpověď na 36.19 | hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 37 | 2026-09-23 | **Session držitele role nejde spolehlivě oslovit** — jméno „Symbolon DEV“ má víc session (živá + staré Remote Control), `[ref]` živé se mění po restartu; status role neuvádí adresu ([REQUESTS.md](REQUESTS.md), ARCH symbolonu) | zavřeno — v novém modelu stálá DEV session není (36, souhrn) |
@@ -38,15 +56,992 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 34 | 2026-09-23 | **Spotřeba tokenů se nezaznamenává** — v symbolonu naposledy sprint 013 (18. 9.), od 014 prázdné; pole je nepovinné a ptá se na odhad při založení, ne na skutečnost při uzavření. Na poli stojí `MERENI.md` | hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 33 | 2026-09-23 | **Po zahájení sprintu se rozchází stav zadání a registr** — v symbolonu dvakrát po sobě (Z-011, Z-012): task přejde na `v práci`, registr zůstane `čeká` a `check-dev` hlásí chybu; `new-sprint.ps1` registr nesrovná a v cyklu DEV není krok se `sync-zadani` | hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 32 | 2026-09-23 | **Hook na vlastnictví padá a při dvou rolích nic nekontroluje** — `check-vlastnictvi.ps1` přiřadí `$null` do `[ValidateSet]` parametru; hlavně ale neumí zjistit, která session commituje ([REQUESTS.md](REQUESTS.md), ARCH symbolonu) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.3 |
-| 31 | 2026-09-23 | **Instalátor nepozná zastaralou hlavičku RBAD od ruční úpravy** — hlavička `dev/zadani/README.md` v symbolonu se vrátila na šablonu z 0.10.1 (otisk přesně sedí na starý manifest), a `-Update` ji přesto odmítl jako ruční změnu; pomohl jen `-Force` | rozhodnuto — otisky všech vydaných šablon |
+| 31 | 2026-09-23 | **Instalátor nepozná zastaralou hlavičku RBAD od ruční úpravy** — hlavička `dev/zadani/README.md` v symbolonu se vrátila na šablonu z 0.10.1 (otisk přesně sedí na starý manifest), a `-Update` ji přesto odmítl jako ruční změnu; pomohl jen `-Force` | hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno |
 | 30 | 2026-09-23 | **`dev/.rbad.lock` zůstává v projektu** — zámek z 0.13.0 se otevře s `OpenOrCreate` a nikdy nesmaže; v symbolonu se objevil jako necommitnutý soubor | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.2 |
 | 29 | 2026-09-23 | **`sync-zadani.ps1` maže značku projektové části** — přepisuje registr od `## Seznam`, značka je pod ním; příští `-Update` pak soubor odmítne jako ručně změněný. **Symbolon už je zasažený** (commit `b656a3f`) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.2 |
 | 28 | 2026-09-23 | **Zkušební migrace symbolonu 0.10.1 → 0.14.0 našla čtyři chyby** — otisk citlivý na CRLF, evidence citací odvozená mimo existující soubor, `check-dev` nerozumí registru v oddílech, `new-citace -WhatIf` hlásí zápis | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.14.1 |
 | 27 | 2026-09-22 | **Nahrazení souboru selhávalo, když ho krátce držel jiný proces** — projevovalo se jako flaky test; nalezeno během celé sady | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
-| 26 | 2026-09-22 | **Test souběhu jednou selhal a nešel reprodukovat** — `test-role-soubeh.ps1` v jednom běhu celé sady spadl, samostatně i v dalších pěti bězích prošel; příčina neznámá | čeká — sledovat |
+| 26 | 2026-09-22 | **Test souběhu jednou selhal a nešel reprodukovat** — `test-role-soubeh.ps1` v jednom běhu celé sady spadl, samostatně i v dalších pěti bězích prošel; příčina neznámá | čeká — příčina změřena 2026-10-16 (pomalý kritický úsek), k rozhodnutí |
 | 25 | 2026-09-22 | **Projekt nedostával `.gitattributes`** — git na Windows převáděl zapsané LF na CRLF; nalezeno testem souběhu | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 24 | 2026-09-21 | **Pořadí klíčů v manifestu nebylo stabilní** — `-Update` beze změn mohl vyrobit jiný soubor; nalezeno regresní sadou | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 23 | 2026-09-21 | **Kontrakt migrace mezi verzemi** — zastřešuje 8 a 14; rozbor, co je deterministické a co potřebuje člověka | odloženo do vybudování nové struktury (38) |
+
+---
+
+## 57 — push `dev` po převzetí a jeden commit za zadání
+
+**Zadáno:** 2026-12-03 z [REQUESTS.md](REQUESTS.md) (autor v ARCH symbolonu: *„ano, 1 předání 1 push“*,
+*„já bych očekával 1 commit za jednu Z-xxx“*). **Stav:** rozhodnuto autorem 2026-12-03 (*„ano, souhlasím
+se všemi doporučeními“*): návrh A a B platí, otázky 57.1–57.4 podle doporučení. Kód se nemění do „pusť sprint“.
+
+**Podnět.** V symbolonu 2026-11-29 zmizela část `.git/objects`. `dev` byl na GitHubu naposledy u 0.74.0;
+0.75.0 a Z-193 až Z-203 byly jen na jednom disku. Soubory přežily v pracovním stromu, historie ne.
+ARCH RBAD to 2026-12-01 potvrdil čtením: `git fsck` hlásí 134 chybějících objektů včetně stromu HEAD.
+
+**Ověření proti 1.0.0.** Podrobně u žádosti v REQUESTS.md. Shrnutí:
+- Push 1.0.0 dál zakazuje (`AGENTS.md` § *Větve*, `rbad-dev.md`). Žádost platí beze změny.
+- „Předání“ z 0.14.3 v 1.0.0 neexistuje. Nejbližší je **uzavření sprintu**: DEV odevzdal, revize proběhla,
+  nálezy jsou zařazené a P1 opravené.
+- Slučování commitů po sprintu (`git reset --soft`) **nejde**: hash zapisuje `set-zadani.ps1` do zadání
+  a do *Průběhu zadání*, revize drží revidovaný commit a uzavření ho kontroluje přes
+  `git merge-base --is-ancestor`. Přepsaná historie by uzavření rozbila. Podmínka „během sprintu
+  commituje jen DEV“ v 1.0.0 neplatí, protože ARCH commituje evidenci a záznam revize.
+
+### Návrh ARCH
+
+**A. Push.** „Jedno uzavření sprintu = jeden push `{{VETEV_VYVOJ}}`.“
+- Pushuje **ARCH** hned po `close-sprint.ps1 -Faze uzavreni` a commitu uzávěrky. Je poslední v řetězu
+  a ví, že práce prošla ověřením i revizí. Subagenti (`rbad-dev`, `rbad-rev`) nepushují nikdy.
+- Skript nepushuje. Platí stejná zásada jako „skript nikdy sám necommituje“: zápis mimo stroj dělá agent.
+  `close-sprint.ps1 -Faze uzavreni` na konci vypíše příkaz pro push. `check-dev.ps1` varuje, když
+  není otevřený sprint a `{{VETEV_VYVOJ}}` má commity, které na `origin/{{VETEV_VYVOJ}}` nejsou.
+- Nepushuje se, když uzavření neprošlo. Zelené plné ověření je podmínkou odevzdání, takže zvláštní
+  kontrolu push nepotřebuje.
+- `{{VETEV_VYDANI}}` a značky dál jen při vydání na pokyn autora.
+
+**B. Jeden commit za zadání bez přepisu historie.** Autor chce čitelnou historii. Ta jde zajistit
+dřív, než na commit cokoli odkáže:
+- DEV commituje **jednou za zadání**, až je hotové a dílčí ověření prošlo. Zpráva je
+  `Z-NNN: <název zadání>`. Průběžné commity během zadání nedělá. V 0.14.3 chránily proti přepsání
+  druhou session ve sdíleném stromu. V 1.0.0 zapisuje kód jen jeden subagent a ARCH píše jen do svých
+  souborů, takže ten důvod odpadá.
+- Procesní zápisy (`set-zadani.ps1`, záznam sprintu, úlomek změn) jdou do commitu odevzdání
+  `Sprint NNN: odevzdáno`. Do commitu zadání nepatří, protože ten hash potřebují.
+- Opravy po regresi nebo po revizi mají vlastní commit `Z-NNN: oprava …` (u revize s `R-NNN Nk`).
+  Historie sprintu pak vypadá takhle: `Z-031`, `Z-032`, `Sprint 012: odevzdáno`, `Z-032: oprava R-005 N1`,
+  `Sprint 012: uzavřeno`. Celou stopu zadání vypíše `git log --grep '^Z-032'`.
+- `close-sprint.ps1 -Faze odevzdani` ověří, že každé hotové zadání má v rozsahu sprintu právě jeden
+  commit `Z-NNN:` a další jen jako `Z-NNN: oprava`.
+
+**Vztah k 48 (subagent ve vlastním worktree).** Slučitelné. Commity podle B vzniknou na větvi subagenta,
+ARCH ji při uzavření začlení do `{{VETEV_VYVOJ}}` a pak pushne. 48 jen mění, kde se commituje.
+
+**Verze.** Nové pravidlo a dvě kontroly jsou podle semver minor, takže patří do rozpracované 1.0.0.
+
+### Otázky na autora
+
+**Rozhodnuto 2026-12-03:** autor přijal všechna čtyři doporučení (*„ano, souhlasím se všemi doporučeními“*).
+57.1 push jen po uzavření sprintu · 57.2 varianta B, opravné commity `Z-NNN: oprava …` v pořádku ·
+57.3 odevzdání špatný tvar commitů odmítne · 57.4 v symbolonu do migrace pravidlo v projektové části
+`AGENTS.md`, provede ARCH symbolonu.
+
+- **57.1 Kdy pushovat:** *doporučuji jen po uzavření sprintu*, jak jsi řekl („po převzetí otestované práce“).
+  Druhá možnost je pushovat i po odevzdání. Okno, kdy je práce jen na disku, by se tím zkrátilo
+  o dobu revize a oprav, typicky hodiny, někdy den. Na `dev` by se ale dostal kód před revizí.
+- **57.2 Jeden commit za zadání:** *doporučuji B* (jeden commit na konci zadání, procesní zápisy
+  v commitu odevzdání, opravy zvlášť) místo slučování po sprintu, které s revizí v 1.0.0 nejde.
+  Souhlasíš, že opravné commity `Z-NNN: oprava …` jsou v pořádku?
+- **57.3 Kontrola tvaru commitů:** *doporučuji, aby odevzdání chybu odmítlo*, ne jen varovalo. Je to
+  deterministické a subagent to po odmítnutí sám opraví (`git commit --amend` u posledního zadání).
+- **57.4 Symbolon do migrace:** symbolon běží na 0.14.3 a 1.0.0 ještě není vydaná. *Doporučuji* do té
+  doby zapsat pravidlo „po převzetí poslední práce dávky ARCH pushne `dev`“ do projektové části
+  `AGENTS.md` symbolonu (§ *Zásady projektu*, píše ARCH symbolonu). Bod B tam bez úpravy nástrojů
+  nejde a počká na migraci.
+
+### Sprint 2026-12-03
+
+Zadání [docs/zadani-push-a-commit-za-zadani.md](docs/zadani-push-a-commit-za-zadani.md), jedna dávka
+(A push, B jeden commit za zadání, C vlastník `dev/revize/.gitignore`). DEV odevzdal 2026-12-03:
+podle jeho zprávy prošly všechny sady (118 scénářů) a 6 ze 7 nových scénářů na původním kódu selhalo.
+Sedmý hlídá tichý přeskok bez `origin`, takže selhat nemohl. Revize R-004 (Codex) běží.
+
+**Volby DEV bez zadání (vratné, ARCH je přijímá):**
+- kontrola commitů jen při odevzdání se stavem `hotovo`;
+- u `-Jedine` se kontroluje existence commitu, ne hash v *Průběhu*;
+- opravný commit nemůže být prvním commitem zadání;
+- `set-zadani` kontroluje jméno commitu jen u `hotovo`;
+- příkaz uzávěrky je jeden řádek `git add -A -- <cesty>; git commit … -- <cesty>`.
+
+**Otázky DEV a rozhodnutí ARCH (implementační detail):**
+- **57.5** Jak se jmenuje rozdělaný commit blokovaného zadání. *Nechat beze změny.* Blokované zadání
+  se dokončuje až v dalším sprintu a jeho dřívější commit leží před Výchozím commitem, takže kontrolu
+  nerozbije.
+- **57.6** Po části C první commit po `install.ps1 -Update` míchá `dev/revize/.gitignore` (ARCH)
+  s generovanými soubory a hook bez role ho odmítne. *Rozhodnuto se zařazením R-004 N3:* instalátor
+  vypíše dva commity, generované soubory zvlášť a `.gitignore` s rolí ARCH zvlášť. Výjimka v hooku
+  se nezavádí.
+
+**Revize [R-004](revize/R-004-2026-12-03-sprint-push-a-commit-za-zadani.md)** (Codex `gpt-6.1-sol`,
+2026-12-03): 6 nálezů. ARCH všechny ověřil čtením kódu a zařadil k opravě v tomto sprintu.
+
+| Nález | P | Zařazení ARCH |
+|---|---|---|
+| N1 `-Jedine` nezapíše hash commitu do *Průběhu* | P1 | opraveno, ověřeno 2026-12-03: zkratka zapíše commit do *Průběhu* i Výsledku |
+| N2 commit `Z-001, Z-002: …` bez slova oprava unikne | P1 | opraveno, ověřeno 2026-12-03: víc zadání jen u opravy, jinak chyba |
+| N3 `.gitignore` ARCH blokuje commit po `-Update` | P2 | opraveno, ověřeno 2026-12-03: instalátor vypíše dva commity (57.6), test je spustí s hookem |
+| N4 bez hotových zadání se nekontrolují opravy cizích | P2 | opraveno, ověřeno 2026-12-03 |
+| N5 Výchozí commit se neověřuje jako předek HEAD | P2 | opraveno, ověřeno 2026-12-03: neexistující, poškozený i nepříbuzný = chyba; celá historie jen u značky `žádný (repozitář bez commitu)` |
+| N6 název větve ve vypsaném pushi bez uvozovek | P2 | opraveno, ověřeno 2026-12-03: jednoduché uvozovky, větev z manifestu; i v `check-dev` |
+
+**Uzavřeno 2026-12-03.** Každá oprava má scénář, který na kódu před opravou selhal (7 scénářů,
+citace ve zprávě DEV). Celé `tests/run.ps1` jsem pustil sám při převzetí: 6 sad, 125 scénářů,
+kód 0. Volby DEV bez zadání ARCH přijímá. Nejdůležitější je, že `close-sprint` a `check-dev` berou
+název větve z manifestu (`hodnoty.VETEV_VYVOJ`), ne ze zástupného symbolu. Bez manifestu
+`check-dev` push nekontroluje.
+
+---
+
+## 56 — revize po každém sprintu, přednostně jiným dodavatelem
+
+**Zadáno:** 2026-11-29 (autor: *„A ještě bych chtěl ověřit, jak používáme roli revizora.“*).
+**Stav:** směr rozhodnut autorem 2026-11-29 (viz *Rozhodnutí autora*), rozhodnuty i 56.4 a 56.6–56.9;
+**sprint běží od 2026-12-01** (autor: *„pusť sprint“*), viz *Sprint 2026-12-01* níž.
+Otevřené otázky 56.1, 56.3, 56.5 a 56.10. Otázku 56.2 rozhodnutí nahradilo.
+Specifikace: [docs/spec-evidence-a-revize-po-sprintu.md](docs/spec-evidence-a-revize-po-sprintu.md)
+(společná s 55), verzi 0.3 autor schválil 2026-11-30 („Ano, schvaluji“). Zadání sprintu:
+[docs/zadani-evidence-a-revize.md](docs/zadani-evidence-a-revize.md).
+
+**Sprint 2026-12-01.** Čtyři dávky (A–D) dělal subagent s čerstvým kontextem, ARCH každou zkontroloval;
+celé `tests/run.ps1` po dávce D prošlo. Rozhodnutí ARCH během sprintu: schválení `SPEC` chce rozhodnutí
+u všech nálezů revize návrhu i při shodném otisku a revizi potvrzenou `new-revize.ps1 -Zaver`;
+`get-otazky.ps1` vypisuje i otevřené `GAP`; uzavření ověřuje, že revize pokrývá to odevzdání, které
+revidovala (opravy po ní spadnou do rozsahu další revize). Revize na pokyn autora a před vydáním zůstává
+ruční; nástroj pro ni rozsah nemá (pokračování, zatím bez čísla).
+
+Revize sprintu: Codex, [revize/R-003](revize/R-003-2026-12-01-sprint-evidence-a-revize.md)
+(`gpt-6.1-sol`, 15,3 min, jen pro čtení, strom beze změny), 13 nálezů, P1: 10, P2: 3. Zařazení:
+
+| Nález | Rozhodnutí | Stav |
+|---|---|---|
+| N1 obnova po přerušeném úklidu žurnálu | opravit v tomto sprintu | opraveno, ověřeno 2026-12-01 |
+| N2 tabulka uvnitř položky jako registr | opravit v tomto sprintu | opraveno, ověřeno 2026-12-01 |
+| N3 `\|` v buňce registru | opravit v tomto sprintu | opraveno, ověřeno 2026-12-01 |
+| N4 pole Ověřeno jde vyrobit ručně | **zamítnuto** autorem 2026-12-01 („ok go“ na návrh ARCH): úmyslný podvrh je mimo model hrozeb; doplněno do specifikace kap. 6 (verze 0.4) | zamítnuto |
+| N5 zdroj jen v závorce | opravit v tomto sprintu | opraveno, ověřeno 2026-12-01 |
+| N6 prázdné `A:` jako odpověď | opravit v tomto sprintu | opraveno, ověřeno 2026-12-01 |
+| N7 zmínka revize v historii stačí | opravit v tomto sprintu: řádek historie musí jmenovat existující nález té revize. Zbytek (vazba každé změněné věty) posoudí autor při schválení, spec § 5.7 | opraveno, ověřeno 2026-12-01 |
+| N8 `-Pridat` bez vazby na nález | opravit v tomto sprintu: `-Pridat` chce nález platné revize sprintu. Kontrola 2026-12-01 našla obejití přes `-Vratit`; po revizi chce `-Nalez` i `-Vratit` | opraveno, ověřeno 2026-12-01 |
+| N9 kontrola zdroje se starou hlavičkou | opravit v tomto sprintu | opraveno, ověřeno 2026-12-01 |
+| N10 PS 5.1 čte manifest jako CP1250 | opravit v tomto sprintu | opraveno, ověřeno 2026-12-01 |
+| N11 nevyplněná šablona projde `-Zaver` | opravit v tomto sprintu | opraveno, ověřeno 2026-12-01 |
+| N12 `rbad-rev` zakazuje číst evidenci pro revizi návrhu | opravit v tomto sprintu | opraveno, ověřeno 2026-12-01 |
+| N13 test cizího sprintu nic nezkouší | opravit v tomto sprintu | opraveno, ověřeno 2026-12-01 |
+
+**Stav (2026-12-01 21:30).** Nic není commitnuté.
+- **Dávka E převzatá.** Nezávislý subagent prošel opravy proti R-003: N1–N3, N5, N6 a N9–N13 opravené
+  s testem. N7 má zbytek, který posoudí autor při schválení (spec § 5.7). N8 šel obejít přes `-Vratit`;
+  opraveno v dávce F (`-Vratit` po revizi chce `-Nalez`, `close-sprint` kontroluje vazbu i u vrácených
+  zadání), reprodukce před opravou selhala. Idempotence N1 platí, „opakovaný `-Update` mění manifest“
+  byl souběžně upravený `seed/CHANGELOG.md`, ne chyba.
+- **N4 zamítnutý autorem**, specifikace 0.4 doplněná o model hrozeb.
+- `tests/run.ps1` po dávce F: 6 sad, 111 scénářů, vše prošlo.
+- **Uzavřeno 2026-12-03** na pokyn autora („pusť sprint“ k návrhu ARCH: přeskočit úkol 9, uzavřít,
+  zařadit 57). **Úkol 9 se neudělal:** zkouška nad kopií symbolonu (migrace, revize Codexem, `codex.cmd`,
+  stdin a čeština, řádek `model:`, `workspace-write`, CRLF ve snímku, revize subagentem) zůstává
+  neověřená a `MERENI.md` pro ni řádek nemá; patří k pilotu před vydáním (53). Symbolon má navíc
+  poškozený git (57, Podnět). Rozpor kolem `dev/revize/.gitignore` jde do sprintu s 57.
+- Codex se pro R-003 spouštěl z shellu: `codex exec -C <kořen> -s read-only --ephemeral --color never -o
+  <soubor> -` se vstupem ze stdin. Vstup a výpis běhu jsou v dočasném scratchpadu staré session (`R-003\vstup.md`,
+  `beh.log`); kanonický je záznam v `revize/`.
+
+Autor 2026-11-30 potvrdil jejích devět otázek; tím je rozhodnutá i 56.4 (její Q8).
+56.3 zapracovává jako návrh a k 56.10 popisuje cestu přes susceptor podle nástrojů, které jeho server
+vystavuje; ověřená není.
+
+**První revize podle nového postupu (2026-11-30).** Na pokyn autora („Ano, pusť Codex“) ARCH spustil
+revizi návrhu specifikace přes Codex CLI z shellu své session: `codex exec -s read-only --ephemeral
+-o <soubor>`, vstup ze souboru, 6,3 minuty, kód 0, strom beze změny. Záznam
+[revize/R-002](revize/R-002-2026-11-30-navrh-evidence-a-revize.md) je uložený beze změny, jak ho Codex
+vrátil. Poučení zapracovaná do specifikace: revizor nezná svůj model (doplní ho nástroj z výpisu běhu)
+a revize se musí vázat na otisk revidovaného textu. Neověřené zůstává, jestli sandbox `workspace-write`
+dovolí sondy nad kódem projektu.
+
+Ověřeno čtením `v1.0.0/`, `revize/`, `arch-review.md`, `CHANGELOG.md` a `docs/`. Symbolon ověřen přímo
+v jeho repozitáři 2026-11-29 (autor povolil přístup): `dev/revize/`, `dev/agent-architekt.md`, tagy a historie
+gitu k HEAD `adb579cb` (2026-11-22). Nic jsem tam neměnil.
+
+### Jak se role používá
+
+- **RBAD:** dvě nezávislé revize, obě 2026-09-21 — `revize/R-001` (snapshot před gitem, v hlavičce chybí model)
+  a `arch-review.md` nad 0.10.1 (Codex / GPT-6). Z druhé vzešly položky 1–15. Od té doby vyšlo sedm verzí
+  (0.11.0–0.14.3) a vznikla rozpracovaná 1.0.0, **bez nezávislé revize**. `docs/recenze-1.0.0-harness.md` o sobě
+  sama říká, že nezávislá není (stejná rodina modelů) a že jde o čtení návrhu, ne o reprodukci.
+- **Symbolon** (RBAD 0.14.3, 234 sprintů, zadání do Z-203, 88 vydání, poslední 0.75.0 z 2026-11-14): tři revize
+  kódu, všechny Codex / GPT-6 v samostatné session, vždy cílené na oblast a na pokyn autora.
+
+  | Revize | Datum | Rozsah | Nálezy |
+  |---|---|---|---|
+  | `R-001` | 2026-10-05 | před vydáním, nad 0.55.0 | 6 (P1: 2, P2: 4) |
+  | `R-002` | 2026-10-23 | zápisové cesty gitu | 5 (P1: 3, P2: 2; jeden P2 nepotvrzený) |
+  | `R-003` | 2026-11-14 | Confluence před 0.75.0 | 7 (P1: 2, P2: 4, P3: 1) |
+
+  Dohromady **18 nálezů, z toho 7 P1**, pokaždé při zelených testech a po převzetí ARCH. Všechny nálezy mají
+  v tabulce *Zařazení* zadání a stav „převzato“ (`R-003` celá přes Z-194 týž den). Od `R-001` vyšlo 24 vydání
+  a proběhly dvě další revize. K tomu jedna produktová recenze 0.61.0 (2026-10-08, ne kód).
+- **Subagent `rbad-rev`** nikdy neběžel — v RBAD podle záznamů, v symbolonu ani není nainstalovaný
+  (`.claude/agents/` tam neexistuje). Všechny cenné revize udělal jiný dodavatel v samostatné session,
+  tedy cestou, kterou 1.0.0 nepopisuje.
+
+Co revize v symbolonu ukázaly o mechanismu samotném:
+
+- **Zařazení nálezů funguje.** Revizor nic neopravuje, ARCH zařadí, DEV opraví, ARCH převezme. To se má zachovat.
+- **Revize běžela nad živým stromem.** `R-002` uvádí „souběžně rozpracovaný strom DEV“, `R-003` „během revize
+  přibývaly cizí commity“. Už evidováno jako 48.
+- **Revizor po sobě nechává pracovní soubory.** `dev/revize/` má 422 souborů a 42,8 MB, v gitu je jich 31.
+  `dev/revize/r003/temp/` je nesledovaná a **není v `.gitignore`**; obsahuje zkušební profil Electronu včetně
+  kopie `home/.claude.json` a jejích záloh. Obsah jsem nečetl. Stačí jedno `git add dev/revize` a je v repozitáři.
+- **Sandbox revizora překáží sondám.** `R-002` popisuje, že první reprodukci zablokoval sandbox při spuštění
+  `sh.exe`; druhý běh potřeboval širší oprávnění.
+
+### Rozhodnutí autora (2026-11-29)
+
+*„Chci revizi po každém sprintu, primárně jiný model — myslím tím Codex CLI nebo jiný způsob, třeba susceptor;
+pokud není jiný, tak lokální subagent bez kontextu, pouze s kódem a původním zadáním.“*
+
+*„Po revizi zapracovat nálezy, a ty samozřejmě také vyhodnotit; rozhoduje ARCH, a pokud neví, eskaluje
+na operátora podle dosavadních mechanismů.“*
+
+Tím je dáno:
+
+1. **Kdy:** po každém sprintu, ne jen „na hranicích“ (`AGENTS.md` ř. 221–223 se přepíše).
+2. **Kdo, v pořadí:** jiný dodavatel přes Codex CLI → jiná cesta k jinému modelu (susceptor) → místní subagent
+   `rbad-rev` s čistým kontextem.
+3. **Co revizor dostane:** kód a původní zadání. Ne hlášení DEV, ne poznámky ARCH.
+4. **Co s nálezy:** ARCH každý vyhodnotí a zařadí, oprava se zapracuje. Kde ARCH neví, ptá se autora
+   číslovanou otázkou jako dosud.
+
+### Názor ARCH
+
+Souhlasím a data to podpírají: tři revize, pokaždé P1, pokaždé při zelených testech. Revize chytá třídu chyb,
+kterou testy psané stejným modelem nevidí (souběh, zrušení operace, hranice oprávnění, cesty mimo složku).
+
+K provedení:
+
+- **Sedí to na sprint podle 1.0.0.** Tam je sprint dávka až pěti zadání, takže revize vyjde jedna na dávku.
+  V dnešní praxi symbolonu (sprint = jedno zadání, tři až čtyři denně) by to byly tři až čtyři revize denně.
+- **Místo v průběhu:** po úplném ověření dávky, před `close-sprint.ps1`. V tu chvíli DEV nepíše, takže
+  problém živého stromu (48) pro tuhle revizi odpadá; zůstává jen u revize mimo sprint.
+- **Vstup revizora** sestaví nástroj, ne ARCH ručně: rozsah commitů sprintu, texty zadání `Z-NNN`, příkazy
+  pro sestavení a testy, invarianty z `AGENTS.md`. Tím je „bez kontextu“ vynucené, ne slíbené.
+- **Nezávislost se zapíše, nepředpokládá.** Hlavička záznamu dostane řádek *Nezávislost*: jiný dodavatel /
+  stejný dodavatel, jiný model / stejný model. Místní subagent má mít aspoň jiný model, než jakým psal DEV.
+  Podíl revizí podle stupně nezávislosti pak jde měřit.
+- **Záznam musí být krátký.** Při revizi po každém sprintu jich budou stovky; šablona pro sprint má mít jen
+  nálezy a co bylo prověřeno, plná šablona zůstane pro revizi před vydáním. Číslo `R-NNN` přiděluje nástroj.
+- **Pracovní soubory revizora** patří mimo repozitář nebo do ignorované složky (nález ze symbolonu výše).
+- **Cena se má měřit.** Do `MERENI.md`: trvání revize a počet nálezů podle závažnosti na sprint. Po deseti
+  sprintech pilotu bude vidět, jestli tempo sedí.
+
+Dvě rizika, která je třeba ověřit při specifikaci, ne odhadovat:
+
+- **Spuštění Codexu z ARCH.** Codex CLI je na stroji autora nainstalované (`codex-cli 0.170.0`). Jestli ho
+  ARCH smí a umí spustit neinteraktivně s oprávněním pro sondy, jsem nezkoušel; automatický režim spouštění
+  jiného agenta z shellu u `claude` blokuje. Může se ukázat, že revizi musí pustit autor.
+- **Susceptor.** Servery `susceptor-claude-*` a `susceptor-codex-*` má tahle session nakonfigurované, ale
+  nepřipojené, a projekt jsem nečetl. Co přesně nabízí, nevím (otázka 56.10).
+
+### Co v návrhu role chybí (v1.0.0)
+
+1. **Nic nehlídá, že revize proběhla.** Hranice („před vydáním, po změně procesu…“) jsou věta v `AGENTS.md`
+   a `dev/revize/README.md`. `vydani.ps1` ani `check-dev.ps1` se na revize nedívají.
+2. **Nezávislost se nedá ověřit.** Výchozí `-RevModel` je `fable` (`install.ps1` ř. 400), ARCH má být
+   „nejsilnější model“. Běží-li ARCH na stejném modelu, podmínka „jiný model než ARCH“ neplatí a nic to neohlásí.
+   Tahle session ARCH nad RBAD běží na `claude-fable-5-2`.
+3. **Revizor reviduje jen hotovou práci.** Zadání před GO kontroluje ARCH, který je napsal — přesně to,
+   o čem `dev/revize/README.md` říká, že se nepočítá. Recenze návrhu 1.0.0 vznikla mimo roli. S evidencí
+   podle 55 přibude `SPEC` a s ní přirozené místo pro revizi návrhu před schválením.
+4. **Pravidlo pro RBAD samotné není.** Kořenový `AGENTS.md` říká, kde revize frameworku leží, ne kdy se dělají.
+5. **Číslo `R-NNN`** si revizor bere sám, bez nástroje; `rbad-rev.md` nemá omezení nástrojů, zákaz zápisu
+   drží jen text.
+
+Už evidováno jinde: revize nad živým stromem (48), hook a tabulka *Zařazení* (44), rozpor o commitu (52),
+dvě cesty podle dodavatele (54 bod 6), rozsah údržba (51).
+
+### Otázky na autora — s doporučením
+
+- **56.1 Revize 1.0.0 před vydáním:** nechat udělat nezávislou revizi jiným dodavatelem nad klonem?
+  *Doporučuji ano, po zapracování evidence (55) a před pilotem (53)* — levněji najde, co by pilot jen potvrdil.
+- **56.2 Kdy je revize povinná:** ~~před minor a major vydáním~~ — **nahrazeno rozhodnutím autora 2026-11-29:
+  po každém sprintu.** Hlídání v `check-dev.ps1` zůstává jako návrh: sprint bez záznamu revize nejde uzavřít.
+- **56.3 Jiný model než ARCH:** pořadí revizorů autor určil. Zbývá: *doporučuji řádek* Nezávislost *v hlavičce
+  záznamu a varování `check-dev.ps1`, když místní subagent běží na stejném modelu jako DEV.*
+- **56.4 Třetí rozsah „návrh“:** **rozhodnuto 2026-11-30** (autor potvrdil Q8 specifikace): revize návrhu
+  je u `SPEC` povinná před schválením; zadání před GO čte revizor jen na pokyn autora.
+- **56.5 Pravidlo pro RBAD:** *doporučuji stejné jako pro projekty* — revize po každém sprintu frameworku
+  („pusť sprint“ / „zapracuj změny“), záznam do `revize/`.
+- **56.6 Blokuje revize uzavření sprintu?** **Rozhodnuto 2026-11-29 (autor: „Ano, platí“): ano.** Sprint se
+  zavírá, až má každý nález zařazení. P1 se opraví v témže sprintu; P2 a P3 smí ARCH odložit jako `BUG` do evidence.
+- **56.7 Sprint bez kódu** (jen koncept, dokumentace, zadání): **rozhodnuto 2026-11-29: bez revize**, s důvodem
+  v záznamu sprintu, aby výjimka byla vidět.
+- **56.8 Zamítnutý nález:** **rozhodnuto 2026-11-29:** zamítnutí P1 jde vždy autorovi jako otázka; u P2 a P3
+  stačí důvod v tabulce *Zařazení*. Důvod: ARCH zadání psal a práci převzal.
+- **56.9 Revize po opravě nálezů:** **rozhodnuto 2026-11-29: ne celá znovu** — ARCH pustí reprodukci z nálezu
+  a ověří, že už neprojde; opravy uvidí revizor příštího sprintu. Jinak se sprint nemusí nikdy uzavřít.
+- **56.10 Susceptor:** co má jako cesta k revizorovi umět a čím se liší od Codex CLI? *Doporučuji v 1.0.0
+  Codex CLI a místního subagenta, a třetí cestu jako nastavitelný příkaz instalátoru*, takže susceptor půjde
+  doplnit bez změny frameworku. Potřebuji k tomu popis nebo přístup do `C:\MyWork\_project\susceptor`.
+
+Předpokládám, že změna patří do 1.0.0 spolu s evidencí (55): `close-sprint.ps1` i definice sprintu se tam
+stejně mění a nálezy revize se mají zakládat jako `BUG`. Platí, dokud autor neřekne jinak.
+
+---
+
+## 55 — evidence po vzoru CLM
+
+**Zadáno:** 2026-11-29 (autor). **Stav:** rozhodnuto 2026-11-29 (55.1–55.6), specifikace schválena
+2026-11-30, kód se nemění do „pusť sprint“. Specifikace: [docs/spec-evidence-a-revize-po-sprintu.md](docs/spec-evidence-a-revize-po-sprintu.md)
+(společná s 56). Jejích devět otázek Q1–Q9 autor potvrdil 2026-11-30 („Ano, platí“); verze 0.2 je má
+promítnuté v textu. Proti názoru níž se tím mění jedna věc: otázky `N.M` se v projektech nově nepoužívají,
+nahrazuje je `Qn` a `GAP` (Q4). Verzi 0.2 zrevidoval na pokyn autora Codex
+([revize/R-002](revize/R-002-2026-11-30-navrh-evidence-a-revize.md), 13 nálezů, P1: 1, P2: 12); ARCH
+všechny ověřil a přijal a verze 0.3 je zapracovává (zařazení je v kapitole 10 specifikace). Verzi 0.3
+autor schválil 2026-11-30 (*„Ano, schvaluji“*).
+
+*„Chci do RBAD zapracovat změněný princip práce s evidencí věcí a chci znát tvůj názor na něj, podívej se
+do repa `c:\Work-pki-ng\pki-ng-work-0\` a načti si, jak se pracuje s evidencí gap, bug, spec a req.“*
+
+### Podklad (přečteno 2026-11-29)
+
+`Evidence/README.md` (382 ř.) a čtyři šablony v `Evidence/Templates/` v `pki-ng-work-0`, větev
+`docs/release-checklist-1.5.0-update`, commit `ab1c5a442`. Evidence tam drží 420 záznamů.
+
+### Co princip říká
+
+1. **Čtyři druhy podle prvního kroku:** `BUG` (umím napsat „opravit takto“), `GAP` (první krok je rozhodnutí
+   nebo rozmyšlení), `REQ` (chceme, aby to nově umělo), `SPEC` (takhle to postavíme; vychází z `REQ` a `GAP`).
+2. **Soubor na záznam, žádná souhrnná tabulka.** Závažnost a oblast jsou v názvu souboru, výpis složky je přehled.
+   Otevřené leží ve složce druhu, uzavřené v `Resolved/`; stav je v hlavičce.
+3. **Čísla** pětimístná, stabilní, vlastní řada pro druh; bere se nejvyšší z větve a z `origin/dev`.
+4. **Odkazuje se jen číslem**, nikdy cestou.
+5. **Verze** je nový soubor (`-v02`), stará zůstává vedle a uzavře se jako `Nahrazeno`.
+6. **`REQ` má dvě části:** volný *Koncept* (informativní) a strukturovaný *Požadavek* (`FR-n`, `NFR-n`,
+   akceptační kritéria, mimo rozsah; závazný).
+7. **`SPEC`** má pevnou osnovu (pokrytí požadavků, návrh, dopady, varianty, rozpad na úkoly, historie změn).
+8. **Otázky u textu** (`**Qn:**` / `**A:**`), počet v hlavičce; AI smí odpověď jen navrhnout a označit;
+   záznam s nezodpovězenou otázkou nejde schválit.
+9. **Řešitel** v hlavičce, převzetí samostatným MR do `dev`; pole **Jira task**; přehled požadavku v HTML.
+
+### Proti RBAD 1.0.0
+
+| Téma | CLM | RBAD 1.0.0 | Rozdíl |
+|---|---|---|---|
+| druhy | `BUG`, `GAP`, `REQ`, `SPEC` | `P-NNN` (požadavek), `B-NNN` (chyba), `C-NNN` (citace), `Z-NNN` (zadání) | RBAD nemá místo pro dluh a rozhodnutí ani pro návrh řešení |
+| stav | hlavička + `Resolved/` | čtyři složky stavu, přesouvá nástroj | stejná myšlenka, jiné členění |
+| přehled | výpis složky (závažnost a oblast v názvu) | generovaný `INDEX.md` | v CLM se tabulka srážela mezi větvemi; v RBAD ji píše jeden nástroj pod zámkem |
+| čísla | pět číslic, ručně z větve a `origin/dev` | tři číslice, přiděluje nástroj | viz nález níž |
+| otázky | `Qn` u textu, mizí po zapracování; `O-…` pro rozhodnutí | `N.M` v oddíle *Otázky*, nemizí | `N.M` odpovídá `O-…`; otázku ke konkrétní větě RBAD nemá |
+| kdo píše | kdokoli na své větvi | jen ARCH; subagent evidenci nečte | záměrný rozdíl |
+| konec cesty | Jira task | zadání `Z-NNN`, sebestačné, hodnoty opsané | rozpad specifikace na úkoly = seznam `Z-NNN` |
+
+**Nález při rozboru:** nástroje RBAD počítají s třímístnými čísly (`Z-\d{3}`, `sprint-\d{3}-`; 24 míst
+v `v1.0.0/generovane/tools/` a `install.ps1`). Symbolon měl 2026-10-25 sprint 185 a zadání Z-137 po zhruba
+pěti týdnech. Co se stane u čísla 1000, jsem nezkoušel; z čtení by `Z-\d{3}` z `Z-1000` vzal `Z-100`.
+
+### Názor ARCH
+
+**Převzít:**
+
+- **`GAP` jako druh.** Dluh, otevřené rozhodnutí a nález údržby (51) dnes končí jako `P-NNN`, i když z nich
+  hned žádné zadání neplyne, a pravidlo „vždy skončí zadáním“ pak neplatí. Otázky k obsahu navíc žijí
+  v jednom rostoucím souboru `otevrene-otazky.md`, proti zásadě malých souborů.
+- **`SPEC` jako druh.** Větší návrh dnes nemá kam: položky 36, 38 a 41 tohohle souboru jsou specifikace
+  napsané do backlogu (36 má přes 300 řádků). Specifikace s rozpadem na `Z-NNN` je přesně chybějící stupeň.
+- **Dvě části požadavku.** *Koncept* je to, co RBAD dnes píše jako *Popis* a citace; strukturovaná část
+  s `FR-n` dá převzetí proti čemu ověřovat a zadání na co odkázat ve *Zdroji*. Malý požadavek smí zůstat u konceptu.
+- **Otázky u textu a pravidlo „(návrh, AI)“.** Je to stejné pravidlo, jaké RBAD má slovy („obsah rozhoduje
+  autor“), jen vynutitelné skriptem: počet v hlavičce a zákaz schválení s otevřenou otázkou.
+- **Pětimístná čísla** — kvůli nálezu výš, ne kvůli shodě s CLM.
+
+**Nepřebírat:**
+
+- **Řešitele, Jira task a převzetí přes MR.** Řeší souběh lidí na větvích; RBAD má jednoho zapisovatele evidence.
+- **Ruční přidělování čísel a kontrolu duplicit před sloučením.** Nástroj pod zámkem je silnější; i s worktree (48)
+  čísla dál přiděluje jen ARCH.
+- **Oblast v názvu a výčet oblastí.** Je to seznam domén CLM; projekt RBAD má obvykle jednu.
+- **Verze jako nový soubor.** Zatím ne: u jednoho autora stačí pole `Revize` a nová položka se souvislostí.
+  Má smysl jen u `SPEC`, až bude existovat schvalování.
+- **Přehled požadavku v HTML.** Patří projektu, ne frameworku.
+
+**Kde se to tře a musí se rozhodnout:**
+
+- **„Znění se nekopíruje, odkazuje se číslem“ platí jen mezi záznamy evidence.** Do zadání `Z-NNN` se hodnoty
+  dál opisují; subagent evidenci číst nesmí. Bez téhle věty by převzetí principu zrušilo železné pravidlo.
+- **Tři mechanismy otázek** (`Qn`, `O-…`, `N.M`) jsou moc. Návrh: `N.M` zůstane jako otázka k rozhodnutí,
+  přibude `Qn` k větě; `O-…` se nezavádí.
+- **Rozsah pravidel.** `Evidence/README.md` má 382 řádků; položka 50 míří na `AGENTS.md` do 100. Pravidla
+  evidence proto patří do `dev/` (čte je jen ARCH), ne do `AGENTS.md`.
+- **Načasování.** Migrace na 1.0.0 už evidenci projektů jednou přestavuje (`BACKLOG.md` → `P-NNN`). Změna druhů
+  a čísel po vydání by znamenala druhou migraci stejných souborů; symbolon má 94 požadavků a 19 chyb.
+
+### Upřesnění autora (2026-11-29)
+
+*„Ano, v CLM je to pro práci více lidí. RBAD není pro práci lidí, je to AI role architekta, která si řídí
+subagenty, a člověk je jako — já nevím — role designera, solution architekta a byznys ownera, zhruba tak.“*
+
+- **55.1 je tím zodpovězena:** z CLM se přebírají druhy záznamů a jejich obsah, ne mechanika pro souběh lidí.
+  Řešitel, převzetí přes MR, Jira task, ruční čísla a kontrola duplicit před sloučením do RBAD nejdou.
+- **Výklad ARCH, autor nepotvrdil:** z role člověka jako vlastníka plyne, že **schvalování** z CLM do RBAD patří.
+  Stavy `Schválený` (`REQ`) a `Schválená` (`SPEC`) dává autor a záznam s nezodpovězenou otázkou schválit nejde;
+  zadání `Z-NNN` pak vzniká jen ze schváleného záznamu. V 1.0.0 dnes takový stav není, rozhodnutí je jen text
+  v oddíle *Rozhodnutí*.
+- Popis role autora v šablonách („dává obsah a rozhoduje“) se podle téhle věty dá zpřesnit; nechávám na 50.
+
+### Rozhodnutí autora (2026-11-29)
+
+- **55.5** → *„Ano, do 1.0.0.“* Nová evidence jde do rozpracované 1.0.0, projekty ji dostanou jedinou migrací.
+- **55.2** → přejmenovat: `REQ`, `BUG`, `GAP`, `SPEC` s pětimístným číslem; staré číslo zůstane v poli *Původní ID*.
+- **55.3** → čtyři složky stavu jako dnes; stavy schvalování jsou v hlavičce.
+- **55.4** → `otevrene-otazky.md` nahradit záznamy `GAP`; migrace jeho body převede.
+- **55.6** → schvalování ano, s výjimkou: stav schválení u `SPEC` a u `REQ` se strukturovanou částí; malý
+  požadavek s jedním zadáním schvaluje autor rovnou pokynem „pusť sprint“.
+
+Odpovědi 55.2, 55.3, 55.4 a 55.6 dal autor výběrem z nabídnutých variant; ve všech zvolil doporučenou.
+Položka je tím **rozhodnutá**. Další krok je specifikace nové evidence (druhy, šablony, stavy, nástroje,
+migrace) a z ní zadání; začne se na pokyn autora.
+
+Důsledky pro pořadí práce:
+
+- vydání 1.0.0 čeká na tuhle položku,
+- pilot (53) má smysl až nad novou evidencí, jinak by měřil strukturu, která se nevydá,
+- čtyři zadání z října (48–51) se před GO projdou i proti nové evidenci.
+
+### Otázky na autora — s doporučením
+
+- **55.1 Cíl:** stejná struktura jako v CLM (stejné složky, prefixy a šablony, aby tytéž prompty a skilly
+  fungovaly v obou), nebo jen převzít myšlenky do struktury RBAD? *Doporučuji shodné druhy a šablony záznamů,
+  ale mechaniku RBAD* (stav a čísla dělá nástroj, píše jen ARCH).
+- **55.2 Prefixy:** přejmenovat `P-NNN` → `REQ-NNNNN` a `B-NNN` → `BUG-NNNNN`? V kódu a changelogu symbolonu
+  jsou odkazy na stará čísla. *Doporučuji ano, teď* — 1.0.0 není vydaná a migrace čísla stejně přepisuje;
+  stará čísla zůstanou dohledatelná polem *Původní ID*, jak to udělal převod v CLM.
+- **55.3 Stav:** čtyři složky stavu jako dnes, nebo otevřené + `Resolved/` se stavem v hlavičce jako v CLM?
+  *Doporučuji nechat čtyři složky*; pokud 55.1 dopadne na shodnou strukturu, pak `Resolved/`.
+- **55.4 `otevrene-otazky.md`:** nahradit záznamy `GAP`? *Doporučuji ano.*
+- **55.6 Schvalování:** má mít `REQ` a `SPEC` stav schválení, který dává autor, a zadání vznikat jen ze
+  schváleného záznamu? *Doporučuji ano u `SPEC` a u `REQ` se strukturovanou částí; malý požadavek s jedním
+  zadáním schvaluje autor rovnou pokynem „pusť sprint“*, jinak by drobnost stála dvě potvrzení.
+- **55.5 Verze:** do 1.0.0, nebo 1.1.0 po pilotu (53)? *Doporučuji do 1.0.0 kvůli jediné migraci*; cena je
+  odklad vydání a nový průchod zadání z října, která s evidencí počítají (51 zapisuje položky `P-NNN`;
+  ostatní tři jsem na to neprocházel).
+
+---
+
+## 44 až 54 — zatřídění žádostí a recenze (2026-11-29)
+
+Položky 44–54 vznikly najednou na pokyn autora („Ano, zatřiď“): pět žádostí z [REQUESTS.md](REQUESTS.md),
+které neměly stav, a nálezy z `docs/recenze-1.0.0-harness.md` a `docs/napady-z-harness-engineeringu.md`
+(obojí 2026-10-07), které neměly položku. Všechno je ověřené **čtením** rozpracované `v1.0.0/`
+ke dni 2026-11-29; kde není řečeno jinak, nic jsem nespouštěl. Kód se nemění.
+
+## 54 — nápady z harness engineeringu bez rozhodnutí
+
+**Zadáno:** 2026-11-29 (zatřídění). **Stav:** čeká, otázka 54.1.
+
+Zdroj: `docs/napady-z-harness-engineeringu.md`. Body 1–4 mají vlastní položky (48–51), bod 9 je položka 53.
+Zbývá sedm bodů, o kterých autor nerozhodl:
+
+| Bod | Co | Poznámka ARCH |
+|---|---|---|
+| 5 | důkazy o běhu v repozitáři: `close-sprint.ps1 -Zprava`, pole *Důkaz* v zadání | pole `Průběh` dnes odkazuje na přepis v session ARCH, který zmizí s vyčištěním |
+| 6 | dvě cesty revize podle dodavatele | zadání k 51 už říká „GPT externě na milníku“; zbytek je odstavec v `dev/revize/README.md` — spojit s 51 |
+| 7 | kontrola zadání před GO skriptem (bez „Hotovo, když“, „Mimo rozsah“, s odkazem do konceptu → odmítnout) | totéž co „linter sebestačnosti zadání“ v oddíle *Nezařazeno* |
+| 8 | hlášky kontrol říkají, co udělat | které hlášky subagent nepochopí, ukáže pilot (53) |
+| 10 | nestabilní testy jako evidovaný stav (`close-sprint.ps1 -Nestabilni`) | dnes jen řádek v závěrečné zprávě subagenta |
+| 11 | tabulka pravidlo → čím je vynucené | závisí na 49 (invarianty) |
+| 12 | třídy rozhodnutí do `rbad-dev.md` | ověřeno: § *Kdy se zastavíš* má výčet situací, tabulku tří tříd ne |
+
+- **54.1 Které body zařadit a kam:** *doporučuji 5, 7 a 12 do 1.0.0* (malé, řeší věci, které pilot
+  jinak jen znovu najde), *8, 10 a 11 rozhodnout po pilotu* a *6 spojit s 51*.
+
+## 53 — pilot před vydáním 1.0.0
+
+**Zadáno:** 2026-11-29 (zatřídění; recenze 1.0.0 bod 7, nápady bod 9). **Stav:** čeká, otázky 53.1 a 53.2.
+
+- V RBAD není záznam o žádném sprintu se subagentem nad 1.0.0. [MERENI.md](MERENI.md) drží jen data z platformeru.
+- Položka 39 nechala na zkušební sprint: že subagent zastaví a nevymýšlí, a zda číslo tokenů zahrnuje
+  i běhy po obnovení. Klíč `effort` podle recenze harness čte; neověřoval jsem to.
+- Instalaci rozpracované 1.0.0 mají podle položek 42 a 43 `susceptor-rbad` (zkouška řezu) a `jira-desktop-client`.
+  Jestli v nich sprinty běžely, nevím — do těch projektů jsem se nedíval.
+
+Otázky na autora — s doporučením:
+
+- **53.1 Kde pilot:** klon symbolonu se dvěma až třemi skutečnými zadáními (návrh recenze), nebo vzít data
+  z projektu, který už na 1.0.0 jede? *Doporučuji nejdřív zjistit, jestli v `jira-desktop-client` sprinty
+  běžely* — pokud ano, pilot už proběhl a stačí z něj opsat měření a nálezy.
+- **53.2 Je pilot podmínkou vydání?** Nápad 9 z něj dělá pravidlo pro každou verzi RBAD. *Doporučuji ano
+  pro major a minor, ne pro patch.*
+
+## 52 — drobné rozpory v šablonách 1.0.0
+
+**Zadáno:** 2026-11-29 (zatřídění; recenze 1.0.0 § *Drobnosti*). **Stav:** čeká na „zapracuj změny“; bez otázek.
+
+1. **Seed `dev/zadani/FRONTA.md`** ř. 8 říká „Jeden řádek = jeden sprint = jeden cíl“ a ř. 17 má sloupec
+   „Zdroj jednoho zadání“. Odporuje sprintu jako dávce (41).
+2. **Kdo commituje záznam revize.** `.claude/agents/rbad-rev.md` ř. 24: „Záznam commitni sám a jen jeho“;
+   `dev/revize/README.md` ř. 33 má ve sloupci *Nesmí* „commitovat nebo pushovat“. Platit má první —
+   je to odpověď na žádost ze symbolonu (2026-10-05, problém 3); README se má zúžit na „commitovat kód“.
+3. **Migrace a `dev/OTEVRENE.md`.** `install.ps1` ř. 1065 hlásí jen „přenes, co platí, a smaž ho“.
+   Recenze navrhuje říct kam: vyřešené body do architektury § *Trvalá rozhodnutí*, otevřené do `P-NNN`.
+4. **`CHANGELOG.md` § Nevydáno** končí větou „Zbývá z rozhodnutého: BACKLOG 31“, ale 31 je od 2026-10-16
+   hotová a ve stejném oddíle popsaná pod *Opraveno*.
+5. **Při vydání:** úvod `CHANGELOG.md` mluví o „SemVer 0.x“ a o tom, co nastane „po vydání 1.0.0“; s vydáním se přepíše.
+
+Duplicitu cyklu sprintu (`AGENTS.md` § *Sprint* × `rbad-dev.md` § *Jak pracuješ*) a větu `rbad-dev.md` ř. 19
+o pravidlech v `AGENTS.md` řeší položka 50, sem nepatří.
+
+## 48 až 51 — čtyři zadání z října
+
+**Zadáno:** 2026-11-29 (zatřídění). **Stav:** podle hlaviček zadání rozhodl autor 2026-10-07 a 2026-10-08;
+čekají na „pusť sprint“.
+
+Zadání jsou napsaná v `docs/` (necommitnutá) a v BACKLOGu neměla číslo. Pořadí podle jejich vlastních hlaviček:
+
+| # | Zadání | Pořadí a závislost | Co navíc vyřeší |
+|---|---|---|---|
+| 48 | `docs/zadani-worktree-izolace.md` — subagent ve vlastním worktree | **první**: mění, jak se ostatní ověřují | souběh revize s vývojem (REQUESTS 2026-10-05, problém 1); test souběhu A01 (26) přestane být kritický |
+| 49 | `docs/zadani-invarianty-kodu.md` — `check-kod.ps1` a slot `-Lint` | nezávislé | podklad pro nápad 11 (54) |
+| 50 | `docs/zadani-agents-jako-mapa.md` — `AGENTS.md` do 100 řádků | po 49, ať se nový text píše do zkráceného souboru | duplicitu cyklu sprintu `AGENTS.md` × `rbad-dev.md` |
+| 51 | `docs/zadani-rev-udrzba.md` — revize v rozsahu údržba | nezávislé; s 49 se mechanická část zúží | nápad 6 (54) |
+
+**Před GO zkontrolovat:** zadání vznikla 2026-10-07 a 2026-10-08, tedy před úpravami z 2026-10-16 (31, 42, 43)
+a před tímhle zatříděním. Pole *Podklady* a „Hotovo, když“ projít proti dnešnímu stavu `v1.0.0/`.
+
+Položka 48 **neřeší** hook (44): ARCH commituje projektovou část i tabulku *Zařazení* ve vlastním stromu
+a hook se spustí stejně.
+
+## 47 — změna zadání za běhu subagenta
+
+**Zadáno:** 2026-11-29 z [REQUESTS.md](REQUESTS.md) (ARCH symbolonu, 2026-10-18: „zprávy mezi session se míjejí“).
+**Stav:** čeká, otázka 47.1.
+
+Žádost popisuje 0.14.3 se stálou DEV session: zpráva čeká ve frontě, ARCH mezitím píše další k neplatnému
+stavu a DEV dostává pokyny v jiném pořadí. Proti 1.0.0:
+
+- **Odpadá konstrukčně:** stálá DEV session není. ARCH mluví se subagentem při GO a při obnovení po eskalaci,
+  kdy subagent stojí; fronta zpráv za rozdělaným krokem nevznikne.
+- **Pokryto:** bod (c) žádosti — `dev/zadani/README.md` § *Změna zadání za běhu*: ARCH zadání upraví, zvýší
+  `Revize` a subagentovi při obnovení řekne, co se změnilo. Bod (b) — ARCH přebírá až po závěrečné zprávě.
+- **Zbývá:** pravidlo počítá jen se změnou **po eskalaci**. Subagent běží na pozadí a autor dál mluví s ARCH;
+  když autor změní názor na zadání, které je ve sprintu, není řečeno, co ARCH smí. Bod (a) — zpráva nese revizi
+  zadání a commit — v 1.0.0 není.
+
+*Návrh:* subagent čte zadání až ve chvíli, kdy na něm začíná (`rbad-dev.md` ř. 25). Zadání, které je v tabulce
+*Průběh zadání* ještě nezačaté, tedy ARCH změnit smí (`Revize` +1) a subagent ho přečte už nové. Zadání rozdělané
+nebo hotové se za běhu nemění: ARCH počká na konec a vrátí ho při převzetí. Běžícímu subagentovi se zprávy
+o změně neposílají vůbec.
+
+- **47.1 Smí ARCH běžícího subagenta kvůli změně zastavit?** *Doporučuji ne, jen na výslovný pokyn autora* —
+  zastavení uprostřed zadání nechá rozdělanou práci mimo commit a navázání stojí víc než dokončené zadání,
+  které se vrátí.
+
+Symbolon na 0.14.3 se tím neopraví; vydaná verze se nemění a žádost vyřeší až migrace.
+
+## 46 — obnova po kompresi kontextu a jazyk komunikace
+
+**Zadáno:** 2026-11-29 z [REQUESTS.md](REQUESTS.md) (ARCH symbolonu, 2026-09-27). **Stav:** čeká, otázka 46.1.
+
+Proti 1.0.0:
+
+- **Pokryto:** „Nejdřív zápis, pak odpověď“; status `dev/agent-architekt.md` má oddíly *Rozpracovaná debata*
+  (s polem „Další otázka na autora“) a *Otevřené otázky na autora*; „Start po vyčištění“ ze tří souborů.
+- **Nepokryto — komprese.** Pravidla mluví o vyčištění, které navrhuje ARCH a rozhoduje autor. Automatická
+  komprese přijde bez varování a „Start po vyčištění“ se po ní nespustí; `AGENTS.md` ji zmiňuje jen větou
+  „Uprostřed debaty se nečistí, ale kompaktuje“.
+- **Nepokryto — jazyk.** Kterým jazykem se mluví s autorem, není nikde. Seed *Zásad projektu* říká jen
+  „Dokumentace a komentáře v kódu česky“.
+
+*Návrh:* start ze souborů platí „po vyčištění **i po kompresi**“ (pozná se podle toho, že kontext začíná
+shrnutím); jazyk komunikace jako jedna věta v pravidlech.
+
+- **46.1 Kam s jazykem:** řádek v seedu *Zásad projektu* (stávající projekty si ho doplní ručně), nebo parametr
+  instalátoru `-Jazyk` propsaný do generované části? *Doporučuji parametr s výchozí hodnotou `česky`* —
+  do symbolonu a dalších se dostane přes `-Update`, seed se při aktualizaci nepřepisuje.
+
+## 45 — `close-sprint.ps1` počítá s místním časem bez posunu
+
+**Zadáno:** 2026-11-29 z [REQUESTS.md](REQUESTS.md) (DEV symbolonu, 2026-10-25). **Stav:** čeká, otázka 45.1.
+
+Symbolon (0.14.3): sprint 185 začal v 02:46 letního času a skončil v 02:26 zimního; skript vyhodnotil konec
+před začátkem a uzávěrku odmítl.
+
+**V 1.0.0 beze změny** (čtením, bez spuštění): `new-sprint.ps1` ř. 133 zapíše začátek jako `yyyy-MM-dd HH:mm`
+bez posunu; `close-sprint.ps1` ř. 113–117 oba časy čte jako místní, při `konec < začátek` končí chybou
+a z rozdílu počítá *Délku*. Rozsah je širší než hlášený pád:
+
+- pád nastane jen na podzim a jen u sprintu kratšího než hodina přes přechod,
+- **délka vyjde o hodinu špatně při každém přechodu**, na podzim kratší, na jaře delší — bez hlášky,
+  a z délky se počítá měření.
+
+Ostatní místa ze žádosti: `claim-role.ps1` v 1.0.0 není; `check-dev.ps1` s časy nepočítá. Další přechod je 2027-03-28.
+
+*Návrh:* zapisovat čas s posunem, porovnávat jako okamžiky; záznam bez posunu (starší sprinty) číst jako místní čas.
+Test: uzávěrka sprintu se začátkem před přechodem a koncem po něm.
+
+- **45.1 Tvar času v záznamu:** místní čas s posunem (`2026-10-25 02:46 +02:00`), nebo UTC?
+  *Doporučuji místní s posunem* — záznam čte i člověk a porovnání je stejně přesné.
+
+## 44 — hook vlastnictví posuzuje soubor celý
+
+**Zadáno:** 2026-11-29 z [REQUESTS.md](REQUESTS.md) (ARCH symbolonu, 2026-09-23 a 2026-10-05 problém 2).
+**Stav:** čeká, otázka 44.1.
+
+Tabulka vlastnictví v `AGENTS.md` dává ARCH dvě části cizích souborů: řádek 2 (`AGENTS.md` za značkou
+`RBAD:PROJEKTOVA-CAST`) a řádek 5 (tabulka *Zařazení* v `dev/revize/**`). `check-vlastnictvi.ps1` rozhoduje
+jen podle cesty (ř. 62: `AGENTS.md` → `rbad`; ř. 71: `dev/revize/` → `rev`), takže v 1.0.0 platí totéž co v 0.14.3:
+
+- `git -c rbad.role=arch commit` s `AGENTS.md` nebo se záznamem revize hook odmítne jako cizí soubor,
+- bez udání role projde jen commit, který nemíchá vlastníky — tedy `AGENTS.md` sám, nebo záznam revize sám.
+  Tak to dnes ARCH symbolonu obchází; recenze uvádí i `--no-verify`.
+
+Domněnka žádosti, že totéž platí pro `dev/zadani/README.md`, v 1.0.0 neplatí: registr je sdílený soubor (ř. 67).
+
+*Návrh:* u `AGENTS.md` posoudit staged diff podle řádků — změny jen pod značkou patří ARCH, změna nad značkou
+zůstává generovaná. Test: commit ARCH s rolí, který mění jen projektovou část, projde; změna nad značkou ne.
+
+- **44.1 Tabulka *Zařazení*:** hranice podle nadpisu `## Zařazení` v hooku (změny pod ním patří ARCH), nebo
+  zařazení nálezů přesunout mimo `dev/revize/**`, jak navrhuje žádost? *Doporučuji hranici podle nadpisu* —
+  záznam revize zůstane celý na jednom místě a pravidlo je stejné jako u značky v `AGENTS.md`.
+
+---
+
+## 42 — adopce existujícího repozitáře (převod na RBAD)
+
+**Zadáno:** 2026-10-07 (autor). **Stav:** rozbor, kód se nemění.
+
+*„Ano, zkus [instalaci nanečisto na kopii susceptoru]; pak bych klidně do RBAD udělal úpravy,
+které umí inicializovat i takovýto repo, tj. převést ho na něj.“*
+
+### Výchozí stav susceptoru (ověřeno 2026-10-07)
+
+Bez RBAD: chybí `dev/.rbad.json`, `CLAUDE.md`, `.claude/` i procesní nástroje. Jede ručně vedený
+předchůdce procesu: vlastní `AGENTS.md` (132 ř., z toho ~90 ř. zásad projektu, které nejsou nikde jinde),
+`CHANGES.md` (42 položek), `BUGS.md` (10), `CONCEPT.md`, `CHANGELOG.md`, `dev/SPRINTY.md` a 13 uzavřených
+sprintů **v kořeni `dev/`**. Vlastní vydávání `tools/release.ps1` (verze v `.csproj`, sloučení `dev` → `main`, tag).
+
+### Zkouška na kopii (klon do dočasné složky, RBAD 1.0.0 rozpracovaná)
+
+| Krok | Výsledek |
+|---|---|
+| `install.ps1 -Target …` | **odmítne**: `AGENTS.md` a `dev/README.md` „už existují a RBAD je neeviduje“. Nic nezapíše. |
+| totéž s `-Force` | projde. Původní `AGENTS.md` celý **zachová pod značkou projektové části**; `dev/README.md` přepíše bez náhrady. Evidence (`CHANGES.md`, `BUGS.md`) se nedotkne. |
+| `check-dev.ps1` | **14 chyb**: 13 uzavřených sprintů leží v kořeni `dev/` a bere je jako otevřené. |
+| commit + `install.ps1 -Update` | migrace 1.0.0 se spustí až tady: `CHANGES.md` → 42× `P-NNN` (39 realizováno, 3 zamítnuto), `BUGS.md` → 10× `B-NNN`, čísla i stavy zachované. **Funguje bez úprav.** |
+| ruční `git mv dev/sprint-*.md dev/sprinty/` + přepis odkazů v `SPRINTY.md` | `check-dev.ps1`: v pořádku (13 v archivu). |
+
+Převod tedy jde už dnes, ale na dvakrát, s `-Force` a s ručními kroky, které nikde nejsou popsané.
+
+### Co chybí
+
+1. **Režim adopce.** Čistá instalace existující soubory odmítne a `-Force` je kladivo: říká „zahoď
+   projektovou úpravu“, i když ve skutečnosti obsah zachová. Chybí pojmenovaná cesta „převezmi
+   existující projekt“ s hlášením předem, co se stane s každým souborem.
+2. **Migrace evidence jen při `-Update`.** Rozdělení `CHANGES.md`/`BACKLOG.md`/`BUGS.md` je pod
+   `if ($Update)`, takže první instalace ho nespustí a je potřeba commit a druhý běh.
+3. **Archiv sprintů.** Uzavřené záznamy v kořeni `dev/` se nepřesouvají do `dev/sprinty/` a odkazy
+   v `SPRINTY.md` se nepřepisují. Otevřený (stav `běží`) má zůstat v kořeni.
+4. **Zdvojená pravidla.** Zachovaný původní `AGENTS.md` nese oddíly, které generovaná část už má
+   a říká je jinak (*Sprinty*, *CHANGELOG a verze*, *Větve*, *Chyby a připomínky*, *Stavba a ověřování*,
+   druhé *Zásady projektu*). Agent pak čte dvě protichůdná pravidla; rozhodnout, co z původního platí,
+   umí jen člověk nebo ARCH — instalátor má aspoň vyjmenovat kolidující nadpisy.
+5. **Zastaralé odkazy.** Po rozdělení zůstávají v textech odkazy na `CHANGES.md`, `BUGS.md`,
+   „CHANGES 42“ (susceptor: `SPRINTY.md` 13×, `AGENTS.md` 5×, `README.md` 1×). Čísla se zachovala
+   (`CHANGES 42` = `P-042`, `B008` = `B-008`), takže jde o vysvětlivku, ne o přepis historie.
+6. **Dva způsoby vydání.** Projekt má `tools/release.ps1` a píše změny rovnou do `CHANGELOG.md`
+   pod `[Nevydáno]`; RBAD zapisuje úlomky a skládá je `vydani.ps1`. `CHANGELOG.md` navíc nemá značku
+   projektové části, takže jeho hlavičku RBAD neřídí (instalátor to hlásí).
+7. **Rozpoznání hodnot.** `-Koncept CONCEPT.md` (jediný soubor) položí `citace/` a `otevrene-otazky.md`
+   do kořene repa; architektura je v `README.md`, ale vznikne prázdný `ARCHITEKTURA.md`; build, test
+   a popis jsou v původním `AGENTS.md`, instalátor je odtud nepřevezme.
+8. **Hlášení nanečisto.** Chybí běh, který nic nezapíše a vypíše plán převodu (dnes to supluje klon).
+
+### Návrh
+
+Přepínač **`-Adopce`** (pracovní název), jeden běh, jedna transakce:
+
+1. **Plán** (`-Adopce -WhatIf`): co je rozpoznáno (ruční `AGENTS.md`, evidence, sprinty, koncept,
+   vlastní vydávání), co se s čím stane, které nadpisy kolidují, co zbyde na ruční práci.
+2. **Podmínky:** git repozitář bez necommitnutých změn v dotčených souborech (git je záloha — stejně
+   jako u migrace 1.0.0); jinak odmítne.
+3. **Převod:** generované soubory; původní `AGENTS.md` pod značku s nadpisem `## Převzato z původního
+   AGENTS.md — projít` a seznamem kolizí; rozdělení evidence hned (stávající `Split-Evidence`);
+   přesun uzavřených sprintů do `dev/sprinty/` přes `git mv` a přepis odkazů; značka do `CHANGELOG.md`.
+4. **Zpráva pro ARCH** `dev/ADOPCE.md`: co udělal stroj a očíslovaný seznam toho, co musí rozhodnout
+   člověk (kolize pravidel, vydávání, hodnoty). První úkol ARCH v projektu je ten seznam projít s autorem
+   a soubor pak smazat.
+
+### Varianta autora: čistá složka a migrace do ní (2026-10-07)
+
+*„A co vytvořit čistou novou složku, tu inicializovat a pak do ní migrovat původní repo? S tím, že
+se věci logicky změní a repo bude fungovat po novu?“*
+
+Obrací pořadí: místo aby instalátor obcházel existující soubory, **nová pravidla jsou první**
+a starý obsah je *zdroj*, ze kterého se vědomě přenáší. Proti návrhu výš to řeší nález 4 (zdvojená
+pravidla) u kořene — původní `AGENTS.md` se nevysype pod značku, ale projde se po oddílech.
+
+Doslovná nová složka s novým gitem by ale ztratila historii, tagy verzí (`release.ps1` na ně navazuje),
+remote i `git blame`. Stejný účinek bez té ztráty: **nová složka = klon** (původní zůstane netknutý
+jako pojistka), v něm větev převodu. Postup:
+
+1. **Odložení** (stroj): původní procesní soubory, které kolidují s generovanými, přes `git mv`
+   do `dev/puvodni/` (`AGENTS.md`, `dev/README.md`). Nic se nemaže.
+2. **Čistá instalace** (stroj): běžná, bez `-Force` — kolize už nejsou.
+3. **Mechanický převod** (stroj): rozdělení evidence, přesun uzavřených sprintů do archivu, značka
+   do `CHANGELOG.md`. Všechno deterministické a ověřené zkouškou výš.
+4. **Obsahový převod** (ARCH s autorem, ne skript): `dev/puvodni/AGENTS.md` oddíl po oddílu —
+   pokrývá to RBAD → vypustit; pravidlo projektu → *Zásady projektu*; rozpor → rozhodnutí autora
+   (typicky vydávání). Koncept do `koncept/`, popis architektury z `README.md` do `ARCHITEKTURA.md`.
+   Vede se jako první zadání projektu, takže je vidět, co se kam přeneslo a co se vypustilo.
+5. **Úklid:** `dev/puvodni/` se smaže, až je seznam prázdný; větev se sloučí.
+
+`-Adopce` se tím zjednodušuje na kroky 1–3 a vygenerování seznamu pro krok 4 (`dev/ADOPCE.md`).
+*Doporučuji tuhle variantu místo původního návrhu*; mění odpověď na 42.1 (původní `AGENTS.md`
+se odkládá jako zdroj, nezachovává se pod značkou).
+
+### Rozhodnutí autora: řez, ne fúze (2026-10-07)
+
+*„Já nechci přece původní artefakty přebírat, nejde mi o dodržení starých pravidel; chci prostě starý
+způsob ukončit a začít dál aplikaci vyvíjet po novu. Chci převzít jenom to, co má smysl. Ty se
+snažíš fúzovat, já ne.“*
+
+Oba návrhy výš (`-Adopce` i odkládání do `dev/puvodni/`) tím **padají**: převáděly starou evidenci
+a pravidla do nové struktury. Platí řez:
+
+- starý proces končí jedním commitem, bod řezu nese tag; stará evidence a záznamy zůstávají
+  **jen v historii gitu**, do nové struktury se nepřevádějí,
+- nový proces začíná čistou instalací a prázdnou evidencí (čísla od 001),
+- přebírá se jen to, co není proces, ale **znalost o produktu** — a jen to, co autor potvrdí.
+
+U susceptoru to vychází čistě: všech 42 položek `CHANGES.md` a všech 10 chyb je uzavřených, takže
+žádná otevřená práce se neztrácí.
+
+Dopad na RBAD: nástroj pro převod evidence při první instalaci není potřeba. Zbývá rozhodnout,
+jestli řez popsat jen jako postup v `README.md`, nebo dát instalátoru přepínač, který smí nahradit
+ručně psaný `AGENTS.md` a `dev/README.md` bez `-Force` (otázka 42.6). Otázky 42.1–42.4 odpadají.
+
+**Zkouška řezu na susceptoru (2026-10-07):** provedeno v samostatné složce `susceptor-rbad`
+(git worktree, větev `rbad-rez`; původní `dev` netknutý, nic necommitnuto).
+- `git rm` starého procesu (`AGENTS.md`, `CHANGES.md`, `BUGS.md`, celé `dev/`) → **běžná instalace
+  prošla bez `-Force` a bez kolizí**, `check-dev.ps1` čistý, následný `-Update` beze změn.
+- Parametry, které se osvědčily: `-Koncept CONCEPT.md -Architektura README.md -Citace dev/citace
+  -Otazky dev/otevrene-otazky.md` (evidence nezůstane v kořeni repa).
+- Ručně, s rozhodováním: z původního `AGENTS.md` (132 ř.) převzato do *Zásad projektu* jen to, co je
+  znalost o produktu (ochrana běžící aplikace autora, zkoušky, architektura, vzhled, nástroje vydání);
+  procesní oddíly vypuštěny. Do `CHANGELOG.md` doplněna hlavička se značkou, v `README.md` opraven odkaz.
+- Co řez nevyřeší a patří novému procesu: kolize `release.ps1` × úlomky změn (založeno jako `P-001`
+  projektu) a odkazy na stará čísla v kódu (`CHANGES 17`, `B008` — v *Zásadách projektu* je věta, kam míří).
+- Postřeh pro RBAD: instalátor po řezu **nic o řezu neví** — nenabídne parametry pro koncept
+  v jednom souboru ani nepřipomene značku v `CHANGELOG.md` dřív než varováním při `-Update`.
+
+**Zapracováno 2026-10-16** (pokyn autora „proveď opravy dle backlogu“): 42.6 podle doporučení —
+postup řezu je v [README.md](README.md) § *Převod existujícího projektu*, bez přepínače instalátoru.
+
+- **42.6 Podpora řezu v instalátoru:** *doporučuji jen postup v `README.md`* a vyzkoušet ho na
+  susceptoru; přepínač až když se řez bude opakovat u dalšího projektu.
+
+### Otázky na autora — s doporučením
+
+- **42.1 Původní pravidla:** zachovat celý původní `AGENTS.md` pod značkou a nechat ARCH kolize
+  projít, nebo kolidující oddíly rovnou vyřadit? *Doporučuji zachovat a označit* — v susceptoru je
+  v oddíle *Stavba a ověřování* ~30 řádků tvrdě získaných pravidel zkoušení, která by automatické
+  vyřazení podle nadpisu smazalo.
+- **42.2 Vydávání:** má adopce sáhnout na vlastní `release.ps1` projektu? *Doporučuji ne* — jen
+  ohlásit kolizi; propojení (`release.ps1` zavolá `vydani.ps1`) je zadání pro projekt, ne práce instalátoru.
+- **42.3 Citace a otázky u konceptu v jednom souboru:** kam? *Doporučuji `dev/citace/`
+  a `dev/otevrene-otazky.md`* místo kořene repa; týká se i čisté instalace (dnes kořen, nález F06).
+- **42.4 Odkazy „CHANGES 42“ v historii:** přepisovat? *Doporučuji ne* — archiv se zpětně neopravuje;
+  stačí věta v `dev/pozadavky/obecne.md`, že `CHANGES N` = `P-00N`.
+- **42.5 Verze:** aditivní režim → *doporučuji přidat do rozpracované 1.0.0*.
+
+---
+
+## 41 — sprint jako dávka zadání, plné e2e jednou na konci
+
+**Zadáno:** 2026-10-01 (autor, nad symbolonem). **Stav:** hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno.
+
+**Zapracováno 2026-10-02** na pokyn autora („zapracuj změny, go“). Proti tabulce *Co se musí změnit* níž:
+- Zadání uvnitř sprintu uzavírá **nový nástroj `set-zadani.ps1`** (ne `close-sprint.ps1`); vede
+  i tabulku *Průběh zadání* v záznamu sprintu.
+- **Nový stav ani přechod zadání nevznikl.** Nedokončené zadání se nevrací do `čeká` automaticky:
+  uvnitř sprintu skončí `hotovo`, nebo `blokováno` (eskalace), a vrácení dělá ARCH při převzetí
+  dosavadním přechodem `hotovo → v práci`. `close-sprint.ps1` hotový sprint se zadáním `v práci` odmítne.
+- Rozejití hlavičky zadání a tabulky *Průběh zadání* hlásí `check-dev.ps1` jen jako **varování**:
+  ARCH smí zadání po eskalaci vrátit z `blokováno` do `v práci` přímo v hlavičce.
+- Strop kol oprav `close-sprint.ps1` **nevynucuje**, jen na překročení upozorní; vynucuje ho pravidlo
+  v `AGENTS.md` a v definici subagenta.
+- `set-mereni.ps1` a `MERENI.md` beze změny: počet běhů plného ověření zapisuje `close-sprint.ps1`
+  do záznamu sprintu. Měření po zadáních zatím není — prostředí hlásí čísla za běh subagenta, ne za zadání.
+- Testy: šest nových scénářů v `tests/test-konzistence.ps1` (dávka, `-Jedine`, pole Ověření, strop,
+  regrese, hranice sprintu).
+
+**Nezapracováno a proč:** zkušenost z dávkového sprintu v symbolonu (41.3) jsem neměl k dispozici;
+strop 5 a zacházení s nestabilními scénáři jsou podle dohody, ne podle měření.
+
+**Rozhodnutí autora 2026-10-01:** *„Souhlasím se vším, 41.3 už jsem provedl přímým příkazem DEV.“*
+- **41.1** → změna jde do rozpracované 1.0.0; symbolon ji dostane migrací.
+- **41.2** → strop 3 neúspěšná plná e2e, pak DEV eskaluje; nastavitelné parametrem instalátoru.
+- **41.3** → provedeno autorem: symbolon už jede dávkový sprint na přímý pokyn DEV. Zkušenost z něj
+  (chování `close-sprint.ps1` a `check-dev.ps1` nad víc zadáními, počet běhů plného e2e, doba)
+  je vstup pro zapracování — doplnit sem, než se začne.
+
+*„1 sprint != 1 úkol, typicky sprinty mají i více úkolů, proto se plánují; pokud by platilo 1 = 1,
+není to žádný sprint, ale prostý kanban. […] má to dopad na čas dodání, protože se pouští kompletní
+e2e testy po každém sprintu/úkolu; já chci na každý úkol pouštět pouze lokální e2e testy dotčené
+části a plné e2e na konci sprintu. Zároveň chci zařazovat do sprintu více změn, nevidím důvod, proč
+tam nedávat klidně všechny, které má ARCH ve změnách, třeba 4–5. Sprint pro 1 Z-xxx bych pouštěl
+pouze na výslovné přání operátora.“*
+
+### Stav v symbolonu (ověřeno 2026-10-01, RBAD 0.14.3)
+
+- `AGENTS.md` ř. 338 (generovaná část): *„Jeden souvislý cíl z jednoho zadání = jeden otevřený sprint.“*
+- `dev/SPRINTY.md`: sprinty 091–097 nesou každý **jedno** zadání, trvají 55 min až 3 h a v záznamu
+  každého je plný e2e (např. 095: *„Plný e2e 215 OK / 7 SKIP / 0 FAIL“*). Dne 2026-10-01 jich bylo sedm.
+- Plné e2e = `npm run test:e2e` (`scripts/regression.mjs`, ≈ 222 scénářů ve skutečném Electronu,
+  před nimi audit licencí a `electron-vite build`). **Dílčí běh už existuje:**
+  `npm run test:e2e -- "část názvu"`; filtr, který nic nevybere, končí chybou.
+- Plné e2e není stabilní: zadání Z-074 „nestabilní e2e“, sprint 096 skončil s 1 FAIL, který izolovaně prošel (B041).
+- 1.0.0 (nevydáno) říká totéž jinak: *„Sprint = jeden cíl… převzít nebo vrátit jako celek“*,
+  *„Jeden subagent na sprint“*.
+
+### Dohodnutý model (autor potvrdil 2026-10-01)
+
+1. **Plánování.** Na „pusť sprint“ ARCH zařadí všechna zadání `čeká`, která prošla kontrolou před GO,
+   do stropu (výchozí 5), a určí pořadí. Sprint s jediným zadáním jen na výslovný pokyn autora.
+   Cíl jednou větou odpadá; sprint má seznam zadání, volitelně téma.
+2. **Jeden DEV na celý sprint**, zadání dělá postupně. Po každém: unit testy + **dílčí e2e dotčené
+   části** → commit → zadání `hotovo`.
+3. **Po posledním zadání plné e2e, jednou.**
+4. **Regrese:** DEV opraví všechny nálezy, po opravách pouští **jen dotčené dílčí e2e**, dokud
+   neprojdou, a pak plné e2e znovu — jednou na celou dávku oprav. Opakuje se do zelené.
+   Plné e2e tedy běží 1×, při regresi 2× a víc, nikdy po jednotlivé opravě.
+5. **Převzetí po zadáních**, ne po sprintu: nepovedené zadání neblokuje ostatní a vrací se do `čeká`.
+
+### Co se musí změnit
+
+| Místo | Změna |
+|---|---|
+| `generovane/AGENTS.md` § Sprint | pravidlo „jeden cíl / převzít celý“ → dávka zadání, převzetí po zadáních, průběh ověřování z bodů 2–4 |
+| šablona zadání (`dev/zadani/README.md`) | nové povinné pole **Ověření**: příkaz dílčího e2e (filtr); bez něj zadání neprojde kontrolou před GO |
+| `new-sprint.ps1` | víc zadání je běžný případ; strop; jediné zadání jen s přepínačem (`-Jedine`), ať je výslovné |
+| `close-sprint.ps1` | uzavření po zadáních: stav každého zvlášť, výsledek plného e2e a počet kol oprav do záznamu sprintu |
+| `check-dev.ps1` | invarianty „sprint ↔ zadání“ pro N zadání; zadání `v práci` mimo otevřený sprint |
+| definice DEV (`rbad-dev.md`) | smyčka ověřování; **průběh po zadáních do záznamu sprintu**, aby po pádu nebo vyčerpání kontextu šlo navázat |
+| `set-mereni.ps1`, `MERENI.md` | měření na sprint i na zadání; počet běhů plného e2e |
+| projektová část (`{{…}}` nebo § Testy) | příkaz plného a dílčího ověření patří projektu, ne šabloně: `{{TEST_PLNY}}`, `{{TEST_DILCI}}` |
+
+### Rizika
+
+- **Kontext jednoho DEV.** Pět zadání v jednom kontextu je hlavní cena modelu; páté se dělá se zbytky
+  prvních čtyř. Zmírnění: průběh po zadáních v záznamu sprintu (navázání novým DEV) a commit po každém zadání.
+- **Hledání viníka.** Plné e2e na konci selže nad pěti změnami najednou. Proto commit na zadání
+  a v záznamu sprintu mapa zadání → commity.
+- **Nestabilní e2e** (Z-074, B041) smyčku z bodu 4 prodlužuje falešnými nálezy. Pravidlo: scénář,
+  který při plném běhu selže, se nejdřív zopakuje izolovaně; prošel-li, je to nestabilita (zapsat), ne regrese.
+- **Nekonečná smyčka.** „Dokud neprojde“ potřebuje strop kol (41.2).
+
+### Paralelní workeři — samostatný druhý krok
+
+Autor: *„já bych jich pustil i více, ale musel by asi každý běžet nad svou větví“*. Větev nestačí,
+je potřeba `git worktree` na workera + finalizační krok (přenesení větví do větve vývoje, build,
+plné e2e, smyčka oprav). Pro symbolon konkrétně: každý worktree potřebuje vlastní `node_modules`
+a `out/`; e2e běží ve skutečném Electronu a už dnes je citlivé na časování, souběh ho zhorší.
+Návrh: nejdřív dávkový sprint, změřit podíl vývoje a testů, pak teprve rozhodnout (samostatná položka).
+
+### Otázky na autora — s doporučením
+
+- **41.1 Do které verze.** Symbolon běží na 0.14.3; ta je vydaná a nemění se. Změna tedy jde do
+  rozpracované 1.0.0 a symbolon ji dostane migrací na 1.0.0 (ta zároveň mění DEV ze stálé session
+  na subagenta). *Doporučuji 1.0.0* — větvit 0.14.4 ze zmrazené verze by porušilo „pracuje se
+  v nejvyšší složce“. Dokud migrace neproběhne, může symbolon jet podle bodu 41.3.
+- **41.2 Strop kol oprav.** Kolikrát smí plné e2e selhat, než DEV přestane opravovat a eskaluje?
+  *Doporučuji 3*, nastavitelné parametrem instalátoru.
+- **41.3 Přechodné řešení pro symbolon hned.** Pravidlo je v generované části, ARCH symbolonu ho
+  přepsat nesmí. Autor ale může dát výslovný pokyn „sprint nad Z-079, Z-080, … dohromady“ a ARCH
+  to zapíše jako výjimku do záznamu sprintu. V 0.14.3 jsou `-Scope` a `-Assignment` u `new-sprint.ps1`
+  volný text, takže víc zadání zapsat jde; **neověřeno**, jak se k tomu postaví `close-sprint.ps1`
+  a `check-dev.ps1` (párování sprintu se zadáním) — ověřit před prvním takovým sprintem.
+  *Doporučuji to tak dělat do migrace*, ať se model ověří v provozu dřív, než se zapíše do šablon.
+
+---
+
+## 40 — vložená instalace: celé RBAD v jedné ignorované složce
+
+**Zadáno:** 2026-09-27 (autor). **Stav:** zamítnuto pro RBAD 1.x.
+
+**Rozhodnutí autora 2026-09-27:** *„Zapomeň na změnu aktuální verze RBAD, vem to jako inspiraci pro
+vznik nového použití, řekněme pracovně RBAD-SE (second edition). MVP vznikne teď v té složce,
+kterou jsem poslal. Verzi 1.0.0 neměň.“* Otázky 40.1–40.5 tím odpadají; RBAD-SE je na RBAD
+nezávislé a žije v `c:\Work\_pking\pking-source-all\pki-ng\_dev\`.
+
+*„Udělat variantu RBAD, která bude kompletně uložená v jedné složce, a to kdekoliv v `_dev`,
+konkrétně teď `c:\Work\_pking\pking-source-all\pki-ng\_dev\` — aby artefakty a záznamy z této
+složky nepřetekly ven; je v `.gitignore`, a tím pádem se neposílá na server.“*
+
+### Výchozí stav cíle (ověřeno 2026-09-27)
+
+- `pki-ng` je týmové repo; `AGENTS.md`, `CLAUDE.md`, `CHANGELOG.md`, `README.md` v kořeni jsou
+  **sledované a patří týmu** — RBAD do nich psát nesmí.
+- `.gitignore` ř. 14 `_dev` (bez lomítka → ignoruje složku `_dev` v jakékoli hloubce),
+  ř. 383 `/.claude/`. `git check-ignore` potvrzuje `_dev/x` i `.claude/settings.json`.
+- `_dev/` je dnes prázdná; práce běží na větvích `feature/*`, týmový `AGENTS.md` na `dev`/`main` zastaví.
+
+### Co dnes míří ven ze složky
+
+Nástroje jsou na tom lépe, než by se čekalo: všechny počítají kořen jako `$PSScriptRoot/..`,
+takže instalace do `_dev/rbad/` by `dev/`, `tools/`, `koncept/`, manifest i seed držela uvnitř.
+Ven míří jen tohle:
+
+| Místo | Proč vadí | Návrh |
+|---|---|---|
+| `AGENTS.md`, `CLAUDE.md` v kořeni cíle | patří týmu, sledované | ve vložené instalaci vznikají **uvnitř složky** |
+| `.claude/agents/rbad-*.md` v kořeni | kořenové `.claude/` je sice ignorované, ale sdílí ho s ostatní prací v repu | uvnitř složky (`_dev/rbad/.claude/`) |
+| `install-hooks.ps1` → `.git/hooks` týmového repa | hook by kontroloval **týmové** commity podle tabulky RBAD | na týmové repo se hook neinstaluje; jen na repo záznamů (viz níž) |
+| `new-sprint` / `check-vlastnictvi` / `set-stav` / `vydani` volají `git -C $repoRoot` | v ignorované složce git nic nevidí: `git mv` spadne na obyčejný přesun, `diff --cached` je prázdný, `git log` ukazuje týmové commity | dva kořeny: **záznamy** (složka) a **kód** (týmové repo) |
+| `vydani.ps1` skládá úlomky do `CHANGELOG.md` v kořeni | týmový changelog | vydání cílí na `_dev/rbad/CHANGELOG.md`, nebo se ve vložené instalaci vypne |
+| commit zprávy `Z-012: …`, komentáře v kódu s cestami `dev/zadani/…` | ID a cesty záznamů by odešly na server v historii týmového repa | pravidlo: v týmovém repu se na záznamy RBAD **neodkazuje**; konvence zpráv je týmová |
+
+### Návrh
+
+**1. Parametr instalátoru `-Vlozeny` (pracovní název).** `-Target` míří na složku záznamů
+(`…\pki-ng\_dev\rbad`), nový `-Kod` na kořen týmového repa (výchozí: nejbližší nadřazený git
+kořen). Instalátor před zápisem **ověří `git -C <Kod> check-ignore <Target>`** a když složka
+ignorovaná není, odmítne — to je jediná pojistka, na které celá varianta stojí. Kontrolu zopakuje
+`check-dev.ps1` při každém běhu (`.gitignore` se může změnit pod rukama).
+
+**2. Vlastní git repo uvnitř složky.** `git init` v `_dev/rbad/`. Důvody:
+- nástroje dál mají `git mv`, historii záznamů, index pro kontrolu vlastnictví a zálohu stavu před migrací;
+- vnější repo ignorovanou složku nevidí, takže vnořené repo **není submodul ani embedded repo** a nic se nepropíše;
+- `git clean -fdx` ve vnějším repu vnořené repo bez druhého `-f` nesmaže — nejčastější způsob,
+  jak se ignorované soubory ztratí, je tím odražený;
+- volitelně soukromý remote (osobní záloha), nikdy týmový server.
+
+Nástroje dostanou z manifestu `koren_kodu`; git operace nad záznamy jdou do složky, čtení
+commitů kódu (okno sprintu, `MERENI`) do týmového repa.
+
+**3. Načtení pravidel bez zásahu do týmových souborů.** ARCH session se spouští **s pracovní
+složkou `_dev/rbad/`**. Claude Code pak načte `_dev/rbad/CLAUDE.md` (→ `@AGENTS.md` RBAD) *a*
+při chůzi nahoru i týmový `pki-ng/CLAUDE.md` — týmová pravidla tedy platí dál, RBAD se přidá.
+Přístup ke kódu dá `_dev/rbad/.claude/settings.json` s `permissions.additionalDirectories: ["../.."]`;
+subagenti `rbad-dev`/`rbad-rev` se berou z `_dev/rbad/.claude/agents/`.
+Záložní cesta, kdyby session musela běžet z kořene repa: `CLAUDE.local.md` s `@_dev/rbad/AGENTS.md`
+a zápis do `.git/info/exclude` (lokální, nepushuje se) — ale to už je soubor mimo složku.
+
+**4. Šablony.** `{{KOD}}` pro cesty ke kódu v `AGENTS.md` a v subagentech (build/test příkazy
+se spouštějí nad `{{KOD}}`), tabulka vlastnictví ve vložené instalaci neobsahuje řádek `.` → dev
+pro kód — kód hlídá týmový proces, ne RBAD.
+
+### Rizika
+
+- **Worktree.** Git worktree obsahuje jen sledované soubory — subagent v izolovaném worktree
+  týmového repa záznamy neuvidí; a desktop aplikace spuštěná v `_dev/rbad/` by worktree dělala
+  z repa *záznamů*, ne kódu. Vložená instalace proto předpokládá práci bez worktree, nebo
+  absolutní cestu k záznamům v šablonách.
+- **Únik jinou cestou než gitem**: `git add -f`, kopírování do PR popisu, odkazy v commit zprávách.
+  Kontrolovat jde jen první (hook `pre-commit` nad týmovým repem by byl zase zásah ven) — zbytek
+  je pravidlo v `AGENTS.md`.
+- **Dvě sady pravidel** (týmová + RBAD) se mohou přít — např. týmové „na `dev`/`main` stop“.
+  Přednost musí `AGENTS.md` vložené instalace říct výslovně: týmová pravidla o kódu mají přednost.
+
+### Otázky na autora — s doporučením
+
+- **40.1 Umístění:** `_dev/rbad/` jako podsložka, nebo přímo `_dev/`? *Doporučuji podsložku* —
+  `_dev` pak zůstane použitelná i na jiné věci a vnořené repo má jasnou hranici.
+- **40.2 Vnořené git repo:** ano/ne? *Doporučuji ano* (důvody v bodě 2). Bez něj by musela
+  vzniknout druhá, negitová implementace `set-stav`, `vydani` a kontroly vlastnictví.
+- **40.3 Soukromý remote pro záznamy:** chceš zálohu mimo stroj? *Doporučuji zatím ne*, rozhodnout
+  po měsíci provozu; instalátor ho nezakládá.
+- **40.4 Vydání a `CHANGELOG`:** ve vložené instalaci *doporučuji `vydani.ps1` vypnout* —
+  verzování a changelog pki-ng řídí tým; úlomky zůstanou jako osobní záznam sprintů.
+- **40.5 Verze:** nový režim je aditivní, samostatně by to byla **minor** (1.1.0). Protože 1.0.0
+  ještě není vydaná (`[Nevydáno]`), *doporučuji ho přidat rovnou do rozpracované 1.0.0*.
 
 ---
 
@@ -645,7 +1640,14 @@ smíchané s jinými ne. Chce-li session plnou kontrolu proti své roli, řekne 
 
 ## 31 — zastaralá hlavička RBAD není ruční změna
 
-**Zadáno:** 2026-09-23. **Stav:** rozhodnuto — autor soubor ručně neměnil; instalátor bude znát otisky všech vydaných šablon.
+**Zadáno:** 2026-09-23. **Stav:** hotovo (1.0.0, nevydáno) — zapracováno 2026-10-16 na pokyn autora („proveď opravy dle backlogu“).
+
+**Jak, a proč jinak než návrh:** otisky šablon starých verzí se přepočítat nedají — hlavička nese
+datum instalace a hodnoty projektu. Manifest si proto pamatuje **dřívější otisky, které instalátor
+pro projekt sám vygeneroval** (`predchozi.generovane`, `predchozi.hlavicky`, nejvýš 20 na soubor).
+Soubor nebo hlavička, která sedí na kterýkoli z nich, se přepíše bez `-Force` a výstup to ohlásí.
+U projektů instalovaných dřív začne historie prvním `-Update` s touhle verzí. Test: `tests/test-instalace.ps1`,
+scénář 31.
 
 V symbolonu měl `dev/zadani/README.md` hlavičku přesně podle šablony 0.10.1 — otisk
 `1b13f30…` se shoduje s manifestem před migrací. Nejspíš session soubor obnovila z gitu.
@@ -669,6 +1671,20 @@ se nepodařilo zachytit a v šesti dalších bězích — samostatně i v celé 
 Preventivně zvýšeno čekání na zámek v `rbad-lib.ps1` z 15 na 30 sekund: start osmi procesů
 PowerShellu je na zatíženém stroji pomalý a vyčerpání timeoutu je nejpravděpodobnější
 vysvětlení. **Není to ale potvrzená příčina.**
+
+**Doplněno 2026-10-16 — zopakovalo se a je změřené.** Při ověřování oprav 31, 42, 43 padá A01 opakovaně
+(citací 6 z 8, požadavků 5–6 z 8) ve čtyřech bězích po sobě; nástroje se přitom neměnily. Ruční
+reprodukce s výstupem každého procesu: všech 8 citací se zapsalo, ale **jeden zápis pod zámkem trvá
+kolem 4 s** a poslední proces čekal 32 s — těsně přes limit 30 s. Hypotéza z 2026-09-22 (vyčerpání
+čekání na zámek) se tím potvrzuje; chybu nedělá zámek, ale **pomalý kritický úsek**, který limit
+na zatíženém stroji přeleze. Návrh: (1) změřit, co v kritickém úseku trvá sekundy (přegenerování
+přehledu, `Invoke-SOpakovanim`, antivir nad novými soubory), (2) limit čekání odvodit od toho, ne
+zvedat naslepo.
+
+**Doplněno 2026-11-29 — vztah k recenzi a k položce 48.** `docs/recenze-1.0.0-harness.md` (2026-10-07) čte
+stejné pády jako „zámek nedrží“ a žádá P1 před vydáním; měření z 2026-10-16 výš je novější a říká, že zápisy
+se neztrácejí, jen poslední proces nestihne limit. Worktree pro subagenta (48) sníží počet současných
+zapisovatelů, test ale zůstane červený, dokud se nerozhodne tady. Dnes nespuštěno.
 
 Flaky test je horší než žádný test, protože učí ignorovat červenou. Až se to zopakuje,
 zachytit celý výstup sady do souboru, ne jen návratový kód.
