@@ -30,7 +30,7 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
-| 59 | 2026-12-10 | **Skills jako součást instalace** — projekt se má řídit skills autora (např. `unit-tests`) i mimo jeho osobní prostředí; `skills/` s indexem, vlastní skill jde přidat ad hoc, pravidla použití v `AGENTS.md`, při souběhu s místním skillem vyhrává novější verze. RBAD skills dnes vůbec nezná | rozhodnuto 59.2 (`unit-tests` a upravený `review-workflow-RBAD`, ostatní ne); čeká na 59.1, 59.3–59.5 |
+| 59 | 2026-12-10 | **Skills jako součást instalace** — projekt se má řídit skills autora (např. `unit-tests`) i mimo jeho osobní prostředí; `skills/` s indexem, vlastní skill jde přidat ad hoc, pravidla použití v `AGENTS.md`, při souběhu s místním skillem vyhrává novější verze. RBAD skills dnes vůbec nezná | rozhodnuto 2026-12-10 (59.1–59.5): `skills/` v RBAD, `unit-tests` a upravený `review-workflow-RBAD`, do 1.0.0; čeká na „pusť sprint“ |
 | 58 | 2026-12-07 | **Citace jen pro obsah** — krátká odpověď na číslovanou otázku jde přímo do položky s datem a časem, čisté dotazy se nezapisují | zapsáno, čeká na rozbor |
 | 57 | 2026-12-03 | **Push `dev` po převzetí a jeden commit za zadání** ([REQUESTS.md](REQUESTS.md), autor 2026-12-03 v ARCH symbolonu) — v symbolonu se ztratily tři týdny historie, které byly jen na jednom disku, protože pravidlo „nepushovat bez pokynu, ani na `dev`“ push nikdy nepustilo. Autor chce jeden push za předání a jeden commit za `Z-NNN`. Navržené slučování commitů přes `git reset --soft` s 1.0.0 nejde (hashe v zadání, sprintu a revizi) | hotovo (1.0.0, nevydáno, [CHANGELOG](CHANGELOG.md)) — sprint 2026-12-03 uzavřen 2026-12-03 po revizi [R-004](revize/R-004-2026-12-03-sprint-push-a-commit-za-zadani.md), 6 nálezů opraveno; 57.4 (pravidlo v symbolonu) provede ARCH symbolonu |
 | 56 | 2026-11-29 | **Revize po každém sprintu, přednostně jiným dodavatelem** — ověření na pokyn autora: RBAD měl dvě nezávislé revize, obě 2026-09-21, a sedm verzí i rozpracovaná 1.0.0 po nich žádnou; symbolon tři cílené revize od Codexu na 234 sprintů, dohromady 18 nálezů, z toho 7 P1. Subagent `rbad-rev` nikdy neběžel. Autor rozhodl: revize po každém sprintu (Codex CLI nebo jiná cesta, jinak místní subagent bez kontextu), nálezy vyhodnotí a zařadí ARCH, při nejistotě eskaluje | hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno; sprint 2026-12-01 uzavřen 2026-12-03, revize R-003 vyřízena; úkol 9 (zkouška nad kopií symbolonu) autor odložil; otevřené zůstávají 56.1, 56.3, 56.5, 56.10 |
@@ -84,8 +84,8 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
   a format verze takze pokdu ai anjde soubeh s lokalnimi skylly stejneho promptu ad pouzije ten
   lepsi asi rozumej novejsi“*
 
-**Stav:** návrh ARCH po opravách autora; rozhodnuta 59.2, čeká na 59.1 a 59.3–59.5. Kód se nemění
-do „pusť sprint“.
+**Stav:** rozhodnuto autorem 2026-12-10: 59.2 (viz níž), 59.1 a 59.3–59.5 podle doporučení ARCH
+(*„souhlas“*). Kód se nemění do „pusť sprint“.
 
 **Ověření (2026-12-10).**
 - RBAD skilly nezná: `v1.0.0/` ani instalátor slovo skill neobsahují.
@@ -137,6 +137,9 @@ na ně sedí. `synced/` jsou skills Anthropicu, ne autora.
 | `symbolon-md` | Markdown pro editor Symbolon | **ne**: osobní nástroj autora, u cizího uživatele bez Symbolonu nemá smysl |
 
 ### Otázky na autora
+
+**Rozhodnuto 2026-12-10:** 59.2 podle odpovědi níž; 59.1, 59.3, 59.4 a 59.5 podle doporučení
+(autor: *„souhlas“*).
 
 - **59.1 Kanonická kopie:** *doporučuji RBAD (`skills/`)*, protože kamarád dostane jen RBAD.
   Osobní skill se z ní synchronizuje, nebo naopak, to je na tobě; pravidlo „novější vyhrává“ platí obojím směrem.
