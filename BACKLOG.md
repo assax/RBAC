@@ -30,6 +30,8 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 59 | 2026-12-10 | **Skills jako součást instalace** — projekt se má řídit skills autora (např. `unit-tests`) i mimo jeho osobní prostředí; `skills/` s indexem, vlastní skill jde přidat ad hoc, pravidla použití v `AGENTS.md`, při souběhu s místním skillem vyhrává novější verze. RBAD skills dnes vůbec nezná | zapsáno s návrhem ARCH, čeká na rozhodnutí 59.1–59.5 |
+| 58 | 2026-12-07 | **Citace jen pro obsah** — krátká odpověď na číslovanou otázku jde přímo do položky s datem a časem, čisté dotazy se nezapisují | zapsáno, čeká na rozbor |
 | 57 | 2026-12-03 | **Push `dev` po převzetí a jeden commit za zadání** ([REQUESTS.md](REQUESTS.md), autor 2026-12-03 v ARCH symbolonu) — v symbolonu se ztratily tři týdny historie, které byly jen na jednom disku, protože pravidlo „nepushovat bez pokynu, ani na `dev`“ push nikdy nepustilo. Autor chce jeden push za předání a jeden commit za `Z-NNN`. Navržené slučování commitů přes `git reset --soft` s 1.0.0 nejde (hashe v zadání, sprintu a revizi) | hotovo (1.0.0, nevydáno, [CHANGELOG](CHANGELOG.md)) — sprint 2026-12-03 uzavřen 2026-12-03 po revizi [R-004](revize/R-004-2026-12-03-sprint-push-a-commit-za-zadani.md), 6 nálezů opraveno; 57.4 (pravidlo v symbolonu) provede ARCH symbolonu |
 | 56 | 2026-11-29 | **Revize po každém sprintu, přednostně jiným dodavatelem** — ověření na pokyn autora: RBAD měl dvě nezávislé revize, obě 2026-09-21, a sedm verzí i rozpracovaná 1.0.0 po nich žádnou; symbolon tři cílené revize od Codexu na 234 sprintů, dohromady 18 nálezů, z toho 7 P1. Subagent `rbad-rev` nikdy neběžel. Autor rozhodl: revize po každém sprintu (Codex CLI nebo jiná cesta, jinak místní subagent bez kontextu), nálezy vyhodnotí a zařadí ARCH, při nejistotě eskaluje | hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno; sprint 2026-12-01 uzavřen 2026-12-03, revize R-003 vyřízena; úkol 9 (zkouška nad kopií symbolonu) autor odložil; otevřené zůstávají 56.1, 56.3, 56.5, 56.10 |
 | 55 | 2026-11-29 | **Evidence po vzoru CLM** — autor chce do RBAD zapracovat princip evidence z `pki-ng` (`Evidence/`: `BUG`, `GAP`, `REQ`, `SPEC`, soubor na záznam, verze, otázky u textu). RBAD 1.0.0 má `P-NNN`, `B-NNN` a stav jako složku; druh pro dluh a rozhodnutí ani pro specifikaci nemá | rozhodnuto 2026-11-29 (55.1–55.6): druhy `REQ`/`BUG`/`GAP`/`SPEC` s pěti číslicemi, čtyři složky stavu, `GAP` místo `otevrene-otazky.md`, schvalování s výjimkou, do 1.0.0 — hotovo (1.0.0, nevydáno), [CHANGELOG.md](CHANGELOG.md) § Nevydáno; sprint 2026-12-01 uzavřen 2026-12-03 |
@@ -65,6 +67,90 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 25 | 2026-09-22 | **Projekt nedostával `.gitattributes`** — git na Windows převáděl zapsané LF na CRLF; nalezeno testem souběhu | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 24 | 2026-09-21 | **Pořadí klíčů v manifestu nebylo stabilní** — `-Update` beze změn mohl vyrobit jiný soubor; nalezeno regresní sadou | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 23 | 2026-09-21 | **Kontrakt migrace mezi verzemi** — zastřešuje 8 a 14; rozbor, co je deterministické a co potřebuje člověka | odloženo do vybudování nové struktury (38) |
+
+---
+
+## 59 — skills jako součást instalace
+
+**Zadáno:** 2026-12-10, autor v chatu ARCH RBAD:
+- *„jak jsou v tom RBAD reseny skilly? mame je zavedene? priklad mam nejkay prompt/skill pro unit
+  testy jak je dleat a chtel bych aby se tento framework podle nich ridil“*
+- *„ted by mel jit cely RBAD kamaradovy na test a ten je nema a nema to ani nastaveno a potreboval
+  bych aby dodrzoval neco i kdzy to pujde mimo me personalizovane prostredi“*
+
+- Opravy návrhu (2026-12-10): *„pouzivej anglcike terminy obecne takze /skills, dale pak by mel byt
+  nekde nejaky skills index, aby si mohl nejaky skill pridat sam adhoc proste jej nakopiruje a uvede
+  do indexu skillu … a v agnets pak rules pro pouziti skillu, zamerne nebudu menit jejich nazev
+  a format verze takze pokdu ai anjde soubeh s lokalnimi skylly stejneho promptu ad pouzije ten
+  lepsi asi rozumej novejsi“*
+
+**Stav:** zapsáno s návrhem ARCH (po opravách autora), čeká na rozhodnutí 59.1–59.5. Kód se nemění
+do „pusť sprint“.
+
+**Ověření (2026-12-10).**
+- RBAD skilly nezná: `v1.0.0/` ani instalátor slovo skill neobsahují.
+- Skilly autora leží jen v osobních složkách (`~/.claude/skills/`, u Codexu obdobně). Na cizím
+  počítači chybí.
+- `rbad-dev` nemá omezené nástroje, takže skill použít smí. Nic mu to ale neukládá; rozhoduje jen
+  shoda popisu skillu s úkolem.
+- Skill `unit-tests` je obecný. Jediná projektová zmínka je v historii verzí (`pki-ng`, ř. 13 postupu
+  existing-code).
+- Verze skillu `unit-tests` je v názvu souboru promptu (`references/development/unit-test-development-v4.md`,
+  `…/unit-test-existing-code-v7.md`); `SKILL.md` vlastní pole verze nemá. Kanonický prompt čte z `H:\`
+  a bez něj ze zrcadla v `references/`. Na cizím počítači tedy poběží ze zrcadla, což je správně.
+
+**Návrh ARCH (po opravách autora).** Skill, který má projekt dodržovat, cestuje s RBAD, ne s autorem.
+Termíny jsou anglicky: `skills/`, `INDEX.md`, `-Skills`.
+- **RBAD:** složka `skills/<name>/` v kořeni repozitáře, verzovaná s RBAD, a `skills/INDEX.md`.
+  Názvy a formát verzí autor nemění, takže kopie v RBAD a osobní skill jdou porovnat.
+- **Projekt:** instalátor parametrem `-Skills unit-tests` zkopíruje vybrané skills do `skills/<name>/`
+  projektu a zapíše je do `skills/INDEX.md`. `-Update` je obnoví.
+- **Index skillů** `skills/INDEX.md`, jeden řádek na skill: Skill · Verze · Zdroj (`rbad` / `projekt`)
+  · Kdy použít · Role.
+  - Řádky `rbad` udržuje instalátor nad značkou, stejně jako generovanou část `AGENTS.md`.
+  - Pod značkou jsou vlastní skills projektu a `-Update` je nemění. **Vlastní skill se přidá ad hoc:**
+    nakopíruje se složka do `skills/` a připíše řádek do indexu. Nic dalšího.
+  - Vlastnictví: skills ze RBAD nikdo (oprava v RBAD), vlastní skills a jejich řádky ARCH.
+- **Pravidla v `AGENTS.md`** (generovaná sekce *Skills*):
+  - Před úkolem agent projde `skills/INDEX.md`. Když úkol odpovídá sloupci *Kdy použít*, nebo když
+    zadání skill jmenuje, přečte celý `SKILL.md` a řídí se jím.
+  - **Souběh s místním skillem stejného názvu** (osobní `~/.claude/skills`, Codex apod.): použije
+    **novější verzi**; při shodě kopii z projektu. Kterou verzi použil, napíše do zprávy.
+  - Skill nemění role a rozsah: pravidla RBAD mají přednost. Tvrdé zastávky skillu („operátor
+    schválí“) jsou eskalace DEV → ARCH → autor; DEV sám nic neschvaluje.
+  - Důkazy, které skill žádá (u `unit-tests` matice spec → test, baseline, kontrola mutací), patří
+    do Výsledku zadání a ARCH je kontroluje při převzetí.
+- **Kontrola:** `check-dev` ověří, že každý řádek indexu má složku se `SKILL.md`. Na složku bez
+  řádku a na skill `rbad`, jehož kopie se liší od RBAD, upozorní.
+
+### Otázky na autora
+
+- **59.1 Kanonická kopie:** *doporučuji RBAD (`skills/`)*, protože kamarád dostane jen RBAD.
+  Osobní skill se z ní synchronizuje, nebo naopak, to je na tobě; pravidlo „novější vyhrává“ platí obojím směrem.
+- **59.2 Které skills:** *doporučuji začít jen `unit-tests`* (DEV) a ověřit ho na kamarádově zkoušce.
+  `review-workflow` (REV) a `technicke-zadani` (ARCH) přidat po ní.
+- **59.3 Kdy povinně:** *doporučuji: když ho zadání jmenuje, nebo když úkol odpovídá sloupci Kdy použít*.
+  ARCH ho u zadání s testy jmenuje výslovně, aby to nezáviselo na úsudku DEV.
+- **59.4 Kde v projektu:** *doporučuji jen `skills/` v kořeni*, čitelné pro každého agenta. Claude Code
+  sám načítá jen `.claude/skills/`. Zrcadlo tam by přidalo nativní načtení a `skills:` ve frontmatteru
+  `rbad-dev`, ale i druhou kopii, kterou by musel ad hoc přidávající uživatel udržovat. Pravidlo
+  v `AGENTS.md` čtení zajistí i bez něj.
+- **59.5 Verze:** nová složka, index a parametr jsou podle semver minor, takže *doporučuji do rozpracované
+  1.0.0*, aby ji kamarád zkoušel už s nimi.
+
+---
+
+## 58 — citace jen pro obsah
+
+**Zadáno:** 2026-12-07, autor v chatu ARCH RBAD (*„zapiš jenom“*). **Stav:** zapsáno, rozbor
+a otázky zatím nebyly. Kód se nemění do „pusť sprint“.
+
+**Návrh autora (doslova):**
+
+> Návrh pro RBAD:
+> - Citace jen pro obsah: nový nápad, pravidlo, změna směru, výhrada nebo odpověď, která něco upřesňuje svými slovy.
+> - Krátká odpověď na číslovanou otázku se zapíše přímo do položky s datem a časem, třeba → ano (autor, 2026-12-07 01:32), bez samostatné citace. Pole Rozhodl pak odkazuje na položku.
+> - Čistě dotazy se nezapisují vůbec.
 
 ---
 
