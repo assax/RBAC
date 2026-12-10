@@ -30,7 +30,7 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
-| 59 | 2026-12-10 | **Skills jako součást instalace** — projekt se má řídit skills autora (např. `unit-tests`) i mimo jeho osobní prostředí; `skills/` s indexem, vlastní skill jde přidat ad hoc, pravidla použití v `AGENTS.md`, při souběhu s místním skillem vyhrává novější verze. RBAD skills dnes vůbec nezná | zapsáno s návrhem ARCH, čeká na rozhodnutí 59.1–59.5 |
+| 59 | 2026-12-10 | **Skills jako součást instalace** — projekt se má řídit skills autora (např. `unit-tests`) i mimo jeho osobní prostředí; `skills/` s indexem, vlastní skill jde přidat ad hoc, pravidla použití v `AGENTS.md`, při souběhu s místním skillem vyhrává novější verze. RBAD skills dnes vůbec nezná | rozhodnuto 59.2 (`unit-tests` a upravený `review-workflow-RBAD`, ostatní ne); čeká na 59.1, 59.3–59.5 |
 | 58 | 2026-12-07 | **Citace jen pro obsah** — krátká odpověď na číslovanou otázku jde přímo do položky s datem a časem, čisté dotazy se nezapisují | zapsáno, čeká na rozbor |
 | 57 | 2026-12-03 | **Push `dev` po převzetí a jeden commit za zadání** ([REQUESTS.md](REQUESTS.md), autor 2026-12-03 v ARCH symbolonu) — v symbolonu se ztratily tři týdny historie, které byly jen na jednom disku, protože pravidlo „nepushovat bez pokynu, ani na `dev`“ push nikdy nepustilo. Autor chce jeden push za předání a jeden commit za `Z-NNN`. Navržené slučování commitů přes `git reset --soft` s 1.0.0 nejde (hashe v zadání, sprintu a revizi) | hotovo (1.0.0, nevydáno, [CHANGELOG](CHANGELOG.md)) — sprint 2026-12-03 uzavřen 2026-12-03 po revizi [R-004](revize/R-004-2026-12-03-sprint-push-a-commit-za-zadani.md), 6 nálezů opraveno; 57.4 (pravidlo v symbolonu) provede ARCH symbolonu |
 | 56 | 2026-11-29 | **Revize po každém sprintu, přednostně jiným dodavatelem** — ověření na pokyn autora: RBAD měl dvě nezávislé revize, obě 2026-09-21, a sedm verzí i rozpracovaná 1.0.0 po nich žádnou; symbolon tři cílené revize od Codexu na 234 sprintů, dohromady 18 nálezů, z toho 7 P1. Subagent `rbad-rev` nikdy neběžel. Autor rozhodl: revize po každém sprintu (Codex CLI nebo jiná cesta, jinak místní subagent bez kontextu), nálezy vyhodnotí a zařadí ARCH, při nejistotě eskaluje | hotovo (1.0.0, nevydáno) — [CHANGELOG.md](CHANGELOG.md) § Nevydáno; sprint 2026-12-01 uzavřen 2026-12-03, revize R-003 vyřízena; úkol 9 (zkouška nad kopií symbolonu) autor odložil; otevřené zůstávají 56.1, 56.3, 56.5, 56.10 |
@@ -84,7 +84,7 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
   a format verze takze pokdu ai anjde soubeh s lokalnimi skylly stejneho promptu ad pouzije ten
   lepsi asi rozumej novejsi“*
 
-**Stav:** zapsáno s návrhem ARCH (po opravách autora), čeká na rozhodnutí 59.1–59.5. Kód se nemění
+**Stav:** návrh ARCH po opravách autora; rozhodnuta 59.2, čeká na 59.1 a 59.3–59.5. Kód se nemění
 do „pusť sprint“.
 
 **Ověření (2026-12-10).**
@@ -123,12 +123,35 @@ Termíny jsou anglicky: `skills/`, `INDEX.md`, `-Skills`.
 - **Kontrola:** `check-dev` ověří, že každý řádek indexu má složku se `SKILL.md`. Na složku bez
   řádku a na skill `rbad`, jehož kopie se liší od RBAD, upozorní.
 
+**Další skills autora (průzkum ARCH 2026-12-10, čtení `SKILL.md`).** Všechny čtou kanonický prompt
+z `H:\` a bez něj zrcadlo v `references/` s verzí v názvu (`-vN`), takže pravidlo „novější vyhrává“
+na ně sedí. `synced/` jsou skills Anthropicu, ne autora.
+
+| Skill | Co dělá | Do RBAD? |
+|---|---|---|
+| `unit-tests` | psaní a oprava unit testů, development / existing-code | **ano, první vlna** (DEV) |
+| `review-workflow` | revize kódu podle zadání, existujícího kódu, dokumentu před implementací | **ano, jako upravený `review-workflow-RBAD`** (REV, rozhodnuto 59.2): `code-implementation-review` na revizi sprintu, `spec-review` na revizi návrhu `SPEC`; záznam má tvar `dev/revize/` (R-NNN, P1–P3), ne vlastní artefakt v `review/` |
+| `task-workflow` | tři fáze s tvrdými zastávkami nad Jira TASK_ID | **ne**: je to souběžný proces k evidenci → zadání → sprint; obojí naráz by se přetahovalo o fáze a záznamy. Nanejvýš inspirace |
+| `technicke-zadani` | technická specifikace pro Confluence | **ne jako výchozí**: výstup je pro Confluence a RBAD má vlastní šablony zadání a `SPEC`. Projekt, který Confluence používá, si ho přidá ad hoc přes index |
+| `ai-big-arch-assistent-engine` | SPEC / PLAN / TASKS z nápadu, s branami | **zatím ne**: je ve stavu `development-draft` bez ověření a překrývá se s rolí ARCH. Kandidát pro ARCH u velkého nového projektu, až bude ověřený |
+| `symbolon-md` | Markdown pro editor Symbolon | **ne**: osobní nástroj autora, u cizího uživatele bez Symbolonu nemá smysl |
+
 ### Otázky na autora
 
 - **59.1 Kanonická kopie:** *doporučuji RBAD (`skills/`)*, protože kamarád dostane jen RBAD.
   Osobní skill se z ní synchronizuje, nebo naopak, to je na tobě; pravidlo „novější vyhrává“ platí obojím směrem.
-- **59.2 Které skills:** *doporučuji začít jen `unit-tests`* (DEV) a ověřit ho na kamarádově zkoušce.
-  `review-workflow` (REV) a `technicke-zadani` (ARCH) přidat po ní.
+- **59.2 Které skills — rozhodnuto 2026-12-10** (autor: *„souhlas, review-workflow by upravil do podoby
+  review-workflow-RBAD a prizpusobil, ostatni souhlasim ze sem nepatri delaji metodilu kterou zde uz
+  ARCH sam ridi nepotrebuje to“*):
+  - `unit-tests` jde do RBAD beze změny (DEV);
+  - `review-workflow` se upraví na vlastní skill **`review-workflow-RBAD`**: postup revize z originálu,
+    formát a umístění záznamu podle `dev/revize/` (R-NNN, P1–P3), revizor nic neopravuje;
+  - `task-workflow`, `technicke-zadani`, `ai-big-arch-assistent-engine` a `symbolon-md` do RBAD
+    nepatří: řídí metodiku, kterou v RBAD vede ARCH sám.
+
+  Důsledek: `review-workflow-RBAD` má jiný název než originál, takže pravidlo „při souběhu vyhrává
+  novější verze“ se na něj nevztahuje. Je to samostatný skill, který RBAD vlastní a verzuje; změny
+  v originálu do něj ARCH přenáší ručně.
 - **59.3 Kdy povinně:** *doporučuji: když ho zadání jmenuje, nebo když úkol odpovídá sloupci Kdy použít*.
   ARCH ho u zadání s testy jmenuje výslovně, aby to nezáviselo na úsudku DEV.
 - **59.4 Kde v projektu:** *doporučuji jen `skills/` v kořeni*, čitelné pro každého agenta. Claude Code
