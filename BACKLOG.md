@@ -30,6 +30,7 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
+| 60 | 2026-12-18 | **Víc autorů, každý se svým ARCH** — v projektu `strechy-zdroje` (RBAD 1.0.0) přibude druhý autor: vlastní klon, větev a ARCH, pushuje svou větev; MR a sloučení do `dev` a `main` dělá vlastník. 1.0.0 počítá s jedním autorem: srazí se číselné řady, přehledy, stav ARCH a otevřené sprinty | rozhodnuto 2026-12-18 (60.1–60.6): prefix pro všechny (`Z-KK-001`, staré bez prefixu jen ke čtení), vlastník rozhoduje MR, revize u každého autora, běžný merge, do 1.0.0; čeká na „pusť sprint“ |
 | 59 | 2026-12-10 | **Skills jako součást instalace** — projekt se má řídit skills autora (např. `unit-tests`) i mimo jeho osobní prostředí; `skills/` s indexem, vlastní skill jde přidat ad hoc, pravidla použití v `AGENTS.md`, při souběhu s místním skillem vyhrává novější verze. RBAD skills dnes vůbec nezná | rozhodnuto 2026-12-10 (59.1–59.5): `skills/` v RBAD, `unit-tests` a upravený `review-workflow-RBAD`, do 1.0.0; čeká na „pusť sprint“ |
 | 58 | 2026-12-07 | **Citace jen pro obsah** — krátká odpověď na číslovanou otázku jde přímo do položky s datem a časem, čisté dotazy se nezapisují | zapsáno, čeká na rozbor |
 | 57 | 2026-12-03 | **Push `dev` po převzetí a jeden commit za zadání** ([REQUESTS.md](REQUESTS.md), autor 2026-12-03 v ARCH symbolonu) — v symbolonu se ztratily tři týdny historie, které byly jen na jednom disku, protože pravidlo „nepushovat bez pokynu, ani na `dev`“ push nikdy nepustilo. Autor chce jeden push za předání a jeden commit za `Z-NNN`. Navržené slučování commitů přes `git reset --soft` s 1.0.0 nejde (hashe v zadání, sprintu a revizi) | hotovo (1.0.0, nevydáno, [CHANGELOG](CHANGELOG.md)) — sprint 2026-12-03 uzavřen 2026-12-03 po revizi [R-004](revize/R-004-2026-12-03-sprint-push-a-commit-za-zadani.md), 6 nálezů opraveno; 57.4 (pravidlo v symbolonu) provede ARCH symbolonu |
@@ -67,6 +68,105 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 25 | 2026-09-22 | **Projekt nedostával `.gitattributes`** — git na Windows převáděl zapsané LF na CRLF; nalezeno testem souběhu | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 24 | 2026-09-21 | **Pořadí klíčů v manifestu nebylo stabilní** — `-Update` beze změn mohl vyrobit jiný soubor; nalezeno regresní sadou | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 23 | 2026-09-21 | **Kontrakt migrace mezi verzemi** — zastřešuje 8 a 14; rozbor, co je deterministické a co potřebuje člověka | odloženo do vybudování nové struktury (38) |
+
+---
+
+## 60 — víc autorů, každý se svým ARCH
+
+**Zadáno:** 2026-12-18, autor v chatu ARCH RBAD: *„mam na jednom projektu konkretne
+c:\MyWork\_project\strechy-zdroje\ prizvaneho contributora, ktery mzue pracovat ve feature vetvi
+komitovat pushovat ale ja delam MR a sluzuju do dev a main, on bude nad tim prepem pracovat stejne
+jako jak s claude ale ted otazka kde se to mzue pobyt?“*
+
+Oprava zadání (2026-12-18): *„ne tak to neni, muj kamarad bude pracovat nad tim jako uzivatel bude mit
+sveho arch a ten bude resit, veci podobne jako ja, takze tady nejde o zadny dev“*. První návrh ARCH
+(přispěvatel = externí DEV) autor zamítl.
+
+**Stav:** rozhodnuto autorem 2026-12-18 (viz *Otázky na autora*). Kód se nemění do „pusť sprint“.
+
+**Zadání v jedné větě.** Projekt má **víc autorů**. Každý má svůj klon, svou větev a svého ARCH
+(a jeho DEV, REV) a vede celý proces RBAD sám. Vlastník projektu slučuje MR do `dev` a `main`.
+
+**Ověření proti 1.0.0 (2026-12-18).** `strechy-zdroje` běží na 1.0.0 (manifest, aktualizace
+2026-12-11), větve `dev` a `main` na GitHubu, sprint 010 běží. 1.0.0 předpokládá jednoho autora
+a jednoho ARCH. Se dvěma by se rozbilo:
+1. **Číselné řady.** `C-NNN`, `REQ/BUG/GAP/SPEC-NNNNN`, `Z-NNN`, sprint `NNN` a `R-NNN` přiděluje
+   každý klon jako „nejvyšší + 1“. Dva klony dají stejná čísla: srazí se soubory při sloučení
+   a odkazy (`REQ-00041`, `R-016 N3`, commit `Z-063: …`) by mířily na dvě různé věci.
+2. **Odvozené přehledy** (`dev/evidence/INDEX.md`, `dev/SPRINTY.md`, registr `dev/zadani/README.md`,
+   `FRONTA.md`) se při každém MR srazí, i když obsah sedí.
+3. **Stav ARCH** `dev/agent-architekt.md` je jeden soubor pro jednoho ARCH; dva by si ho přepisovali.
+4. **Otevřený sprint** v kořeni `dev/`: invariant „nejvýš jeden“ platí na větvi, po sloučení dvou
+   větví s otevřeným sprintem by v `dev` byly dva.
+5. **Kdo rozhoduje:** `AGENTS.md` zná jednoho „autora“, který rozhoduje obsah. Pole *Rozhodl*,
+   citace a schválení `REQ`/`SPEC` nerozliší, kterým autorem.
+6. **Push:** pravidlo z 57 pushuje `{{VETEV_VYVOJ}}` (`dev`). Přispěvatel `dev` pushovat nesmí,
+   jeho „vývojová větev“ je jeho větev.
+
+**Návrh ARCH.**
+- **Identita autora v klonu:** místní, necommitovaný `dev/.rbad.local.json`: jméno autora (zkratka),
+  pracovní větev (u vlastníka `dev`, u přispěvatele např. `feature/<zkratka>`). Bez něj se chová jako
+  dnes (jeden autor). `install.ps1 -Autor <zkratka> -Vetev <větev>` ho založí.
+- **Číselné řady bez srážek:** původně navrženy rozsahy podle autora; autor rozhodl **prefix autora**
+  (60.1 níž).
+- **Přehledy jsou odvozené:** po sloučení se přegenerují (`sync-zadani.ps1`, nový
+  `sync-prehledy.ps1` nebo `check-dev -Oprav`), konflikt v nich se řeší přegenerováním, ne ručně.
+  `.gitattributes` pro ně `merge=union` jen tam, kde je soubor čistě po řádcích.
+- **Stav ARCH na autora:** `dev/agent-architekt-<zkratka>.md`; start po vyčištění čte svůj.
+- **Sprint jen uvnitř větve:** MR jde až po uzavření sprintu (`close-sprint -Faze uzavreni`), takže do
+  `dev` nikdy nepřijde otevřený sprint. `check-dev` to na větvi hlídá.
+- **Rozhodování:** pole *Rozhodl* a citace nesou zkratku autora (`autor:rl`, `autor:kk`). Každý
+  rozhoduje obsah své práce; **vlastník rozhoduje sloučením MR** a spory mezi autory. Sdílený
+  koncept a architekturu mění každý ARCH, rozpor řeší vlastník při MR.
+- **Push a MR:** jedno uzavření sprintu = jeden push **pracovní větve** (u vlastníka `dev`).
+  Přispěvatel pak otevře MR do `dev`. Revize sprintu běží jako dnes u každého autora před uzavřením,
+  vlastník při MR nemusí revidovat znovu.
+- **Vztah k 48** (subagent ve vlastním worktree): jiný problém. 48 je víc pracovníků jednoho ARCH,
+  60 je víc ARCH. Společné je jen „práce na vlastní větvi a sloučení“.
+
+### Otázky na autora
+
+**Rozhodnuto 2026-12-18:** 60.1 prefix pro všechny (s 60.1a, 60.1b); 60.2, 60.3, 60.4 a 60.6 podle
+doporučení (autor: *„souhlas“*); 60.5 odpadla.
+
+- **60.1 Číselné řady — rozhodnuto 2026-12-18: prefix autora** (autor: *„mne by se libil pis
+  prefix“*; ARCH doporučoval rozsahy). Důsledky a návrh tvaru:
+  - ~~Vlastník zůstává bez prefixu, prefix má jen další autor.~~ Nahrazeno upřesněním autora níž:
+    prefix mají všichni; existující záznamy bez prefixu zůstávají a čtou se (60.1b).
+  - Tvar `<druh>-<PREFIX>-<číslo>`: `Z-KK-001`, `REQ-KK-00001`, `C-KK-001`, `R-KK-001`, sprint
+    `KK-001` (soubor `sprint-KK-001-…`), commit `Z-KK-001: …`. Prefix 2–4 velká písmena
+    z `dev/.rbad.local.json`, ve sdíleném manifestu seznam použitých prefixů (aby se neopakoval).
+  - Každý autor čísluje svou řadu sám od 1; srážka je vyloučená tvarem, ne domluvou.
+  - Cena: všechny regexy a parsery čísel (nástroje, `check-dev`, hook, `Get-RbadCommitZadani`,
+    odkazy `R-NNN Nk`, migrace) se rozšíří o volitelný prefix. Je to větší sprint než u rozsahů,
+    ale formát zůstane čitelný a jednoznačný.
+  - **60.1a Tvar:** *doporučuji s pomlčkou* `Z-KK-001`, ne `Z-KK001`: čitelnější a prefix se nedá
+    splést s číslem. **Rozhodnuto 2026-12-18** podle doporučení (autor: *„souhlas“*).
+  - **Upřesnění autora 2026-12-18:** *„a co to udelat jednotne tedy i ja  sprefixem? nicemu to
+    nevadi a bude jedna maska“*. Prefix tedy mají **všichni autoři včetně vlastníka**, i v projektu
+    s jedním autorem. Prefix je pak vždy povinný, takže `dev/.rbad.local.json` je povinný všude (60.5
+    odpadá); u projektu s jedním autorem ho založí instalátor.
+  - **60.1b Staré záznamy bez prefixu:** existující `Z-062`, `REQ-00041`, `R-016`, sprinty, citace
+    a commity `Z-062: …` už jsou v textech, v revizích (ty se nepřepisují) a ve zprávách commitů
+    (ty přepsat nejde). *Doporučuji:* nové číslo vždy s prefixem (jedna maska pro tvorbu), staré
+    zůstanou jak jsou a nástroje je dál umí **číst** (`Z-062` = starý záznam bez autora). Přečíslovat
+    je migrací by rozbilo odkazy v revizích a v historii gitu. **Rozhodnuto 2026-12-18** podle
+    doporučení (autor: *„souhlas“*).
+- **60.2 Kdo rozhoduje obsah:** *doporučuji: každý autor svou práci, vlastník sloučením MR a ve sporu*.
+  Nebo má mít přispěvatel u `REQ`/`SPEC` schválení od vlastníka už před sprintem?
+- **60.3 Revize u přispěvatele:** *doporučuji stejnou povinnou revizi po sprintu u něj* (jeho Codex nebo
+  `rbad-rev`), aby MR přišel už revidovaný. Vlastník při MR revizi neopakuje, jen ji čte.
+- **60.4 Sloučení MR:** *doporučuji běžný merge, ne squash.* Commity `Z-NNN` a hashe v záznamech
+  přispěvatele musí po sloučení zůstat platné; squash by je zneplatnil (stejný důvod jako v 57).
+- **60.5 Kdy je identita `dev/.rbad.local.json` povinná:** ~~jen při víc autorech~~ **odpadá**:
+  s prefixem pro všechny je povinná vždy (60.1); u projektu s jedním autorem ji založí instalátor.
+- **60.6 Verze a pořadí:** mění manifest, nástroje přidělující čísla, stav ARCH a pravidla. Po 60.1
+  dostanou prefix nová čísla ve všech projektech; staré záznamy se dál čtou, nic se nepřejmenuje,
+  takže projekt se nerozbije, tedy minor, *do rozpracované 1.0.0*. `-Update` si vyžádá prefix
+  (`-Prefix RL`) a založí `dev/.rbad.local.json`. `strechy-zdroje` pak migrovat přes `-Update`.
+- **Do rozhodnutí v `strechy-zdroje`:** dokud to RBAD neumí, přispěvatel by **neměl zakládat záznamy,
+  zadání ani sprinty** (srazily by se čísla). Bezpečné je jen: jeho ARCH čte, rozebírá a navrhuje do
+  popisu MR nebo vlastníkovi. Pravidlo zapíše ARCH projektu do § *Zásady projektu*.
 
 ---
 
