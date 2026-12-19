@@ -31,17 +31,16 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-$znacka = '# RBAD pre-commit'
+. "$PSScriptRoot/rbad-lib.ps1"
+$znacka = $script:RbadHookZnacka
 
-$hookDir = & git -C $repoRoot rev-parse --git-path hooks 2>$null
-if ($LASTEXITCODE -ne 0 -or -not $hookDir) {
-    throw "Cíl není git repozitář: $repoRoot"
-}
-if (-not [IO.Path]::IsPathRooted($hookDir)) { $hookDir = Join-Path $repoRoot $hookDir }
+# Cesta i text hooku jsou v knihovně: stejný hook zapisuje i instalátor u nového autora (install.ps1 -Autor).
+$hookPath = Get-RbadHookCesta -Root $repoRoot
+if ($null -eq $hookPath) { throw "Cíl není git repozitář: $repoRoot" }
+$hookDir = Split-Path -Parent $hookPath
 if (-not (Test-Path -LiteralPath $hookDir -PathType Container)) {
     New-Item -ItemType Directory -Path $hookDir -Force | Out-Null
 }
-$hookPath = Join-Path $hookDir 'pre-commit'
 
 if ($Odinstalovat) {
     if (-not (Test-Path -LiteralPath $hookPath -PathType Leaf)) {
@@ -72,18 +71,13 @@ if ((Test-Path -LiteralPath $hookPath -PathType Leaf) -and -not $Force) {
 }
 
 # Hook je sh, protože git ho tak spouští i na Windows (Git Bash).
-$obsah = @"
-#!/bin/sh
-$znacka — kontrola vlastnictví souborů podle AGENTS.md.
-# Nainstalováno tools/install-hooks.ps1. Obejít lze přes 'git commit --no-verify'.
-koren="`$(git rev-parse --show-toplevel)"
-pwsh -NoProfile -File "`$koren/tools/check-vlastnictvi.ps1" -Staged || exit 1
-"@
+$obsah = Get-RbadHookObsah
 
 if ($PSCmdlet.ShouldProcess($hookPath, 'Zapsat pre-commit hook')) {
     [IO.File]::WriteAllText($hookPath, $obsah.Replace("`r`n", "`n"), [Text.UTF8Encoding]::new($false))
-    # Na unixových systémech musí být hook spustitelný; na Windows je to bez efektu.
-    if ($IsLinux -or $IsMacOS) { & chmod +x $hookPath }
+    # Na unixových systémech musí být hook spustitelný. Ne $IsLinux: ve Windows PowerShellu 5.1 pod
+    # StrictMode neexistuje (R-005 N4).
+    if (Test-RbadUnix) { & chmod +x $hookPath }
     Write-Host "Hook nainstalován: $hookPath"
     Write-Host 'Commit s cizími soubory se teď zastaví. Obejít jde přes git commit --no-verify.'
 }

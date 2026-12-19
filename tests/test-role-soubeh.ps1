@@ -26,6 +26,7 @@ if (-not $Verze) {
         Select-Object -Last 1).Name
 }
 $installer = Join-Path $repo "$Verze/install.ps1"
+. (Join-Path $PSScriptRoot 'pomocne-autor.ps1')
 
 $koren = Join-Path ([IO.Path]::GetTempPath()) ('rbad-role-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $koren -Force | Out-Null
@@ -56,8 +57,11 @@ function New-Projekt {
     param([string] $Jmeno, [switch] $Git)
     $p = Join-Path $koren $Jmeno
     New-Item -ItemType Directory -Path $p -Force | Out-Null
-    if ($Git) { & git -C $p init -q }
-    $null = & pwsh -NoProfile -File $installer -Target $p -Popis 'test' 2>&1
+    # Větev repozitáře je pracovní větev z identity (VETEV_VYVOJ dev), jinak ji nástroje odmítnou (R-005 N6).
+    if ($Git) { & git -C $p init -q -b dev }
+    # Identitu klonu (BACKLOG 60) založí instalátor: nástroje přidělí číslo s prefixem RL. Manifest
+    # zůstává úplný, i s autori (R-005 N9).
+    $null = & pwsh -NoProfile -File $installer -Target $p -Popis 'test' -Prefix RL 2>&1
     if ($Git) {
         & git -C $p add -A | Out-Null
         & git -C $p -c user.email=t@t -c user.name=T commit -qm init | Out-Null
@@ -104,7 +108,7 @@ Test-Scenar 'A01 — osm souběžných citací se všechny zapíše s unikátní
         Assert-True (@($texty | Where-Object { $_ -match "soubezna citace $i\b" }).Count -eq 1) "Citace $i chybí, nebo je dvakrát."
     }
     $index = [IO.File]::ReadAllText((Join-Path $p 'koncept/citace/INDEX.md'))
-    Assert-True (@([regex]::Matches($index, '\(C-\d{3}\.md\)')).Count -eq 8) 'Přehled citací nemá všech osm řádků.'
+    Assert-True (@([regex]::Matches($index, '\(C-RL-\d{3}\.md\)')).Count -eq 8) 'Přehled citací nemá všech osm řádků.'
 }
 
 Test-Scenar 'A01 — osm souběžných záznamů dostane osm různých čísel' {
@@ -130,7 +134,7 @@ Test-Scenar 'A01 — osm souběžných záznamů dostane osm různých čísel' 
         $prefix = $druh.ToUpperInvariant()
         $soubory = @(Get-ChildItem -LiteralPath (Join-Path $p "dev/evidence/$druh/rozpracovano") -Filter "$prefix-*.md" -File)
         Assert-True ($soubory.Count -eq 4) "$prefix je $($soubory.Count) místo 4. Výstup jobů:`n$($vystupy -join "`n")"
-        $cisla = @($soubory | ForEach-Object { ($_.Name -replace "^$prefix-(\d+)-.*$", '$1') } | Sort-Object -Unique)
+        $cisla = @($soubory | ForEach-Object { ($_.Name -replace "^$prefix-RL-(\d+)-.*$", '$1') } | Sort-Object -Unique)
         Assert-True ($cisla.Count -eq 4) "Čísla $prefix se opakují: $($soubory.Name -join ', ')"
         Assert-True ((@($cisla) -join ',') -eq '00001,00002,00003,00004') "Čísla $prefix nejsou souvislá řada pěti číslic: $($cisla -join ', ')"
     }
@@ -141,8 +145,8 @@ Test-Scenar 'A01 — souběžné zakládání sprintů nerozbije index' {
     $p = New-Projekt 'a01b' -Git
     $null = Invoke-Nastroj (Join-Path $p 'tools/new-zaznam.ps1') @('-Druh', 'bug', '-Nazev', 'zdroj')
     foreach ($i in 1..4) {
-        $obsah = "# Z-00$i — zadani $i`n`n| | |`n|---|---|`n| **Stav** | čeká |`n| **Revize** | 1 |`n| **Zdroj** | BUG-00001 |`n| **Ověření** | test $i |`n| **Výsledek** | – |`n"
-        [IO.File]::WriteAllText((Join-Path $p "dev/zadani/Z-00$i-zadani.md"), $obsah, [Text.UTF8Encoding]::new($false))
+        $obsah = "# Z-RL-00$i — zadani $i`n`n| | |`n|---|---|`n| **Stav** | čeká |`n| **Revize** | 1 |`n| **Zdroj** | BUG-RL-00001 |`n| **Ověření** | test $i |`n| **Výsledek** | – |`n"
+        [IO.File]::WriteAllText((Join-Path $p "dev/zadani/Z-RL-00$i-zadani.md"), $obsah, [Text.UTF8Encoding]::new($false))
     }
     $null = Invoke-Nastroj (Join-Path $p 'tools/sync-zadani.ps1') @()
     $skript = Join-Path $p 'tools/new-sprint.ps1'
@@ -150,7 +154,7 @@ Test-Scenar 'A01 — souběžné zakládání sprintů nerozbije index' {
     $joby = 1..4 | ForEach-Object {
         Start-Job -ScriptBlock {
             param($s, $i)
-            & pwsh -NoProfile -File $s -Title "Soubezny $i" -Cil "Cil $i." -Scope "Z-00$i" -Jedine 2>&1 | Out-String
+            & pwsh -NoProfile -File $s -Title "Soubezny $i" -Cil "Cil $i." -Scope "Z-RL-00$i" -Jedine 2>&1 | Out-String
         } -ArgumentList $skript, $_
     }
     $null = $joby | Wait-Job
@@ -159,7 +163,7 @@ Test-Scenar 'A01 — souběžné zakládání sprintů nerozbije index' {
 
     # Pravidlo je jeden otevřený sprint, takže uspět smí právě jeden.
     $index = [IO.File]::ReadAllText((Join-Path $p 'dev/SPRINTY.md'))
-    $radky = @([regex]::Matches($index, '(?m)^\|\s*(\d{3})\s*\|'))
+    $radky = @([regex]::Matches($index, '(?m)^\|\s*(RL-\d{3})\s*\|'))
     Assert-True ($radky.Count -eq 1) "V indexu je $($radky.Count) sprintů; uspět měl právě jeden."
 
     $zaznamy = @(Get-ChildItem -LiteralPath (Join-Path $p 'dev') -Filter 'sprint-*.md' -File)
@@ -174,8 +178,8 @@ Test-Scenar 'R-003 N9 — zdroj zadání změněný během čekání na zámek s
     $p = New-Projekt 'r003-n9' -Git
     $null = Invoke-Nastroj (Join-Path $p 'tools/new-zaznam.ps1') @('-Druh', 'bug', '-Nazev', 'zdroj')
     $null = Invoke-Nastroj (Join-Path $p 'tools/new-zaznam.ps1') @('-Druh', 'spec', '-Nazev', 'neschvaleny navrh')
-    $zadani = Join-Path $p 'dev/zadani/Z-001-zadani.md'
-    $obsah = "# Z-001 — zadani`n`n| | |`n|---|---|`n| **Stav** | čeká |`n| **Revize** | 1 |`n| **Zdroj** | BUG-00001 |`n| **Ověření** | test 1 |`n| **Výsledek** | – |`n"
+    $zadani = Join-Path $p 'dev/zadani/Z-RL-001-zadani.md'
+    $obsah = "# Z-RL-001 — zadani`n`n| | |`n|---|---|`n| **Stav** | čeká |`n| **Revize** | 1 |`n| **Zdroj** | BUG-RL-00001 |`n| **Ověření** | test 1 |`n| **Výsledek** | – |`n"
     [IO.File]::WriteAllText($zadani, $obsah, [Text.UTF8Encoding]::new($false))
     $null = Invoke-Nastroj (Join-Path $p 'tools/sync-zadani.ps1') @()
 
@@ -185,7 +189,7 @@ Test-Scenar 'R-003 N9 — zdroj zadání změněný během čekání na zámek s
     $vystupB = Join-Path $koren 'r003-n9-b.txt'
     try {
         $b = Start-Process -FilePath 'pwsh' -PassThru -NoNewWindow -RedirectStandardOutput $vystupB -RedirectStandardError "$vystupB.err" -ArgumentList @(
-            '-NoProfile', '-File', (Join-Path $p 'tools/new-sprint.ps1'), '-Title', 'Zkouska', '-Scope', 'Z-001', '-Jedine')
+            '-NoProfile', '-File', (Join-Path $p 'tools/new-sprint.ps1'), '-Title', 'Zkouska', '-Scope', 'Z-RL-001', '-Jedine')
         $konec = [datetime]::UtcNow.AddSeconds(90)
         # Výstup B je otevřený pro zápis; číst jde jen se sdílením.
         $precti = {
@@ -202,13 +206,13 @@ Test-Scenar 'R-003 N9 — zdroj zadání změněný během čekání na zámek s
         # Ať B opravdu visí na zámku, ne těsně před ním.
         Start-Sleep -Milliseconds 500
         # A pod drženým zámkem přepne zdroj zadání na neschválenou SPEC.
-        [IO.File]::WriteAllText($zadani, $obsah.Replace('| **Zdroj** | BUG-00001 |', '| **Zdroj** | SPEC-00001 |'), [Text.UTF8Encoding]::new($false))
+        [IO.File]::WriteAllText($zadani, $obsah.Replace('| **Zdroj** | BUG-RL-00001 |', '| **Zdroj** | SPEC-RL-00001 |'), [Text.UTF8Encoding]::new($false))
     }
     finally { $zamek.Dispose() }
     $b.WaitForExit()
     $vystup = [IO.File]::ReadAllText($vystupB) + [IO.File]::ReadAllText("$vystupB.err")
     Assert-True ($b.ExitCode -ne 0) "Sprint vznikl nad zadáním, jehož aktuální zdroj je neschválená SPEC: $vystup"
-    Assert-True ($vystup -match 'SPEC-00001') "Odmítnutí nejmenuje aktuální zdroj SPEC-00001: $vystup"
+    Assert-True ($vystup -match 'SPEC-RL-00001') "Odmítnutí nejmenuje aktuální zdroj SPEC-RL-00001: $vystup"
     Assert-True (@(Get-ChildItem -LiteralPath (Join-Path $p 'dev') -Filter 'sprint-*.md' -File).Count -eq 0) 'Odmítnutý sprint po sobě nechal záznam.'
     Assert-True ([IO.File]::ReadAllText($zadani) -match '\| \*\*Stav\*\* \| čeká \|') 'Zadání se přepnulo do práce.'
 }
@@ -321,8 +325,8 @@ Test-Scenar '32 — výslovná role přes git -c chytí zápis DEV do statusu AR
     & git -C $p add -A
     & git -C $p -c user.email=t@t -c user.name=T commit -q --no-verify -m init 2>&1 | Out-Null
 
-    [IO.File]::AppendAllText((Join-Path $p 'dev/agent-architekt.md'), "`nzmena`n")
-    & git -C $p add dev/agent-architekt.md
+    [IO.File]::AppendAllText((Join-Path $p 'dev/agent-architekt-RL.md'), "`nzmena`n")
+    & git -C $p add dev/agent-architekt-RL.md
     # Bez role je to čistý commit jednoho vlastníka (ARCH), takže projde...
     # ...ale DEV, který se výslovně ohlásí, do statusu ARCH psát nesmí.
     $vystup = & git -C $p -c rbad.role=dev -c user.email=t@t -c user.name=T commit -q -m x 2>&1 | Out-String

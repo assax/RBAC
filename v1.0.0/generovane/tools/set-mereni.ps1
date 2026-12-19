@@ -11,16 +11,17 @@ Po obnovení subagenta (eskalace) se běhy sčítají: -Pricist přičte k tomu,
 Počet eskalací je ukazatel kvality zadání: čím víc, tím děravější zadání (36.25).
 
 .EXAMPLE
-.\tools\set-mereni.ps1 -Sprint 031 -Tokeny 84210 -Volani 57 -DobaMs 612000 -Eskalace 1 `
+.\tools\set-mereni.ps1 -Sprint RL-031 -Tokeny 84210 -Volani 57 -DobaMs 612000 -Eskalace 1 `
   -Prubeh 'agent a4d9…, transcript v session ARCH'
 
 .EXAMPLE
-.\tools\set-mereni.ps1 -Sprint 031 -Tokeny 12000 -Volani 9 -DobaMs 90000 -Pricist
+.\tools\set-mereni.ps1 -Sprint RL-031 -Tokeny 12000 -Volani 9 -DobaMs 90000 -Pricist
 #>
 [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Low')]
 param(
+    # Číslo sprintu: RL-031, starší sprint bez prefixu 031.
     [Parameter(Mandatory)]
-    [ValidatePattern('^\d+$')]
+    [ValidatePattern('^[^|\r\n]+$')]
     [string] $Sprint,
 
     [Parameter(Mandatory)] [ValidateRange(0, [long]::MaxValue)] [long] $Tokeny,
@@ -42,7 +43,9 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 . "$PSScriptRoot/rbad-lib.ps1"
 $devDir = Join-Path $repoRoot 'dev'
-$cislo = ([long] $Sprint).ToString('000')
+$rozbor = ConvertFrom-RbadCislo Sprint $Sprint
+if ($null -eq $rozbor) { throw "Neplatné číslo sprintu '$Sprint'; tvar je RL-031 (starší sprint bez prefixu 031)." }
+$cislo = $rozbor.Id
 
 function Get-Cislo {
     param([string] $Hodnota)

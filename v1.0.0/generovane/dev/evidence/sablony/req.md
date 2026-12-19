@@ -25,7 +25,7 @@ nevyplňuje se
 Jinak jedna schopnost na odrážku, tučně a s číslem:
   - FR-1: Co má systém umět.
   - NFR-1: Výkon, bezpečnost, provoz, kompatibilita, nebo „žádné“.
-Požadavek s FR-n schvaluje autor: set-stav.ps1 -Stav schvaleny -Citace C-NNN. -->
+Požadavek s FR-n schvaluje autor: set-stav.ps1 -Stav schvaleny -Citace C-RL-NNN. -->
 
 ## Akceptační kritéria
 
@@ -43,4 +43,4 @@ Požadavek s FR-n schvaluje autor: set-stav.ps1 -Stav schvaleny -Citace C-NNN. -
 
 - zatím žádné
 
-<!-- Řádek: kdo rozhodl, kdy, číslo citace a jednou větou co. Promítnutá otázka: „Q2 → autor, cit. C-051: …“. -->
+<!-- Řádek: kdo rozhodl, kdy, číslo citace a jednou větou co. Promítnutá otázka: „Q2 → autor, cit. C-RL-051: …“. -->

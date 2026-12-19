@@ -41,21 +41,21 @@ Cesty k revizorovi bere ARCH v pořadí projektu: **{{REV_CESTY}}** (nastavuje `
 ## Postup
 
 ```powershell
-# 1. ARCH: číslo R-NNN, rozsah, snímek stromu, vstupní soubor a připravený záznam
-.\tools\new-revize.ps1 -Priprav                                  # po odevzdaném sprintu
-.\tools\new-revize.ps1 -Priprav -Rozsah navrh -Spec SPEC-00003   # návrh před schválením
+# 1. ARCH: číslo R-RL-NNN, rozsah, snímek stromu, vstupní soubor a připravený záznam
+.\tools\new-revize.ps1 -Priprav                                     # po odevzdaném sprintu
+.\tools\new-revize.ps1 -Priprav -Rozsah navrh -Spec SPEC-RL-00003   # návrh před schválením
 
 # 2. revizor běží kteroukoli cestou; u cesty codex to udělá nástroj
-.\tools\new-revize.ps1 -Spust -Revize R-004
+.\tools\new-revize.ps1 -Spust -Revize R-RL-004
 
 # 3. ARCH: kontrola záznamu a stromu; jen při úspěchu řádky Revize do záznamu sprintu
-.\tools\new-revize.ps1 -Zaver -Revize R-004
+.\tools\new-revize.ps1 -Zaver -Revize R-RL-004
 ```
 
 - **Rozsah po sprintu** jsou commity od revidovaného commitu poslední platné revize do `HEAD`
   (u první revize v projektu od Výchozího commitu sprintu). Opravy z konce sprintu tak spadnou
   do rozsahu příští revize.
-- **Vstup** (`dev/revize/prace/R-NNN/vstup.md`) nese pravidla revizora, rozsah, cesty k zadáním
+- **Vstup** (`dev/revize/prace/R-RL-NNN/vstup.md`) nese pravidla revizora, rozsah, cesty k zadáním
   sprintu v pořadí práce, příkazy stavby a testů a co revizor smí a nesmí číst.
 - **Snímek stromu** (`…/snimek.json`): `HEAD`, stav indexu a otisky změněných a nesledovaných souborů.
   `-Zaver` porovná strom proti snímku, ne proti čistému stromu, takže starší necommitnutá práce revizi
@@ -75,7 +75,7 @@ Cesty k revizorovi bere ARCH v pořadí projektu: **{{REV_CESTY}}** (nastavuje `
 
 | Smí | Nesmí |
 |---|---|
-| číst kód, testy, zadání sprintu a `{{ARCHITEKTURA}}` | číst záznam sprintu, závěrečnou zprávu DEV, `dev/agent-architekt.md`, evidenci, koncept a citace |
+| číst kód, testy, zadání sprintu a `{{ARCHITEKTURA}}` | číst záznam sprintu, závěrečnou zprávu DEV, `dev/agent-architekt-*.md`, evidenci, koncept a citace |
 | spouštět nástroje, testy a skripty | zapisovat kamkoli mimo svůj záznam a `dev/revize/` |
 | reprodukovat chování na dočasných kopiích | opravovat, co našel, ani zjevnou drobnost |
 | hlásit rozpor mezi pravidly a skutečností | commitovat nebo pushovat; rozhodovat, co má produkt být |
@@ -100,30 +100,31 @@ nevyžaduje.
 Priority: **P1** – ztráta dat, zápis mimo hranice, nefunkční hlavní cesta · **P2** – chybný stav,
 nesoulad s deklarovaným chováním · **P3** – srozumitelnost, konzistence, drobnost.
 
-Na nález se odkazuje číslem revize a nálezu: `R-012 N2`.
+Na nález se odkazuje číslem revize a nálezu: `R-RL-012 N2`.
 
 ## Záznam a pracovní soubory
 
-- Záznam je `dev/revize/R-NNN-YYYY-MM-DD-<předmět>.md`; připraví ho `-Priprav`. Čísla jsou vzestupná
-  a nikdy se nerecyklují.
-- Sondy, které mají cenu jako doklad, patří do `dev/revize/R-NNN/`. Všechno ostatní do
-  `dev/revize/prace/R-NNN/`; tu složku má `dev/revize/.gitignore` od instalace. `check-dev.ps1` varuje
+- Záznam je `dev/revize/R-RL-NNN-YYYY-MM-DD-<předmět>.md`; připraví ho `-Priprav`. `RL` je prefix
+  autora, který revizi pustil; každý autor má vzestupnou řadu od 1 a čísla se nikdy nerecyklují.
+  Starší revize bez prefixu (`R-016`) platí dál.
+- Sondy, které mají cenu jako doklad, patří do `dev/revize/R-RL-NNN/`. Všechno ostatní do
+  `dev/revize/prace/R-RL-NNN/`; tu složku má `dev/revize/.gitignore` od instalace. `check-dev.ps1` varuje
   před nesledovaným souborem v `dev/revize/` mimo `prace/` a před souborem nad 1 MB.
 - **Revizor necommituje.** Záznam commitne ARCH za něj, jen ten soubor:
-  `git -c rbad.role=rev commit -m "R-NNN: …" -- dev/revize/R-NNN-….md`.
+  `git -c rbad.role=rev commit -m "R-RL-004: …" -- dev/revize/R-RL-004-….md`.
 
 ## Šablona záznamu po sprintu
 
 Kratší než plná šablona: při stovkách revizí musí jít přečíst jedním pohledem. Hlavičku vyplní nástroj.
 
 ```markdown
-# R-NNN — sprint NNN
+# R-RL-NNN — sprint RL-NNN
 
 | | |
 |---|---|
 | **Datum** | RRRR-MM-DD |
-| **Sprint** | NNN |
-| **Rozsah** | abc1234..def5678, zadání Z-031, Z-032 |
+| **Sprint** | RL-NNN |
+| **Rozsah** | abc1234..def5678, zadání Z-RL-031, Z-RL-032 |
 | **Cesta** | codex / susceptor / subagent |
 | **Model** | model revizora; kód psal model DEV |
 | **Nezávislost** | jiný dodavatel / jiný model / stejný model |
@@ -148,7 +149,7 @@ Kratší než plná šablona: při stovkách revizí musí jít přečíst jedn�
 ```
 
 Revize návrhu má místo pole **Sprint** pole **Předmět**: číslo specifikace, její Verzi a SHA-256 jejího
-těla (`SPEC-00003, verze 0.2, SHA-256 …`). Podle něj schválení pozná, který text revizí prošel.
+těla (`SPEC-RL-00003, verze 0.2, SHA-256 …`). Podle něj schválení pozná, který text revizí prošel.
 
 ## Zařazení nálezů
 
@@ -157,15 +158,15 @@ jediné místo v `dev/revize/**`, kam ARCH píše.
 
 | Rozhodnutí | Kdy | Co ARCH udělá |
 |---|---|---|
-| **opravit teď** | každé P1; P2 a P3 podle úsudku | založí `BUG` (`new-zaznam.ps1 -Druh bug -Zdroj 'revize R-012 N2'`), napíše zadání a přidá ho do odevzdaného sprintu (`new-sprint.ps1 -Pridat Z-… -Nalez 'R-012 N2'`) |
+| **opravit teď** | každé P1; P2 a P3 podle úsudku | založí `BUG` (`new-zaznam.ps1 -Druh bug -Zdroj 'revize R-RL-012 N2'`), napíše zadání a přidá ho do odevzdaného sprintu (`new-sprint.ps1 -Pridat Z-… -Nalez 'R-RL-012 N2'`) |
 | **odložit** | P2, P3 | založí `BUG` ve stavu `nový` a nechá ho v evidenci; opravuje se, až řekne autor |
 | **zamítnout** | P2, P3, s důvodem v tabulce | nic nezakládá |
 | **k autorovi** | ARCH neví; a **vždy, když by chtěl zamítnout P1** | založí `BUG` s otázkou `Q1` a navrženou odpovědí; čeká |
 
-- **P1 se opravuje v témže sprintu.** `new-sprint.ps1 -Pridat Z-… -Nalez 'R-NNN Nk'` vrátí sprint do
+- **P1 se opravuje v témže sprintu.** `new-sprint.ps1 -Pridat Z-… -Nalez 'R-RL-NNN Nk'` vrátí sprint do
   `běží`; ARCH obnoví téhož subagenta (`SendMessage`), a když už neexistuje, nový naváže podle tabulky
   *Průběh zadání*. Strop počtu zadání ve sprintu se na opravná zadání nevztahuje. Jedno zadání smí
-  opravovat víc nálezů (`-Nalez 'R-012 N1, N3'`).
+  opravovat víc nálezů (`-Nalez 'R-RL-012 N1, N3'`).
 - **Vazba na nález je povinná.** `-Nalez` jmenuje existující nález platné revize tohoto sprintu
   a zapíše se do oddílu *Opravy po revizi*. Jen díky ní uzavření bere pozdější odevzdání jako opravy
   nálezů; zadání přidané nebo vrácené po revizi bez platné vazby znamená novou revizi před uzavřením.
@@ -174,7 +175,7 @@ jediné místo v `dev/revize/**`, kam ARCH píše.
 - **Ověření opravy dělá ARCH reprodukcí z nálezu** a do sloupce *Stav* zapíše „opraveno, reprodukce
   neprojde“. Nová revize se nespouští; opravy uvidí revizor příštího sprintu, protože spadnou do jeho rozsahu.
 - **Když reprodukce projde i po opravě**, vrátí ARCH zadání
-  (`new-sprint.ps1 -Vratit Z-… -Nalez 'R-NNN Nk' -Duvod …`) a obnoví subagenta. Vazba na nález je
+  (`new-sprint.ps1 -Vratit Z-… -Nalez 'R-RL-NNN Nk' -Duvod …`) a obnoví subagenta. Vazba na nález je
   povinná stejně jako u `-Pridat`. Po {{KOL_OPRAV}} kolech eskaluje k autorovi.
 - **Drobnost z převzetí, která není nálezem revize,** se po revizi do sprintu nevrací. Jde do evidence
   jako `BUG`/`GAP`, nebo ARCH před uzavřením pustí novou revizi, která ji uvidí.
@@ -193,7 +194,7 @@ Pro revizi na pokyn autora a před vydáním, která jde přes víc sprintů. P�
 `new-revize.ps1` ji zatím nepřipravuje, takže ji nepotvrzuje a do rozsahu příští revize po sprintu se nepočítá.
 
 ```markdown
-# R-NNN — rozsah revize
+# R-RL-NNN — rozsah revize
 
 | | |
 |---|---|

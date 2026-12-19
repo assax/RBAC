@@ -4,21 +4,22 @@
 Založí nový záznam evidence (REQ, BUG, GAP, SPEC) ze šablony ve složce `rozpracovano/`.
 
 .DESCRIPTION
-Evidence je složka malých souborů: ARCH čte jen záznam, na kterém pracuje. Číslo má pět číslic
-a vlastní řadu pro každý prefix; nesmí se brát z paměti. Skript ho zjistí ze jmen souborů pod
+Evidence je složka malých souborů: ARCH čte jen záznam, na kterém pracuje. Číslo nese prefix autora
+z identity klonu (`REQ-RL-00083`), má pět číslic a vlastní řadu pro každý druh a autora; bez identity
+skript selže s návodem. Číslo se nesmí brát z paměti. Skript ho zjistí ze jmen souborů pod
 krátkým zámkem, soubor vytvoří výhradně (druhý zápis se stejným číslem selže) a přegeneruje
 `dev/evidence/INDEX.md`. Zakládá a vlastní ARCH. Pravidla jsou v `dev/evidence/README.md`.
 
 Nahrazuje `new-polozka.ps1` z rozpracované 1.0.0.
 
 .EXAMPLE
-.\tools\new-zaznam.ps1 -Druh req -Nazev 'Export do PDF' -Zdroj 'cit. C-042'
+.\tools\new-zaznam.ps1 -Druh req -Nazev 'Export do PDF' -Zdroj 'cit. C-RL-042'
 
 .EXAMPLE
-.\tools\new-zaznam.ps1 -Druh bug -Nazev 'Náhled se po zavření záložky nevyčistí' -Zdroj 'revize R-012 N2' -Zavaznost P1
+.\tools\new-zaznam.ps1 -Druh bug -Nazev 'Náhled se po zavření záložky nevyčistí' -Zdroj 'revize R-RL-012 N2' -Zavaznost P1
 
 .EXAMPLE
-.\tools\new-zaznam.ps1 -Druh spec -Nazev 'Export a tisk' -Zdroj 'chat' -VychaziZ 'REQ-00083, GAP-00004'
+.\tools\new-zaznam.ps1 -Druh spec -Nazev 'Export a tisk' -Zdroj 'chat' -VychaziZ 'REQ-RL-00083, GAP-00004'
 #>
 [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Low')]
 param(
@@ -65,6 +66,7 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 . "$PSScriptRoot/rbad-lib.ps1"
 
+$prefix = Get-RbadPrefix -Root $repoRoot
 $d = Get-RbadDruh $Druh
 $koren = Join-Path $repoRoot $d.Slozka
 if (-not (Test-Path -LiteralPath $koren -PathType Container)) {
@@ -82,7 +84,7 @@ if (-not (Test-Path -LiteralPath $sablonaCesta -PathType Leaf)) {
 $sablona = [IO.File]::ReadAllText($sablonaCesta).Replace("`r`n", "`n")
 $sablona = [regex]::Replace($sablona, '\A(<!--.*?-->\s*\n)+', '', [Text.RegularExpressions.RegexOptions]::Singleline)
 
-$datum = (Get-Date).ToString('yyyy-MM-dd')
+$datum = Format-RbadCas 'yyyy-MM-dd'
 $uvod = if ([string]::IsNullOrWhiteSpace($Text)) {
     '> Doplní ARCH doslovně podle autora, nebo odkazem na citaci.'
 }
@@ -110,8 +112,8 @@ try { $null = New-RbadIndexText -Root $repoRoot } catch { $null = $_ }
 
 $vysledneId = $null
 Invoke-Serialized -Root $repoRoot -Telo {
-    $cislo = Get-RbadDalsiCislo -Root $repoRoot -D $d
-    $id = Format-RbadId $d.Prefix $cislo
+    $cislo = Get-RbadDalsiCislo -Root $repoRoot -D $d -Autor $prefix
+    $id = Format-RbadId $d.Prefix $cislo -Autor $prefix
     $soubor = Join-Path $cilSlozka "$id-$slug.md"
     $obsah = $sablona.Replace('[[ID]]', $id)
 

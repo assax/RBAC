@@ -1,7 +1,7 @@
 ﻿# RBAD v{{RBAD_VERZE}} — procesní skript. Needituj v projektu, oprav v {{RBAD_CESTA}}.
 <#
 .SYNOPSIS
-Přegeneruje seznam zadání v dev/zadani/README.md z hlaviček souborů Z-NNN.
+Přegeneruje seznam zadání v dev/zadani/README.md z hlaviček souborů Z-RL-001 (i starších Z-062).
 
 .DESCRIPTION
 Stav jedné práce se dřív objevoval na dvou místech ručně: v hlavičce zadání a v řádku
@@ -54,16 +54,19 @@ function Get-Nazev {
 }
 
 function New-Seznam {
-    # Řadí se podle hodnoty čísla, ne podle textu: jinak by Z-1000 stálo před Z-999.
-    $tasky = @(Get-ChildItem -LiteralPath $zadaniDir -Filter 'Z-*.md' -File | Sort-Object { Get-RbadCisloZ $_.Name }, Name)
+    # Řadí se podle autora a hodnoty čísla, ne podle textu: jinak by Z-RL-1000 stálo před Z-RL-999.
+    # Starý tvar bez prefixu (Z-062) jde první. Ordinálně: v cs-CZ by prefix CH stál za HA (R-005 N13).
+    $tasky = @(Get-RbadSerazene @(Get-ChildItem -LiteralPath $zadaniDir -Filter 'Z-*.md' -File) {
+            param($f) (Get-RbadRazeni Z $f.Name) + '|' + $f.Name })
     $radky = [Collections.Generic.List[string]]::new()
     $radky.Add('| # | Task | Cíl | Stav | Výsledek |')
     $radky.Add('|---|---|---|---|---|')
 
     foreach ($task in $tasky) {
-        if ($task.Name -notmatch '^(Z-(\d{3,}))-') { continue }
-        $id = $Matches[1]
-        $cislo = $Matches[2]
+        $c = ConvertFrom-RbadCislo Z $task.Name -Volne
+        if ($null -eq $c -or $task.Name.Substring($c.Text.Length) -notmatch '^-') { continue }
+        $id = $c.Text
+        $cislo = $id.Substring(2)
         $obsah = [IO.File]::ReadAllText($task.FullName)
 
         $stav = Get-Pole $obsah 'Stav'

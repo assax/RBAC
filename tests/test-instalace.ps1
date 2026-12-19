@@ -59,8 +59,11 @@ function New-Projekt {
 }
 
 function Invoke-Instalator {
-    # Spouští se v podprocesu, aby exit uvnitř instalátoru neshodil testovací běh.
+    # Spouští se v podprocesu, aby exit uvnitř instalátoru neshodil testovací běh. Bez výslovného
+    # -Prefix dostane prefix autora RL (BACKLOG 60): klon bez identity ho potřebuje a s identitou RL
+    # ho instalátor jen ověří. Odmítnutí bez prefixu ověřuje test-autori.ps1.
     param([string[]] $Argumenty)
+    if ($Argumenty -notcontains '-Prefix') { $Argumenty = @($Argumenty) + @('-Prefix', 'RL') }
     $vystup = & pwsh -NoProfile -File $installer @Argumenty 2>&1 | Out-String
     return [pscustomobject]@{ Kod = $LASTEXITCODE; Vystup = $vystup }
 }
@@ -85,7 +88,7 @@ function Assert-BezZbytku {
 
 function Initialize-Git {
     param([string] $Cesta)
-    & git -C $Cesta init -q
+    & git -C $Cesta init -q -b dev
     & git -C $Cesta add -A
     & git -C $Cesta -c user.email=t@t -c user.name=T commit -q -m init 2>&1 | Out-Null
 }
@@ -139,6 +142,7 @@ Test-Scenar 'F01 — neprázdný koncept se nerozšíří o šablonu' {
 
 Test-Scenar 'F01 — nástroj citací po čisté instalaci funguje' {
     $p = New-Projekt 'f01c'
+    # Identitu klonu (prefix RL) založí instalátor (BACKLOG 60).
     $null = Invoke-Instalator @('-Target', $p, '-Popis', 'test')
     $vystup = & pwsh -NoProfile -File (Join-Path $p 'tools/new-citace.ps1') -Text 'zkouska' 2>&1 | Out-String
     Assert-True ($LASTEXITCODE -eq 0) "new-citace.ps1 skončil kódem ${LASTEXITCODE}: $vystup"
@@ -410,9 +414,12 @@ Test-Scenar 'Migrace z 0.10.1 — citace v obsazeném konceptu se rozdělí vedl
     Assert-True ($c1 -match '(?m)^> prvni$' -and $c1 -match '(?m)^> pokracovani$') "Citace 1 se rozdělila špatně: $c1"
     Assert-True (-not (Test-Path -LiteralPath (Join-Path $p 'concept/citace-autora.md'))) 'Starý soubor citací zůstal.'
 
+    # Nová citace nese prefix autora z -Update -Prefix RL a jeho řada začíná od 1; převedená C-001
+    # zůstává starým tvarem (60.B).
     $vystup = & pwsh -NoProfile -File (Join-Path $p 'tools/new-citace.ps1') -Text 'druha' 2>&1 | Out-String
     Assert-True ($LASTEXITCODE -eq 0) "Nástroj citací po migraci nefunguje: $vystup"
-    Assert-True ($vystup -match 'citace 2') "Čísluje špatně: $vystup"
+    Assert-True ($vystup -match 'citace C-RL-001\b') "Čísluje špatně: $vystup"
+    Assert-True (Test-Path -LiteralPath (Join-Path $p 'concept/citace/C-001.md')) 'Převedená citace C-001 zmizela.'
 }
 
 Test-Scenar 'new-citace -WhatIf nehlásí, že něco přidal' {
@@ -528,9 +535,15 @@ function Assert-StejneOtisky {
 }
 
 function Invoke-CheckDev {
+    # Po migraci: převedené záznamy si nesou staré číslo bez prefixu (60.B) a check-dev je za staré
+    # bere, až je zná git. Proto se před kontrolou přidají do indexu (jak radí instalátor) a index se
+    # pak vrátí, ať další kontroly vidí, že migrace sama index nemění.
     param([string] $Projekt)
+    & git -C $Projekt add -A 2>&1 | Out-Null
     $vystup = & pwsh -NoProfile -File (Join-Path $Projekt 'tools/check-dev.ps1') -Strict 2>&1 | Out-String
-    return [pscustomobject]@{ Kod = $LASTEXITCODE; Vystup = $vystup }
+    $kod = $LASTEXITCODE
+    & git -C $Projekt reset -q 2>&1 | Out-Null
+    return [pscustomobject]@{ Kod = $kod; Vystup = $vystup }
 }
 
 Test-Scenar 'Migrace 1.0.0 — z 0.14.x rovnou do dev/evidence/ se zachovanými čísly' {
@@ -807,7 +820,12 @@ Test-Scenar 'Migrace 1.0.0 — otevřený sprint ji zastaví, převedený projek
     Remove-Item -LiteralPath $sprint -Force
     $r = Invoke-Instalator @('-Target', $p, '-Update')
     Assert-True ($r.Kod -eq 0) "Migrace bez sprintu selhala: $($r.Vystup)"
+    # Otevřený sprint s daty nástrojů 1.0.0 (Výchozí commit, Průběh zadání) -Update nezastaví;
+    # bez nich ano (R-005 N8).
     [IO.File]::WriteAllText($sprint, "# Sprint 001`n", [Text.UTF8Encoding]::new($false))
+    $r = Invoke-Instalator @('-Target', $p, '-Update')
+    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'Výchozí commit') "-Update nad sprintem bez dat nástrojů 1.0.0 neodmítl: $($r.Vystup)"
+    [IO.File]::WriteAllText($sprint, "# Sprint 001`n`n| | |`n|---|---|`n| **Výchozí commit** | abc1234 |`n`n## Průběh zadání`n`n| Zadání | Stav | Commit | Ověření |`n|---|---|---|---|`n", [Text.UTF8Encoding]::new($false))
     $r = Invoke-Instalator @('-Target', $p, '-Update')
     Assert-True ($r.Kod -eq 0) "-Update převedeného projektu s otevřeným sprintem selhal: $($r.Vystup)"
 }
@@ -936,11 +954,11 @@ Test-Scenar '55 — čtyři druhy záznamů: čísla, složky, šablony a INDEX.
     $null = Invoke-Instalator @('-Target', $p, '-Popis', 'test')
     $nastroj = Join-Path $p 'tools/new-zaznam.ps1'
     $ocekavane = @(
-        @{ Druh = 'req'; Nazev = 'Export do PDF'; Soubor = 'dev/evidence/req/rozpracovano/REQ-00001-export-do-pdf.md'; Stav = 'nový'; Oddil = '## Požadavek' }
-        @{ Druh = 'bug'; Nazev = 'Náhled se nevyčistí'; Soubor = 'dev/evidence/bug/rozpracovano/BUG-00001-nahled-se-nevycisti.md'; Stav = 'nový'; Oddil = '## Kroky' }
-        @{ Druh = 'gap'; Nazev = 'Rozhodnout framework'; Soubor = 'dev/evidence/gap/rozpracovano/GAP-00001-rozhodnout-framework.md'; Stav = 'otevřeno'; Oddil = '## Co je potřeba' }
-        @{ Druh = 'spec'; Nazev = 'Návrh exportu'; Soubor = 'dev/evidence/spec/rozpracovano/SPEC-00001-navrh-exportu.md'; Stav = 'koncept'; Oddil = '## 12. Historie změn' }
-        @{ Druh = 'req'; Nazev = 'Druhý požadavek'; Soubor = 'dev/evidence/req/rozpracovano/REQ-00002-druhy-pozadavek.md'; Stav = 'nový'; Oddil = '## Rozhodnutí' }
+        @{ Druh = 'req'; Nazev = 'Export do PDF'; Soubor = 'dev/evidence/req/rozpracovano/REQ-RL-00001-export-do-pdf.md'; Stav = 'nový'; Oddil = '## Požadavek' }
+        @{ Druh = 'bug'; Nazev = 'Náhled se nevyčistí'; Soubor = 'dev/evidence/bug/rozpracovano/BUG-RL-00001-nahled-se-nevycisti.md'; Stav = 'nový'; Oddil = '## Kroky' }
+        @{ Druh = 'gap'; Nazev = 'Rozhodnout framework'; Soubor = 'dev/evidence/gap/rozpracovano/GAP-RL-00001-rozhodnout-framework.md'; Stav = 'otevřeno'; Oddil = '## Co je potřeba' }
+        @{ Druh = 'spec'; Nazev = 'Návrh exportu'; Soubor = 'dev/evidence/spec/rozpracovano/SPEC-RL-00001-navrh-exportu.md'; Stav = 'koncept'; Oddil = '## 12. Historie změn' }
+        @{ Druh = 'req'; Nazev = 'Druhý požadavek'; Soubor = 'dev/evidence/req/rozpracovano/REQ-RL-00002-druhy-pozadavek.md'; Stav = 'nový'; Oddil = '## Rozhodnutí' }
     )
     foreach ($o in $ocekavane) {
         $vystup = & pwsh -NoProfile -File $nastroj -Druh $o.Druh -Nazev $o.Nazev -Zdroj 'cit. C-001' 2>&1 | Out-String
@@ -948,14 +966,14 @@ Test-Scenar '55 — čtyři druhy záznamů: čísla, složky, šablony a INDEX.
         $cesta = Join-Path $p $o.Soubor
         Assert-True (Test-Path -LiteralPath $cesta -PathType Leaf) "Nevznikl $($o.Soubor): $vystup"
         $text = [IO.File]::ReadAllText($cesta)
-        $id = [regex]::Match($o.Soubor, '(REQ|BUG|GAP|SPEC)-\d{5}').Value
+        $id = [regex]::Match($o.Soubor, '(REQ|BUG|GAP|SPEC)-RL-\d{5}').Value
         Assert-True ($text -match "(?m)^# $id — $([regex]::Escape($o.Nazev))$") "$id nemá nadpis s názvem."
         Assert-True ($text -match "\| \*\*Stav\*\* \| $($o.Stav) \|" -and $text -match '\| \*\*Zdroj\*\* \| cit\. C-001 \|') "$id nemá Stav '$($o.Stav)' nebo Zdroj."
         Assert-True ($text.Contains($o.Oddil) -and $text -notmatch '\[\[|\{\{' -and $text -notmatch '^<!--') "$id nemá osnovu šablony, nebo v něm zůstal zástupný symbol."
     }
     $index = [IO.File]::ReadAllText((Join-Path $p 'dev/evidence/INDEX.md'))
     foreach ($o in $ocekavane) {
-        $id = [regex]::Match($o.Soubor, '(REQ|BUG|GAP|SPEC)-\d{5}').Value
+        $id = [regex]::Match($o.Soubor, '(REQ|BUG|GAP|SPEC)-RL-\d{5}').Value
         $rel = $o.Soubor.Substring('dev/evidence/'.Length)
         Assert-True ($index.Contains("[$id]($rel)")) "INDEX.md nemá řádek s odkazem na $id."
     }

@@ -9,7 +9,8 @@ pole **Stav** přesněji, co se s ním děje. Skript zapíše obojí, soubor (i 
 přesune přes `git mv` a přegeneruje `dev/evidence/INDEX.md`. Pravidla jsou v
 `dev/evidence/README.md`; tady se jen vynucují:
 
-- `-Id` bere nové číslo (`REQ-00083`) i původní (`P-083`, přes pole Původní ID),
+- `-Id` bere číslo s prefixem autora (`REQ-RL-00083`), starší bez prefixu (`REQ-00083`) i původní
+  (`P-083`, přes pole Původní ID),
 - `-Stav` bere stav druhu s diakritikou i bez (`schvaleny`, `k-pripominkam`, `řeší se`),
 - `odlozeno` a `zamitnuto` chtějí `-Duvod`; ukončený záznam se znovu neotevírá,
 - `realizuje se` a `řeší se` nastavuje `new-sprint.ps1`, ne tenhle nástroj,
@@ -21,20 +22,20 @@ přesune přes `git mv` a přegeneruje `dev/evidence/INDEX.md`. Pravidla jsou v
 Používá ARCH. Nic necommituje.
 
 .EXAMPLE
-.\tools\set-stav.ps1 -Id REQ-00083 -Stav schvaleny -Citace C-057
+.\tools\set-stav.ps1 -Id REQ-RL-00083 -Stav schvaleny -Citace C-RL-057
 
 .EXAMPLE
-.\tools\set-stav.ps1 -Id SPEC-00003 -Stav schvalena -Citace C-060 -Revize R-012
+.\tools\set-stav.ps1 -Id SPEC-RL-00003 -Stav schvalena -Citace C-RL-060 -Revize R-RL-012
 
 .EXAMPLE
-.\tools\set-stav.ps1 -Id P-083 -Stav odlozeno -Duvod 'Až po vydání 1.0; závisí na REQ-00090.'
+.\tools\set-stav.ps1 -Id P-083 -Stav odlozeno -Duvod 'Až po vydání 1.0; závisí na REQ-RL-00090.'
 
 .EXAMPLE
-.\tools\set-stav.ps1 -Id BUG-00012 -Stav opraveno -Zadani Z-031
+.\tools\set-stav.ps1 -Id BUG-RL-00012 -Stav opraveno -Zadani Z-RL-031
 #>
 [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Low')]
 param(
-    # Nové číslo (REQ-00083), nebo původní (P-083) z pole Původní ID.
+    # Číslo (REQ-RL-00083, starší REQ-00083), nebo původní (P-083) z pole Původní ID.
     [Parameter(Mandatory)]
     [ValidatePattern('^[^|\r\n]+$')]
     [string] $Id,
@@ -46,20 +47,20 @@ param(
     [ValidatePattern('^[^|\r\n]*$')]
     [string] $Duvod,
 
-    # Zadání, které záznam realizuje (Z-NNN, i víc oddělených čárkou). Připíše se do pole Zadání.
-    [ValidatePattern('^\s*(Z-\d{3,}(\s*,\s*Z-\d{3,})*)?\s*$')]
+    # Zadání, které záznam realizuje (Z-RL-031, starší Z-031, i víc oddělených čárkou). Připíše se do pole Zadání.
+    [ValidatePattern('^[^|\r\n]*$')]
     [string] $Zadani,
 
-    # Citace autora, kterou schválení dokládá (C-057).
-    [ValidatePattern('^(?i)(C-?)?\d+$')]
+    # Citace autora, kterou schválení dokládá (C-RL-057, starší C-057).
+    [ValidatePattern('^[^|\r\n]*$')]
     [string] $Citace,
 
     # Doslovný výrok autora; jen v projektu s vypnutými citacemi.
     [ValidatePattern('^[^|\r\n]*$')]
     [string] $Vyrok,
 
-    # Revize návrhu (R-NNN), bez které nejde schválit SPEC.
-    [ValidatePattern('^(?i)R-?\d+$')]
+    # Revize návrhu (R-RL-012, starší R-012), bez které nejde schválit SPEC.
+    [ValidatePattern('^[^|\r\n]*$')]
     [string] $Revize
 )
 
@@ -68,8 +69,17 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 . "$PSScriptRoot/rbad-lib.ps1"
+$vzorZ = Get-RbadVzorCisla Z
+if ($Zadani -and $Zadani -cnotmatch "^\s*($vzorZ(\s*,\s*$vzorZ)*)?\s*$") {
+    throw "-Zadani '$Zadani' nemá tvar 'Z-RL-031' (i víc oddělených čárkou; starší Z-031)."
+}
+if ($Citace) {
+    $c = if ($Citace.Trim() -match '^(?i)C') { $Citace.Trim() } else { 'C-' + $Citace.Trim() }
+    if ($null -eq (ConvertFrom-RbadCislo C $c)) { throw "-Citace '$Citace' nemá tvar 'C-RL-057' (starší C-057)." }
+}
+if ($Revize) { $null = ConvertFrom-RbadRevize $Revize }
 $citaceNastaveni = '{{CITACE}}'
-$datum = (Get-Date).ToString('yyyy-MM-dd')
+$datum = Format-RbadCas 'yyyy-MM-dd'
 
 function Get-StavZadani {
     param([string] $IdZ)
@@ -118,8 +128,8 @@ function Assert-RevizeNavrhu {
         throw ("Revize $popis nemá pole Předmět (číslo specifikace a otisk jejího těla), takže nejde poznat, " +
             "který text prošel revizí. Dnešní otisk $($Zaznam.Id) je $dnes.")
     }
-    $mSpec = [regex]::Match($predmet, '(?i)SPEC-(\d+)')
-    if (-not $mSpec.Success -or [long] $mSpec.Groups[1].Value -ne $Zaznam.Cislo) {
+    $mSpec = [regex]::Match($predmet, '\b' + (Get-RbadVzorCisla SPEC -Skupiny -MinCislic 1))
+    if (-not $mSpec.Success -or $mSpec.Groups['autor'].Value -cne $Zaznam.Autor -or [long] $mSpec.Groups['cislo'].Value -ne $Zaznam.Cislo) {
         throw "Revize $popis je k jinému předmětu ('$predmet'), ne k $($Zaznam.Id)."
     }
     $mOtisk = [regex]::Match($predmet, '(?i)\b[0-9a-f]{64}\b')
@@ -141,8 +151,8 @@ function Assert-RevizeNavrhu {
     $jmenovane = [Collections.Generic.List[string]]::new()
     if ($null -ne $historie) {
         foreach ($radek in @($historie -split "`n" | Where-Object { $_ -match '^\|' })) {
-            # Čísla nálezů za odkazem na revizi: 'R-001 N2', 'R-001 N2, N3'.
-            foreach ($m in [regex]::Matches($radek, "\bR-0*$cislo\s+(N\d+(?:\s*(?:,|a)\s*N\d+)*)")) {
+            # Čísla nálezů za odkazem na revizi: 'R-RL-001 N2', 'R-RL-001 N2, N3' (starší 'R-001 N2').
+            foreach ($m in [regex]::Matches($radek, (Get-RbadVzorId $revize) + "\s+(N\d+(?:\s*(?:,|a)\s*N\d+)*)")) {
                 foreach ($n in [regex]::Matches($m.Groups[1].Value, 'N\d+')) { $jmenovane.Add($n.Value) }
             }
         }
@@ -209,9 +219,9 @@ Invoke-Serialized -Root $repoRoot -Telo {
 
     # Zadání se připíše k těm, která záznam už má.
     $zadaniIds = [Collections.Generic.List[string]]::new()
-    foreach ($m in [regex]::Matches([string] $z.Zadani, 'Z-\d{3,}')) { if (-not $zadaniIds.Contains($m.Value)) { $zadaniIds.Add($m.Value) } }
+    foreach ($m in [regex]::Matches([string] $z.Zadani, "\b$vzorZ")) { if (-not $zadaniIds.Contains($m.Value)) { $zadaniIds.Add($m.Value) } }
     if ($Zadani) {
-        foreach ($m in [regex]::Matches($Zadani, 'Z-\d{3,}')) { if (-not $zadaniIds.Contains($m.Value)) { $zadaniIds.Add($m.Value) } }
+        foreach ($m in [regex]::Matches($Zadani, "\b$vzorZ")) { if (-not $zadaniIds.Contains($m.Value)) { $zadaniIds.Add($m.Value) } }
         $text = Set-RbadPole $text 'Zadání' ($zadaniIds -join ', ')
     }
 
@@ -228,14 +238,16 @@ Invoke-Serialized -Root $repoRoot -Telo {
             $schvalil = "$datum — " + [char] 0x201E + $Vyrok.Trim() + [char] 0x201C
         }
         else {
-            if ($Vyrok) { throw "Projekt citace vede; výrok autora zapiš new-citace.ps1 a schválení dolož jejím číslem: -Citace C-NNN." }
-            if (-not $Citace) { throw "Schválení chce citaci autora: -Citace C-NNN. ARCH sám neschvaluje; výrok autora zapiš new-citace.ps1." }
-            $cisloCitace = [int] ($Citace -replace '^(?i)C-?', '')
+            if ($Vyrok) { throw "Projekt citace vede; výrok autora zapiš new-citace.ps1 a schválení dolož jejím číslem: -Citace C-RL-NNN." }
+            if (-not $Citace) { throw "Schválení chce citaci autora: -Citace C-RL-NNN. ARCH sám neschvaluje; výrok autora zapiš new-citace.ps1." }
             $slozkaCitaci = Join-Path $repoRoot $citaceNastaveni
-            $existuje = (Test-Path -LiteralPath $slozkaCitaci -PathType Container) -and
-                @(Get-RbadCitace $slozkaCitaci | Where-Object Cislo -eq $cisloCitace).Count -eq 1
-            if (-not $existuje) { throw "Citace C-$($cisloCitace.ToString('000')) v $citaceNastaveni neexistuje." }
-            $schvalil = "C-$($cisloCitace.ToString('000')) ($datum)"
+            # Jiné jméno než parametr $Citace: proměnné v PowerShellu nerozlišují velikost písmen.
+            $nalezenaCitace = Find-RbadCitace -Slozka $slozkaCitaci -Id $Citace
+            if ($null -eq $nalezenaCitace) {
+                $popisCitace = if ($Citace.Trim() -match '^(?i)C') { $Citace.Trim() } else { 'C-' + $Citace.Trim() }
+                throw "Citace $((ConvertFrom-RbadCislo C $popisCitace).Id) v $citaceNastaveni neexistuje."
+            }
+            $schvalil = "$($nalezenaCitace.Id) ($datum)"
         }
         $otevrene = @($z.Otazky | Where-Object Otevrena)
         if ($otevrene.Count) {
@@ -248,7 +260,7 @@ Invoke-Serialized -Root $repoRoot -Telo {
         }
         if ($d.Druh -eq 'spec') {
             if (-not $Revize) {
-                throw "Schválení SPEC chce revizi návrhu: -Revize R-NNN. Dnešní otisk těla $($z.Id) je $(Get-RbadOtiskTela $text)."
+                throw "Schválení SPEC chce revizi návrhu: -Revize R-RL-NNN. Dnešní otisk těla $($z.Id) je $(Get-RbadOtiskTela $text)."
             }
             $zprava.Add((Assert-RevizeNavrhu $z $Revize))
         }
@@ -259,7 +271,7 @@ Invoke-Serialized -Root $repoRoot -Telo {
         if ($d.Druh -eq 'spec') {
             $rozpad = Get-RbadOddil (Remove-RbadKod $text) 'Rozpad na zadání'
             if ($null -ne $rozpad) {
-                foreach ($m in [regex]::Matches($rozpad, 'Z-\d{3,}')) { if ($ids -notcontains $m.Value) { $ids += $m.Value } }
+                foreach ($m in [regex]::Matches($rozpad, "\b$vzorZ")) { if ($ids -notcontains $m.Value) { $ids += $m.Value } }
             }
         }
         $chybi = Test-ZadaniPrevzata $ids

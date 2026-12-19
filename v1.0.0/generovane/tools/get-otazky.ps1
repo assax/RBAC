@@ -18,7 +18,7 @@ Nic nezapisuje.
 .\tools\get-otazky.ps1
 
 .EXAMPLE
-.\tools\get-otazky.ps1 -Id REQ-00083
+.\tools\get-otazky.ps1 -Id REQ-RL-00083
 #>
 [CmdletBinding()]
 param(
@@ -48,14 +48,14 @@ foreach ($z in $zaznamy) {
     if ($z.Druh -eq 'gap' -and $z.Stav -eq 'otevřeno') {
         $nazev = $z.Nazev
         if ($nazev.Length -gt 100) { $nazev = $nazev.Substring(0, 100).TrimEnd() + '…' }
-        Write-Output ('{0,-11} GAP  [otevřeno] {1}' -f $z.Id, $nazev)
+        Write-Output ('{0,-13} GAP  [otevřeno] {1}' -f $z.Id, $nazev)
         $pocetGap++
     }
     foreach ($q in @($z.Otazky | Where-Object Otevrena)) {
         $znacka = if ($q.Odpoved -eq 'navrh') { 'návrh AI' } else { 'bez návrhu' }
         $text = $q.Text
         if ($text.Length -gt 100) { $text = $text.Substring(0, 100).TrimEnd() + '…' }
-        Write-Output ('{0,-11} Q{1,-3} [{2}] {3}' -f $z.Id, $q.Cislo, $znacka, $text)
+        Write-Output ('{0,-13} Q{1,-3} [{2}] {3}' -f $z.Id, $q.Cislo, $znacka, $text)
         $pocet++
     }
 }

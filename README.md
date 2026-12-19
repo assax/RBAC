@@ -29,25 +29,37 @@ sprint spouští čerstvého subagenta, který práci provede a skončí.
 | **DEV** | subagent `rbad-dev`, slabší kódovací model, čistý kontext na sprint | kód, testy, commity, odevzdání sprintu; co neví, eskaluje |
 | **REV** | Codex, pracant jiného dodavatele, nebo subagent `rbad-rev` s jiným modelem než DEV | nezávislou revizi po každém sprintu s kódem; nic neopravuje |
 
-Kolem toho: vstup vždy skončí zadáním `Z-NNN`, sprint je dávka zadání (dílčí ověření po každém,
+Kolem toho: vstup vždy skončí zadáním `Z-RL-NNN`, sprint je dávka zadání (dílčí ověření po každém,
 plné jednou na konci), zadání se před GO kontroluje, sprint s kódem projde před uzavřením revizí,
 ARCH pracuje s vědomím, že mu kontext jednou skončí, a **co roste s časem, je složka malých
 souborů** — evidence `REQ`, `BUG`, `GAP`, `SPEC` i citace. Deterministické kroky dělají skripty.
 
+Na projektu může pracovat **víc autorů**, každý se svým ARCH ve svém klonu a na své větvi. Každé
+nové číslo nese prefix autora (`Z-RL-031`, `REQ-RL-00083`, sprint `RL-012`), takže se čísla klonů
+nepotkají; starší čísla bez prefixu platí dál.
+
 ## Použití
 
-Nový projekt:
+Nový projekt (`-Prefix` je prefix autora, 2–4 velká písmena):
 
 ```powershell
-.\v1.0.0\install.ps1 -Target C:\MyWork\_project\novy-projekt `
+.\v1.0.0\install.ps1 -Target C:\MyWork\_project\novy-projekt -Prefix RL `
   -Popis 'Jedna až tři věty o tom, co projekt je.' `
   -Stack 'C# / .NET 9' -Build 'dotnet build' -Test 'dotnet test'
 ```
 
-Existující projekt po zlepšení RBAD, včetně migrace z 0.x:
+Existující projekt po zlepšení RBAD, včetně migrace z 0.x (`-Prefix` jen v klonu, který ještě nemá
+identitu autora `dev/.rbad.local.json`):
 
 ```powershell
-.\v1.0.0\install.ps1 -Target C:\MyWork\_project\novy-projekt -Update
+.\v1.0.0\install.ps1 -Target C:\MyWork\_project\novy-projekt -Update -Prefix RL
+```
+
+Další autor ve svém klonu existujícího projektu (zapíše jen identitu, řádek v `autori`, svůj stav
+ARCH, svou frontu a hook; generované soubory nepřepisuje):
+
+```powershell
+.\v1.0.0\install.ps1 -Target C:\MyWork\_project\novy-projekt -Autor -Prefix KK -Vetev feature/kk
 ```
 
 Nanečisto (nic nezapíše):
@@ -61,6 +73,9 @@ Nanečisto (nic nezapíše):
 | Parametr | Výchozí | Do čeho se propíše |
 |---|---|---|
 | `-Target` | povinný | cílová složka projektu |
+| `-Prefix` | povinný v klonu bez identity | prefix autora (2–4 velká písmena A-Z): identita `dev/.rbad.local.json`, řádek v `autori` manifestu, soubory `dev/agent-architekt-<PREFIX>.md` a `dev/zadani/FRONTA-<PREFIX>.md` |
+| `-Vetev` | `-VetevVyvoj` | pracovní větev autora v identitě klonu; z ní pushuje uzávěrky |
+| `-Autor` | – | přidá dalšího autora do existujícího projektu; s `-Update` nejde |
 | `-Projekt` | název cílové složky | nadpisy, `CHANGELOG.md` |
 | `-Popis` | výzva k doplnění | úvod `AGENTS.md` |
 | `-Stack` | výzva k doplnění | `AGENTS.md`, `ARCHITEKTURA.md` |
@@ -88,15 +103,18 @@ AGENTS.md                      ← projektová část za značkou RBAD:PROJEKTOV
 dev/README.md  dev/revize/README.md  dev/evidence/README.md  dev/evidence/sablony/{req,bug,gap,spec}.md
 dev/zadani/README.md           ← registr za značkou se zachovává
 .claude/agents/rbad-dev.md  .claude/agents/rbad-rev.md
-tools/rbad-lib.ps1  new-citace  new-zaznam  set-stav  get-otazky  sync-zadani  new-sprint  set-zadani
-      close-sprint  new-revize  set-mereni  vydani  check-dev  check-vlastnictvi  install-hooks
+tools/rbad-lib.ps1  new-citace  new-zaznam  set-stav  get-otazky  sync-zadani  sync-prehledy
+      new-sprint  set-zadani  close-sprint  new-revize  set-mereni  vydani  check-dev
+      check-vlastnictvi  install-hooks
 ```
 
-**Seed** (`v1.0.0/seed/`, jen při instalaci; hlavičky `CHANGELOG.md` a `FRONTA.md` řídí RBAD):
+**Seed** (`v1.0.0/seed/`, jen při instalaci; hlavičky `CHANGELOG.md` a `FRONTA-<PREFIX>.md` řídí
+RBAD; stav ARCH a fronta vzniknou pod prefixem autora):
 
 ```
 CLAUDE.md  README.md  CHANGELOG.md  ARCHITEKTURA.md  .gitattributes
-dev/agent-architekt.md  dev/SPRINTY.md  dev/zadani/FRONTA.md  dev/sprinty/  dev/revize/
+dev/agent-architekt-<PREFIX>.md  dev/zadani/FRONTA-<PREFIX>.md
+dev/SPRINTY.md  dev/sprinty/  dev/revize/
 dev/evidence/{req,bug,gap,spec}/<stav>/  dev/changelog/nevydano/
 <koncept>/README.md  <koncept>/01-cile.md  <citace>/INDEX.md
 ```
@@ -104,7 +122,13 @@ dev/evidence/{req,bug,gap,spec}/<stav>/  dev/changelog/nevydano/
 Instalátor navíc hlídá `dev/revize/.gitignore` s řádkem `prace/`: pracovní data revizí nepatří do gitu.
 Soubor není generovaný, projekt si do něj smí připsat vlastní pravidla.
 
-**Manifest** `dev/.rbad.json` — verze RBAD, použité hodnoty a otisky generovaných souborů.
+Do `.gitignore` projektu přidá `dev/.rbad.local.json`: identita autora patří klonu, ne gitu.
+Účinek ověří `git check-ignore`; identitu, kterou git sleduje nebo neignoruje, instalátor odmítne
+s návodem. Do `.gitattributes` doplní `merge=union` pro odvozené přehledy (i do existujícího
+souboru, cizí řádky nechá).
+
+**Manifest** `dev/.rbad.json` — verze RBAD, použité hodnoty, autoři (`autori`: prefix a příznak
+vlastníka) a otisky generovaných souborů.
 Podle otisků `-Update` pozná ručně změněný soubor a **nepřepíše** ho; vypíše varování. Změnu pak
 přenes do RBAD a spusť `-Update` znovu. Manifest si pamatuje i **dřívější otisky** (`predchozi`):
 soubor vrácený na podobu z dřívější verze RBAD (typicky obnovený z gitu) není ruční úprava
@@ -140,6 +164,11 @@ RBAD zakládá (BACKLOG 43). Obsah se pak rozdělí do souborů konceptu ručně
 
 `-Update` z `v1.0.0` převede evidenci do `dev/evidence/` **se zachovanými čísly** doplněnými na pět
 číslic; původní číslo zůstane v poli **Původní ID** a nástroje ho přeloží (`set-stav.ps1 -Id P-083`).
+Převedené záznamy a citace mají starý tvar čísla bez prefixu a nic se nepřečísluje; `-Prefix`
+přejmenuje jen `dev/agent-architekt.md` a `dev/zadani/FRONTA.md` na soubory autora. Nová čísla už
+prefix nesou. Převedená čísla zapíše manifest do pole `prevedena`; `check-dev.ps1` i hook je berou
+za stará hned. Jinak je starý jen záznam z commitu. Otevřený sprint bez Výchozího commitu
+a Průběhu zadání `-Update` odmítne: dokonči ho starými nástroji.
 
 | Odkud | Co | Kam |
 |---|---|---|

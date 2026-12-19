@@ -13,7 +13,7 @@
 | **Souvislosti** | [[SOUVISLOSTI]] |
 
 <!-- Kapitola, která se návrhu netýká, se nemaže: napíše se „netýká se“ a jednou větou proč.
-Na REQ a GAP se odkazuje číslem a položkou (REQ-00083 FR-2), text se mezi záznamy neopisuje.
+Na REQ a GAP se odkazuje číslem a položkou (REQ-RL-00083 FR-2), text se mezi záznamy neopisuje.
 Schválená specifikace se mění jen se zvýšením Verze a řádkem v historii změn; změna obsahu ji vrací do stavu „k připomínkám“. -->
 
 ## 1. Shrnutí

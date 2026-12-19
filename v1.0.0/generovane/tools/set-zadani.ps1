@@ -16,22 +16,26 @@ tenhle skript — ne až na konci. Zápis po zadáních má dva důvody:
 Opakované volání nad hotovým zadáním je oprava po regresi z plného ověření: commit se připíše.
 
 Jeden commit za zadání (BACKLOG 57): u `hotovo` musí commit existovat a první řádek jeho zprávy
-začínat `Z-NNN: ` (bez slova oprava). Zadání, které už commit má (oprava po regresi, zadání vrácené
-po revizi), přijme i opravu `Z-NNN: oprava …`, nebo společnou `Z-031, Z-032: oprava …`.
+začínat `Z-RL-031: ` (bez slova oprava). Zadání, které už commit má (oprava po regresi, zadání vrácené
+po revizi), přijme i opravu `Z-RL-031: oprava …`, nebo společnou `Z-RL-031, Z-RL-032: oprava …`.
+Starší zadání bez prefixu (`Z-031`) má commity starého tvaru.
+
+Zadání se zapisuje do otevřeného sprintu autora z identity klonu (sprint bez prefixu patří vlastníkovi).
 
 Nic necommituje.
 
 .EXAMPLE
-.\tools\set-zadani.ps1 -Id Z-031 -Stav hotovo -Commit abc1234 `
+.\tools\set-zadani.ps1 -Id Z-RL-031 -Stav hotovo -Commit abc1234 `
   -Vysledek 'Export do PDF funguje z nabídky i klávesou.' -Overeni 'unit 412/412; e2e "export" 6 OK'
 
 .EXAMPLE
-.\tools\set-zadani.ps1 -Id Z-032 -Stav blokováno -Vysledek 'ESKALACE: zadání neurčuje chování při prázdném dokumentu.'
+.\tools\set-zadani.ps1 -Id Z-RL-032 -Stav blokováno -Vysledek 'ESKALACE: zadání neurčuje chování při prázdném dokumentu.'
 #>
 [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Low')]
 param(
+    # Číslo zadání: Z-RL-031, starší Z-031.
     [Parameter(Mandatory)]
-    [ValidatePattern('^Z-\d{3,}$')]
+    [ValidatePattern('^[^|\r\n]+$')]
     [string] $Id,
 
     [Parameter(Mandatory)]
@@ -59,6 +63,7 @@ $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 . "$PSScriptRoot/rbad-lib.ps1"
 $devDir = Join-Path $repoRoot 'dev'
 $zadaniDir = Join-Path $devDir 'zadani'
+if ($Id -cnotmatch ('^' + (Get-RbadVzorCisla Z) + '$')) { throw "Neplatné číslo zadání '$Id'; tvar je Z-RL-031 (starší Z-031)." }
 
 if ($Stav -eq 'hotovo') {
     if ([string]::IsNullOrWhiteSpace($Commit)) { throw "Stav 'hotovo' vyžaduje -Commit." }
@@ -67,9 +72,9 @@ if ($Stav -eq 'hotovo') {
 
 $zapsano = $false
 Invoke-Serialized -Root $repoRoot -Telo {
-    $aktivni = @(Get-ChildItem -LiteralPath $devDir -Filter 'sprint-*.md' -File)
-    if ($aktivni.Count -ne 1) { throw "Zápis zadání vyžaduje právě jeden otevřený sprint; nalezeno: $($aktivni.Count)." }
-    $sprint = $aktivni[0]
+    $otevreny = Get-RbadOtevrenySprint -Root $repoRoot
+    if ($null -eq $otevreny) { throw 'Zápis zadání vyžaduje otevřený sprint autora; v kořeni dev/ žádný není.' }
+    $sprint = $otevreny.Soubor
     $zaznam = [IO.File]::ReadAllText($sprint.FullName)
     $stavSprintu = Get-RbadPole $zaznam 'Stav'
     if ($stavSprintu -ne 'běží') {
@@ -100,6 +105,10 @@ Invoke-Serialized -Root $repoRoot -Telo {
         if ($null -eq $info) { throw "Commit '$($Commit.Trim())' v repozitáři není; -Commit chce hash commitu zadání." }
         $rozbor = Get-RbadCommitZadani $info.Zprava
         $kratky = $info.Hash.Substring(0, 7)
+        if ($null -ne $rozbor -and $rozbor.Chybny) {
+            throw ("Commit $kratky ('$($info.Zprava)') začíná jako odkaz na zadání, ale tvar neplatí: prefix velkými písmeny " +
+                "a mezera za dvojtečkou ('${Id}: <název zadání>', oprava '${Id}: oprava <co>'). Přejmenuj ho: git commit --amend -m … (u posledního commitu).")
+        }
         $jeZadani = $null -ne $rozbor -and $rozbor.CommitZad -and $rozbor.Zadani[0] -eq $Id
         $jeOprava = $null -ne $rozbor -and $rozbor.Oprava -and $rozbor.Zadani -contains $Id
         if ($null -ne $rozbor -and -not $rozbor.Oprava -and $rozbor.Zadani.Count -gt 1) {
@@ -113,7 +122,7 @@ Invoke-Serialized -Root $repoRoot -Telo {
         }
         if ($maCommit -and -not ($jeZadani -or $jeOprava)) {
             throw ("Commit $kratky ('$($info.Zprava)') nepatří k zadání ${Id}: oprava zadání, které už commit má, se jmenuje " +
-                "'${Id}: oprava <co>' (přes víc zadání 'Z-031, Z-032: oprava <co>'). Přejmenuj ho: git commit --amend -m '${Id}: oprava <co>' (u posledního commitu).")
+                "'${Id}: oprava <co>' (přes víc zadání '${Id}, <další zadání>: oprava <co>'). Přejmenuj ho: git commit --amend -m '${Id}: oprava <co>' (u posledního commitu).")
         }
     }
 
@@ -145,7 +154,7 @@ Invoke-Serialized -Root $repoRoot -Telo {
         throw
     }
     $script:zapsano = $true
-    $script:zbyva = @([regex]::Matches($novyZaznam, '(?m)^\|\s*(Z-\d{3,})\s*\|\s*v práci\s*\|') | ForEach-Object { $_.Groups[1].Value })
+    $script:zbyva = @([regex]::Matches($novyZaznam, '(?m)^\|\s*(' + (Get-RbadVzorCisla Z) + ')\s*\|\s*v práci\s*\|') | ForEach-Object { $_.Groups[1].Value })
 }
 
 if ($script:zapsano) {

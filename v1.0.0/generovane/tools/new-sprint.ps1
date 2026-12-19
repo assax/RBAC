@@ -1,14 +1,16 @@
 ﻿# RBAD v{{RBAD_VERZE}} — procesní skript. Needituj v projektu, oprav v {{RBAD_CESTA}}.
 <#
 .SYNOPSIS
-Založí sprint nad dávkou zadání Z-NNN: záznam, řádek v SPRINTY.md, zadání na „v práci“
+Založí sprint nad dávkou zadání Z-RL-NNN: záznam, řádek v SPRINTY.md, zadání na „v práci“
 a jejich zdrojové záznamy evidence na „realizuje se“ / „řeší se“.
 
 .DESCRIPTION
 Sprint zakládá ARCH těsně před GO, tedy před spuštěním subagenta `rbad-dev`. Platí:
 
-- **Rozsah jsou jen zadání Z-NNN.** Bez zadání sprint nevznikne (BACKLOG 36.6). Čísla zadání
-  i sprintů mají tři a víc číslic.
+- **Rozsah jsou jen zadání** (`Z-RL-031`, starší `Z-031`). Bez zadání sprint nevznikne (BACKLOG 36.6).
+  Čísla zadání i sprintů mají tři a víc číslic.
+- **Číslo sprintu nese prefix autora** z identity klonu (`RL-001`, soubor `dev/sprint-RL-001-….md`)
+  a každý autor čísluje svou řadu od 1; bez identity nástroj sprint nezaloží a řekne, jak ji založit.
 - **Sprint je dávka zadání** (BACKLOG 41): běžně všechna připravená, nejvýš {{SPRINT_MAX}}.
   Pořadí v -Scope je pořadí práce. Sprint nad jediným zadáním je výjimka na výslovný pokyn
   autora a vyžaduje -Jedine, aby nevznikl omylem.
@@ -21,7 +23,8 @@ Sprint zakládá ARCH těsně před GO, tedy před spuštěním subagenta `rbad-
 - Zdrojové záznamy se přepnou na `realizuje se` (`REQ`, `SPEC`), nebo `řeší se` (`BUG`, `GAP`).
 - Záznam sprintu nese **Výchozí commit** (`HEAD` při založení); od něj se počítá rozsah revize.
 - -Cil je volitelné téma dávky; bez něj se do záznamu zapíše seznam zadání.
-- Nejvýš jeden otevřený sprint (`běží` nebo `odevzdáno`). Zadání v rozsahu se přepnou na `v práci`
+- Nejvýš jeden otevřený sprint (`běží` nebo `odevzdáno`) **na autora**; otevřený sprint jiného autora
+  nevadí a starý sprint bez prefixu patří vlastníkovi projektu. Zadání v rozsahu se přepnou na `v práci`
   a registr zadání se hned srovná (`sync-zadani.ps1`), aby se nerozešel se zadáními (BACKLOG 33).
 
 **Opravy po revizi** (`dev/revize/README.md` § Zařazení nálezů) dělá ARCH nad odevzdaným sprintem:
@@ -42,17 +45,17 @@ Sprint zakládá ARCH těsně před GO, tedy před spuštěním subagenta `rbad-
 Pak ARCH obnoví téhož subagenta (`SendMessage`); když už neexistuje, nový naváže podle *Průběhu zadání*.
 
 .EXAMPLE
-.\tools\new-sprint.ps1 -Title 'Exporty a tisk' -Scope 'Z-031, Z-032, Z-034, Z-035' -Model 'sonnet / medium'
+.\tools\new-sprint.ps1 -Title 'Exporty a tisk' -Scope 'Z-RL-031, Z-RL-032, Z-RL-034, Z-RL-035' -Model 'sonnet / medium'
 
 .EXAMPLE
-.\tools\new-sprint.ps1 -Title 'Export do PDF' -Scope 'Z-031' -Jedine `
+.\tools\new-sprint.ps1 -Title 'Export do PDF' -Scope 'Z-RL-031' -Jedine `
   -Cil 'Dokument jde uložit jako PDF se stejným vzhledem jako náhled.'
 
 .EXAMPLE
-.\tools\new-sprint.ps1 -Pridat 'Z-036' -Nalez 'R-004 N1'
+.\tools\new-sprint.ps1 -Pridat 'Z-RL-036' -Nalez 'R-RL-004 N1'
 
 .EXAMPLE
-.\tools\new-sprint.ps1 -Vratit 'Z-036' -Nalez 'R-004 N1' -Duvod 'Reprodukce pořád projde: export bez oprávnění zapíše soubor.'
+.\tools\new-sprint.ps1 -Vratit 'Z-RL-036' -Nalez 'R-RL-004 N1' -Duvod 'Reprodukce pořád projde: export bez oprávnění zapíše soubor.'
 #>
 [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Low', DefaultParameterSetName = 'Zalozit')]
 param(
@@ -66,9 +69,9 @@ param(
     [ValidatePattern('^[^|\r\n]*$')]
     [string] $Cil,
 
-    # Zadání v pořadí, v jakém se mají dělat: 'Z-031, Z-032, Z-034'.
+    # Zadání v pořadí, v jakém se mají dělat: 'Z-RL-031, Z-RL-032, Z-RL-034'.
     [Parameter(Mandatory, ParameterSetName = 'Zalozit')]
-    [ValidatePattern('^\s*Z-\d{3,}(\s*,\s*Z-\d{3,})*\s*$')]
+    [ValidatePattern('^[^|\r\n]+$')]
     [string] $Scope,
 
     # Model subagenta, který sprint provede, případně i úsilí.
@@ -85,21 +88,22 @@ param(
     [ValidateRange(1, 99)]
     [int] $Max = {{SPRINT_MAX}},
 
-    # Opravná zadání do odevzdaného sprintu (oprava nálezů revize): 'Z-036, Z-037'.
+    # Opravná zadání do odevzdaného sprintu (oprava nálezů revize): 'Z-RL-036, Z-RL-037'.
     [Parameter(Mandatory, ParameterSetName = 'Pridat')]
-    [ValidatePattern('^\s*Z-\d{3,}(\s*,\s*Z-\d{3,})*\s*$')]
+    [ValidatePattern('^[^|\r\n]+$')]
     [string] $Pridat,
 
-    # Nález platné revize tohoto sprintu, který opravná zadání opravují: 'R-004 N1' nebo 'R-004 N1, N3'.
-    # Povinný u -Pridat a u -Vratit po revizi; nástroj ho chce sám s vysvětlením, ne výzvou PowerShellu.
+    # Nález platné revize tohoto sprintu, který opravná zadání opravují: 'R-RL-004 N1' nebo 'R-RL-004 N1, N3'
+    # (starší revize 'R-004 N1'). Povinný u -Pridat a u -Vratit po revizi; nástroj ho chce sám
+    # s vysvětlením, ne výzvou PowerShellu.
     [Parameter(ParameterSetName = 'Pridat')]
     [Parameter(ParameterSetName = 'Vratit')]
-    [ValidatePattern('^\s*R-\d{3,}\s+N\d+(\s*,\s*N\d+)*\s*$')]
+    [ValidatePattern('^[^|\r\n]*$')]
     [string] $Nalez,
 
     # Zadání odevzdaného sprintu, jehož oprava neprošla reprodukcí.
     [Parameter(Mandatory, ParameterSetName = 'Vratit')]
-    [ValidatePattern('^\s*Z-\d{3,}(\s*,\s*Z-\d{3,})*\s*$')]
+    [ValidatePattern('^[^|\r\n]+$')]
     [string] $Vratit,
 
     [Parameter(Mandatory, ParameterSetName = 'Vratit')]
@@ -113,6 +117,19 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 . "$PSScriptRoot/rbad-lib.ps1"
+$rezim = $PSCmdlet.ParameterSetName
+# Nové číslo sprintu nese prefix autora; bez identity klonu sprint nevznikne.
+$prefix = if ($rezim -eq 'Zalozit') { Get-RbadPrefix -Root $repoRoot } else { $null }
+$vzorZ = Get-RbadVzorCisla Z
+$vzorSeznamuZ = "^\s*$vzorZ(\s*,\s*$vzorZ)*\s*$"
+foreach ($par in @(@('Scope', $Scope), @('Pridat', $Pridat), @('Vratit', $Vratit))) {
+    if ($PSBoundParameters.ContainsKey($par[0]) -and $par[1] -cnotmatch $vzorSeznamuZ) {
+        throw "-$($par[0]) '$($par[1])' nemá tvar 'Z-RL-031, Z-RL-032' (starší zadání Z-031)."
+    }
+}
+if ($Nalez -and $Nalez -cnotmatch ('^\s*' + (Get-RbadVzorCisla R) + '\s+N\d+(\s*,\s*N\d+)*\s*$')) {
+    throw "-Nalez '$Nalez' nemá tvar 'R-RL-004 N1' nebo 'R-RL-004 N1, N3' (starší revize R-004)."
+}
 $devDir = Join-Path $repoRoot 'dev'
 $archiveDir = Join-Path $devDir 'sprinty'
 $indexPath = Join-Path $devDir 'SPRINTY.md'
@@ -129,9 +146,14 @@ if ([IO.Path]::GetFullPath($gitRoot.Trim()) -ne $repoRoot.TrimEnd('\', '/')) {
     throw "Nástroj musí běžet v kořeni vlastního repozitáře: $repoRoot"
 }
 
+# Sprint si pamatuje výchozí commit z HEAD a uzávěrka pushuje pracovní větev z identity: sprint se
+# zakládá i mění jen na ní (R-005 N6).
+$chybaVetve = Get-RbadChybaVetve -Root $repoRoot -Akce 'Sprint'
+if ($chybaVetve) { throw $chybaVetve }
+
 $rezim = $PSCmdlet.ParameterSetName
 $utf8 = [Text.UTF8Encoding]::new($false)
-$casTed = (Get-Date).ToString('yyyy-MM-dd HH:mm')
+$casTed = Format-RbadCas
 
 function Add-DoOddilu {
     # Připíše řádky na konec oddílu `## Název` záznamu sprintu; zástupné „- žádné“ nahradí.
@@ -154,9 +176,9 @@ function Get-OdevzdanySprint {
     # Otevřený sprint ve stavu odevzdáno a jeho řádek v přehledu; jinak selže s vysvětlením.
     param([string] $Akce)
     $s = Get-RbadOtevrenySprint -Root $repoRoot
-    if ($null -eq $s) { throw "$Akce jde jen do otevřeného sprintu; v kořeni dev/ žádný není." }
+    if ($null -eq $s) { throw "$Akce jde jen do otevřeného sprintu autora; v kořeni dev/ žádný není." }
     $ix = [IO.File]::ReadAllText($indexPath)
-    $radky = [regex]::Matches($ix, "(?m)^\|\s*$($s.Cislo)\s*\|.*$")
+    $radky = [regex]::Matches($ix, "(?m)^\|\s*$([regex]::Escape($s.Cislo))\s*\|.*$")
     if ($radky.Count -ne 1) { throw "V dev/SPRINTY.md není právě jeden řádek sprintu $($s.Cislo)." }
     $sloupce = @($radky[0].Value.TrimEnd("`r").Split('|') | ForEach-Object { $_.Trim() })
     if ($s.Stav -ne 'odevzdáno' -or $sloupce[6] -ne 'odevzdáno') {
@@ -164,14 +186,14 @@ function Get-OdevzdanySprint {
             'Do běžícího sprintu se zadání nepřidávají: subagent pracuje podle dávky, kterou dostal.')
     }
     return [pscustomobject]@{ Sprint = $s; Index = $ix; Radek = $radky[0]; Sloupce = $sloupce
-        Ids = @([regex]::Matches($sloupce[8], 'Z-\d{3,}') | ForEach-Object Value) }
+        Ids = @([regex]::Matches($sloupce[8], "\b$vzorZ") | ForEach-Object Value) }
 }
 
 function ConvertTo-Vazba {
-    # Hodnotu -Nalez ('R-004 N1,N3') převede na kanonickou vazbu 'R-004 N1, N3'; prázdnou nechá prázdnou.
+    # Hodnotu -Nalez ('R-RL-004 N1,N3') převede na kanonickou vazbu 'R-RL-004 N1, N3'; prázdnou nechá prázdnou.
     param([string] $Hodnota)
     if ([string]::IsNullOrWhiteSpace($Hodnota)) { return '' }
-    $m = [regex]::Match($Hodnota, '^\s*(R-\d{3,})\s+(.*?)\s*$')
+    $m = [regex]::Match($Hodnota, '^\s*(' + (Get-RbadVzorCisla R) + ')\s+(.*?)\s*$')
     $cisla = @([regex]::Matches($m.Groups[2].Value, 'N\d+') | ForEach-Object Value | Select-Object -Unique)
     return "$($m.Groups[1].Value) $($cisla -join ', ')"
 }
@@ -186,7 +208,7 @@ function Set-RadekPrehledu {
 # --- -Vratit: oprava neprošla reprodukcí -------------------------------------------
 if ($rezim -eq 'Vratit') {
     $kolOprav = {{KOL_OPRAV}}
-    $vratit = @([regex]::Matches($Vratit, 'Z-\d{3,}') | ForEach-Object Value | Select-Object -Unique)
+    $vratit = @([regex]::Matches($Vratit, "\b$vzorZ") | ForEach-Object Value | Select-Object -Unique)
     $vazba = ConvertTo-Vazba $Nalez
     if (-not $PSCmdlet.ShouldProcess("zadání $($vratit -join ', ')", 'Vrátit do práce')) { exit 0 }
     Invoke-Serialized -Root $repoRoot -Telo {
@@ -195,9 +217,9 @@ if ($rezim -eq 'Vratit') {
         # Po revizi vrací -Vratit jen zadání, jehož oprava nálezu neprošla reprodukcí, a chce vazbu
         # na ten nález (R-003 N8). Bez ní by se do sprintu vrátila práce, kterou žádná revize neviděla,
         # a close-sprint by další odevzdání vzal jako opravy nálezů.
-        $poRevizi = [string] (Get-RbadPole $zaznam 'Revize') -match '^R-\d+, odevzdání \d+, '
+        $poRevizi = [string] (Get-RbadPole $zaznam 'Revize') -match ('^' + (Get-RbadVzorCisla R -MinCislic 1) + ', odevzdání \d+, ')
         if ($poRevizi -and -not $vazba) {
-            throw ("Sprint $($k.Sprint.Cislo) má revizi; -Vratit po ní chce -Nalez 'R-NNN Nk' (nález, jehož oprava " +
+            throw ("Sprint $($k.Sprint.Cislo) má revizi; -Vratit po ní chce -Nalez 'R-RL-NNN Nk' (nález, jehož oprava " +
                 'neprošla reprodukcí). Drobnost z převzetí, která není nálezem revize, zapiš do evidence ' +
                 '(new-zaznam.ps1 -Druh bug|gap), nebo před uzavřením pusť novou revizi.')
         }
@@ -262,7 +284,7 @@ if ($rezim -eq 'Vratit') {
 # --- zadání v rozsahu -----------------------------------------------------
 $rozsahZadani = if ($rezim -eq 'Pridat') { $Pridat } else { $Scope }
 $povoleneStavy = if ($rezim -eq 'Pridat') { @('čeká', 'blokováno') } else { @('čeká', 'v práci', 'blokováno') }
-$ids = @([regex]::Matches($rozsahZadani, 'Z-\d{3,}') | ForEach-Object Value | Select-Object -Unique)
+$ids = @([regex]::Matches($rozsahZadani, "\b$vzorZ") | ForEach-Object Value | Select-Object -Unique)
 
 function Read-ZadaniRozsahu {
     # Načte a ověří hlavičky zadání v rozsahu (stav, Ověření) a vrátí je i s textem. Volá se před
@@ -296,8 +318,8 @@ if ($Jedine -and $ids.Count -ne 1) { throw '-Jedine platí jen pro sprint s jedn
 if ($rezim -eq 'Zalozit' -and $ids.Count -eq 1 -and -not $Jedine) {
     $dalsi = @(Get-ChildItem -LiteralPath $zadaniDir -Filter 'Z-*.md' -File |
         Where-Object { $_.Name -notlike "$($ids[0])-*" -and (Get-RbadPole ([IO.File]::ReadAllText($_.FullName)) 'Stav') -eq 'čeká' } |
-        ForEach-Object { [regex]::Match($_.Name, '^Z-\d{3,}').Value } |
-        Sort-Object { Get-RbadCisloZ $_ })
+        ForEach-Object { [regex]::Match($_.Name, "^$vzorZ").Value })
+    $dalsi = @(Get-RbadSerazene $dalsi { param($id) Get-RbadRazeni Z $id })
     $napoveda = if ($dalsi.Count) { " Ve stavu 'čeká' jsou ještě: $($dalsi -join ', ')." } else { '' }
     throw "Sprint je dávka zadání; nad jediným zadáním jde jen na výslovný pokyn autora (-Jedine).$napoveda"
 }
@@ -453,26 +475,35 @@ else {
 Write-Host ''
 
 $index = [IO.File]::ReadAllText($indexPath)
-$openRows = @($index -split "`r?`n" | Where-Object { $_ -match '^\|\s*\d{3,}\s*\|.*\|\s*(běží|odevzdáno)\s*\|' })
+# Nejvýš jeden otevřený sprint na autora: sprint jiného autora založení nebrání, starý sprint bez
+# prefixu patří vlastníkovi projektu.
+$vlastnik = Get-RbadVlastnik -Root $repoRoot
+$vzorRadku = '^\|\s*(' + (Get-RbadVzorCisla Sprint) + ')\s*\|'
+$openRows = @($index -split "`r?`n" | Where-Object {
+        $_ -match "$vzorRadku.*\|\s*(běží|odevzdáno)\s*\|" -and
+        (Test-RbadPatriAutorovi (ConvertFrom-RbadCislo Sprint $Matches[1]).Autor $prefix $vlastnik) })
 if ($openRows.Count -gt 0) {
-    throw ("Nelze založit další sprint: v dev/SPRINTY.md je otevřený sprint ('běží' nebo 'odevzdáno'). " +
+    throw ("Nelze založit další sprint: v dev/SPRINTY.md je otevřený sprint autora $prefix ('běží' nebo 'odevzdáno'). " +
         "Odevzdaný sprint čeká na revizi a uzavření (close-sprint.ps1 -Faze uzavreni):`n$($openRows -join "`n")")
 }
-$activeRecords = @(Get-ChildItem -LiteralPath $devDir -Filter 'sprint-*.md' -File)
+$activeRecords = @(Get-RbadOtevreneSprinty -Root $repoRoot | Where-Object { Test-RbadPatriAutorovi $_.Autor $prefix $vlastnik })
 if ($activeRecords.Count -gt 0) {
-    throw "Nelze založit další sprint: v kořeni dev/ už existuje aktivní záznam:`n$($activeRecords.Name -join "`n")"
+    throw "Nelze založit další sprint: v kořeni dev/ už existuje aktivní záznam autora ${prefix}:`n$(($activeRecords | ForEach-Object { $_.Soubor.Name }) -join "`n")"
 }
-$archivedRecords = @(Get-ChildItem -LiteralPath $archiveDir -Filter 'sprint-*.md' -File)
 
-$numbers = [Collections.Generic.List[long]]::new()
-$index -split "`r?`n" | ForEach-Object { if ($_ -match '^\|\s*(\d{3,})\s*\|') { $numbers.Add([long] $Matches[1]) } }
-foreach ($record in $archivedRecords) { if ($record.Name -match '^sprint-(\d{3,})-') { $numbers.Add([long] $Matches[1]) } }
-$next = if ($numbers.Count -eq 0) { 1 } else { ($numbers | Measure-Object -Maximum).Maximum + 1 }
-
-$number = ([long] $next).ToString('000')
+# Další číslo v řadě autora: řádky přehledu, otevřené záznamy i archiv.
+$jmenaSprintu = [Collections.Generic.List[string]]::new()
+$index -split "`r?`n" | ForEach-Object { if ($_ -match $vzorRadku) { $jmenaSprintu.Add($Matches[1]) } }
+foreach ($slozka in @($devDir, $archiveDir)) {
+    foreach ($record in @(Get-ChildItem -LiteralPath $slozka -Filter 'sprint-*.md' -File)) {
+        $c = ConvertFrom-RbadSprintSoubor $record.Name
+        if ($null -ne $c) { $jmenaSprintu.Add($c.Text) }
+    }
+}
+$number = Format-RbadCislo Sprint $prefix (Get-RbadDalsiCisloAutora -Druh Sprint -Autor $prefix -Jmena $jmenaSprintu.ToArray())
 $now = Get-Date
-$started = $now.ToString('yyyy-MM-dd HH:mm')
-$fileName = "sprint-$number-$($now.ToString('yyyy-MM-dd'))-$(ConvertTo-RbadSlug $Title).md"
+$started = Format-RbadCas -Cas $now
+$fileName = "sprint-$number-$(Format-RbadCas 'yyyy-MM-dd' $now)-$(ConvertTo-RbadSlug $Title).md"
 $recordPath = Join-Path $devDir $fileName
 
 $modelValue = if ([string]::IsNullOrWhiteSpace($Model)) { 'neuvedeno' } else { $Model.Trim() }

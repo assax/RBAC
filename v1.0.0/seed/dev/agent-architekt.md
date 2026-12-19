@@ -2,6 +2,7 @@
 
 > **Do tohoto souboru píše jen `ARCH`.** Je to jeho paměť mimo kontext: po vyčištění session
 > začíná čtením tohohle souboru. Status je **delta, ne archiv** — historie patří do evidence a gitu.
+> Každý autor má svůj soubor `dev/agent-architekt-<PREFIX>.md`; stav ARCH jiného autora se nečte.
 
 | | |
 |---|---|

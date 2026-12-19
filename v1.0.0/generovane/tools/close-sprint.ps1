@@ -33,12 +33,20 @@ nálezů P1 v témže sprintu (`new-sprint.ps1 -Pridat`, `-Vratit`).
 - žádné zadání sprintu není `v práci`.
 
 Pak záznam dostane konec, délku a stav `hotovo`, přesune se do `dev/sprinty/` a registr zadání se srovná.
-Na konci vypíše dva příkazy pro ARCH: commit uzávěrky (`Sprint NNN: uzavřeno`) s cestami, které
-uzavření změnilo, a `git push origin <vývojová větev>` (jedno uzavření sprintu = jeden push).
+Na konci vypíše dva příkazy pro ARCH: commit uzávěrky (`Sprint RL-001: uzavřeno`) s cestami, které
+uzavření změnilo, a `git push origin <pracovní větev>` (jedno uzavření sprintu = jeden push). Pracovní
+větev je z identity klonu (`dev/.rbad.local.json`), bez ní vývojová větev z manifestu.
 
-Odevzdání (`hotovo`) navíc ověří **jeden commit za zadání** v rozsahu od Výchozího commitu po HEAD:
+Nástroj pracuje s otevřeným sprintem autora z identity klonu; starý sprint bez prefixu patří
+vlastníkovi projektu a dokončí se starým tvarem (`Sprint 010: uzavřeno`).
+
+Odevzdání (`hotovo`) navíc ověří **jeden commit za zadání** v rozsahu od Výchozího commitu po HEAD
+(jen první rodičovská linie: commity, které do pracovní větve přinesl merge, sprint nevytvořil):
 každé hotové zadání má právě jeden commit `Z-NNN: …` bez slova oprava, Průběh zadání nese ten
-commit (případně s opravami) a každý commit `…: oprava` jmenuje jen zadání tohoto sprintu.
+commit (případně s opravami), každý commit `…: oprava` jmenuje jen zadání tohoto sprintu a žádná
+zpráva nezačíná odkazem na zadání v chybném tvaru (`Z-rl-001: …`, `Z-RL-001:oprava`).
+
+Uzavření chce vybranou pracovní větev autora z identity klonu: na ni patří uzávěrka i push.
 
 Nic necommituje ani neodesílá.
 
@@ -99,7 +107,7 @@ $zadaniDir = Join-Path $devDir 'zadani'
 $ulomkyDir = Join-Path $devDir 'changelog/nevydano'
 $citaceNastaveni = '{{CITACE}}'
 $culture = [Globalization.CultureInfo]::InvariantCulture
-$endText = (Get-Date).ToString('yyyy-MM-dd HH:mm')
+$endText = Format-RbadCas
 $utf8 = [Text.UTF8Encoding]::new($false)
 
 if (-not (Test-Path -LiteralPath $indexPath -PathType Leaf)) { throw "Chybí přehled sprintů: $indexPath" }
@@ -118,17 +126,19 @@ else {
 }
 
 # --- otevřený sprint a jeho řádek v přehledu ---------------------------------
+# Otevřený sprint autora z identity klonu; starý sprint bez prefixu patří vlastníkovi projektu.
 $sprint = Get-RbadOtevrenySprint -Root $repoRoot
-if ($null -eq $sprint) { throw 'Žádný otevřený sprint v kořeni dev/.' }
+if ($null -eq $sprint) { throw 'Žádný otevřený sprint autora v kořeni dev/.' }
 $active = $sprint.Soubor
 $number = $sprint.Cislo
 $record = $sprint.Text
+$vzorZ = Get-RbadVzorCisla Z
 $index = [IO.File]::ReadAllText($indexPath)
-$rowMatches = [regex]::Matches($index, "(?m)^\|\s*$number\s*\|.*$")
-if ($rowMatches.Count -ne 1) { throw "V dev/SPRINTY.md není právě jeden řádek sprintu $number." }
+$rowMatches = [regex]::Matches($index, "(?m)^\|\s*$([regex]::Escape($number))\s*\|.*$")
+if ($rowMatches.Count -ne 1) { throw "V dev/SPRINTY.md není právě jeden řádek sprintu $number (po sloučení větví ho srovná tools/sync-prehledy.ps1)." }
 $columns = @($rowMatches[0].Value.TrimEnd("`r").Split('|') | ForEach-Object { $_.Trim() })
 if ($columns.Count -lt 11) { throw "Řádek sprintu $number v dev/SPRINTY.md nemá očekávané sloupce." }
-$ids = @([regex]::Matches($columns[8], 'Z-\d{3,}') | ForEach-Object Value | Select-Object -Unique)
+$ids = @([regex]::Matches($columns[8], "\b$vzorZ") | ForEach-Object Value | Select-Object -Unique)
 
 function Set-Radek {
     # Nový text přehledu s upraveným řádkem sprintu.
@@ -203,7 +213,10 @@ function Get-RozsahSprintu {
     # Commity sprintu označující zadání, od Výchozího commitu po HEAD. Výchozí commit musí existovat
     # a být předkem HEAD (R-004 N5); celá historie HEAD se bere jen u sprintu, který podle záznamu
     # začal v repozitáři bez commitu. Chybějící nebo poškozené pole je chyba, ne celá historie.
-    $vysledek = [pscustomobject]@{ Chyby = [Collections.Generic.List[string]]::new(); Commity = [Collections.Generic.List[object]]::new(); Odkud = '' }
+    # Jen první rodičovská linie (--first-parent): commity, které do pracovní větve přinesl merge
+    # (aktualizovaný dev s prací vlastníka), sprint nevytvořil a neposuzují se (R-005 N7).
+    # Zpráva, která se o odkaz na zadání pokusí v chybném tvaru, jde do seznamu Chybne (R-005 N11).
+    $vysledek = [pscustomobject]@{ Chyby = [Collections.Generic.List[string]]::new(); Commity = [Collections.Generic.List[object]]::new(); Chybne = [Collections.Generic.List[object]]::new(); Odkud = '' }
     $vychozi = ([string] (Get-RbadPole $record 'Výchozí commit')).Trim()
     $head = Get-RbadHead -Root $repoRoot
     $rozsah = $null
@@ -231,12 +244,16 @@ function Get-RozsahSprintu {
         $rozsah = "$($info.Hash)..HEAD"
     }
     if ($null -ne $rozsah) {
-        $log = (Invoke-RbadGit -Root $repoRoot -Argumenty @('log', '--format=%H%x09%s', $rozsah)).Vystup
+        $log = (Invoke-RbadGit -Root $repoRoot -Argumenty @('log', '--first-parent', '--format=%H%x09%s', $rozsah)).Vystup
         foreach ($radek in ($log -split "`n")) {
             $m = [regex]::Match($radek.TrimEnd("`r"), '^([0-9a-f]{40})\t(.*)$')
             if (-not $m.Success) { continue }
             $rozbor = Get-RbadCommitZadani $m.Groups[2].Value
             if ($null -eq $rozbor) { continue }
+            if ($rozbor.Chybny) {
+                $vysledek.Chybne.Add([pscustomobject]@{ Hash = $m.Groups[1].Value; Zprava = $m.Groups[2].Value })
+                continue
+            }
             $vysledek.Commity.Add([pscustomobject]@{ Hash = $m.Groups[1].Value; Zprava = $m.Groups[2].Value; Rozbor = $rozbor })
         }
     }
@@ -253,6 +270,10 @@ function Get-ChybyCommitu {
     if ($Rozsah.Chyby.Count) { return $Rozsah.Chyby.ToArray() }
     $odkud = $Rozsah.Odkud
     $commity = $Rozsah.Commity
+    foreach ($c in $Rozsah.Chybne) {
+        $chyby.Add(("commit $($c.Hash.Substring(0, 7)) '$($c.Zprava)' začíná jako odkaz na zadání, ale tvar neplatí " +
+            "(prefix velkými písmeny, mezera za dvojtečkou: 'Z-RL-001: <název>', oprava 'Z-RL-001: oprava <co>'); přejmenuj ho"))
+    }
     foreach ($id in $Hotova) {
         $vlastni = @($commity | Where-Object { $_.Rozbor.CommitZad -and $_.Rozbor.Zadani[0] -eq $id })
         if ($vlastni.Count -eq 0) {
@@ -555,6 +576,9 @@ if ($sprint.Stav -ne 'odevzdáno' -or $columns[6] -ne 'odevzdáno') {
     throw ("Sprint $number je '$($sprint.Stav)' (v přehledu '$($columns[6])'); uzavřít jde jen odevzdaný sprint. " +
         'Odevzdání dělá DEV: close-sprint.ps1 -Faze odevzdani.')
 }
+# Uzávěrka vzniká na vybrané větvi a nástroj vypíše push pracovní větve z identity: musí to být táž (R-005 N6).
+$chybaVetve = Get-RbadChybaVetve -Root $repoRoot -Akce "Uzávěrka sprintu $number"
+if ($chybaVetve) { throw $chybaVetve }
 $problemy = [Collections.Generic.List[string]]::new()
 $info = [Collections.Generic.List[string]]::new()
 
@@ -563,29 +587,23 @@ $vPraci = @($zadaniSprintu | Where-Object Stav -eq 'v práci' | ForEach-Object I
 if ($vPraci.Count) { $problemy.Add("zadání $($vPraci -join ', ') je 'v práci'; odevzdání po opravě dělá DEV (close-sprint.ps1 -Faze odevzdani)") }
 
 $poleRevize = [string] (Get-RbadPole $record 'Revize')
-$mRadek = [regex]::Match($poleRevize, '^(R-\d+), odevzdání (\d+), (\S+)$')
+$mRadek = [regex]::Match($poleRevize, '^(' + (Get-RbadVzorCisla R -MinCislic 1) + '), odevzdání (\d+), (\S+)$')
 $zaznamRevize = $null
 if ($PSBoundParameters.ContainsKey('BezRevize')) {
     if ([string]::IsNullOrWhiteSpace($BezRevize)) { throw '-BezRevize chce důvod: proč sprint nepotřebuje revizi.' }
     if ($mRadek.Success) { throw "Sprint má revizi $($mRadek.Groups[1].Value); uzavírá se s ní, ne -BezRevize. Nálezy revize se nezahazují." }
     # Nic neblokuje, jen to dělá viditelným: co se ve sprintu změnilo mimo dev/, koncept a architekturu.
-    $hodnoty = Get-RbadHodnoty -Root $repoRoot
-    $vynechat = @('^dev/')
-    foreach ($klic in @('KONCEPT', 'ARCHITEKTURA', 'CITACE')) {
-        $h = ([string] $hodnoty[$klic]) -replace '\\', '/'
-        if (-not [string]::IsNullOrWhiteSpace($h) -and $h -ne 'vypnuto') { $vynechat += '^' + [regex]::Escape($h.TrimEnd('/')) + '(/|$)' }
-    }
-    $vychozi = [string] (Get-RbadPole $record 'Výchozí commit')
+    # Před MR takový sprint odmítne check-dev.ps1 -PredMR (R-005 N5).
+    $vychozi = ([string] (Get-RbadPole $record 'Výchozí commit')).Trim()
     try {
         $head = Get-RbadHead -Root $repoRoot
         if ($null -ne $head) {
-            $zmenene = if ($vychozi -match '^[0-9a-f]{7,40}$') { (Invoke-RbadGit -Root $repoRoot -Argumenty @('diff', '--name-only', $vychozi, 'HEAD')).Vystup }
-            else { (Invoke-RbadGit -Root $repoRoot -Argumenty @('log', '--name-only', '--format=', 'HEAD')).Vystup }
-            $kod = @($zmenene -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Select-Object -Unique |
-                    Where-Object { $c = $_; @($vynechat | Where-Object { $c -match "(?i)$_" }).Count -eq 0 })
+            $od = if ($vychozi -match '^[0-9a-fA-F]{7,40}$') { $vychozi } else { '' }
+            $kod = @(Get-RbadZmenyKodu -Root $repoRoot -Od $od -Do 'HEAD')
             if ($kod.Count) {
                 Write-Warning "Sprint $number se uzavírá bez revize, ale v jeho rozsahu se změnily soubory mimo dev/, koncept a architekturu:"
                 $kod | ForEach-Object { Write-Warning "  ~ $_" }
+                Write-Warning 'Kontrola před MR (check-dev.ps1 -PredMR) takovou větev odmítne: MR přichází revidovaný.'
             }
             else { $info.Add('V rozsahu sprintu se mimo dev/, koncept a architekturu nic nezměnilo.') }
         }
@@ -620,13 +638,13 @@ else {
             $bezVazby = [Collections.Generic.List[string]]::new()
             $opravy = Get-RbadOddil $record 'Opravy po revizi'
             if ($null -ne $opravy) {
-                foreach ($mP in [regex]::Matches($opravy, '(?m)^- .*?-Pridat (Z-\d{3,}(?:\s*,\s*Z-\d{3,})*)[ \t]*(?:\(([^)\n]*)\))?[ \t]*$')) {
+                foreach ($mP in [regex]::Matches($opravy, "(?m)^- .*?-Pridat ($vzorZ(?:\s*,\s*$vzorZ)*)[ \t]*(?:\(([^)\n]*)\))?[ \t]*$")) {
                     $vazba = $mP.Groups[2].Value
                     $duvod = if ([string]::IsNullOrWhiteSpace($vazba)) { 'bez vazby na nález' }
                     else { Test-RbadVazbaNalezu -Root $repoRoot -Sprint $number -Vazba $vazba }
                     if ($duvod) { $bezVazby.Add("$($mP.Groups[1].Value): $($duvod.TrimEnd('.'))") }
                 }
-                foreach ($mV in [regex]::Matches($opravy, '(?m)^- .*?-Vratit (Z-\d{3,})[ \t]*(?:\(([^)\n]*)\))?')) {
+                foreach ($mV in [regex]::Matches($opravy, "(?m)^- .*?-Vratit ($vzorZ)[ \t]*(?:\(([^)\n]*)\))?")) {
                     $vazba = (($mV.Groups[2].Value -split ';', 2) + @(''))[1].Trim()
                     $mPred = [regex]::Match($vazba, '^před revizí, po odevzdání (\d+)$')
                     if ($mPred.Success -and [int] $mPred.Groups[1].Value -lt $poradi) { continue }
@@ -648,10 +666,8 @@ else {
         $nezarazene = @(Test-RbadNalezyZarazene $rev.Text)
         if ($nezarazene.Count) { $problemy.Add("nálezy revize $($rev.Id) bez řádku v tabulce Zařazení: $($nezarazene -join ', ')") }
         $zarazeni = Get-RbadZarazeni $rev.Text
-        $cislaCitaci = @()
-        if ($citaceNastaveni -ne 'vypnuto' -and (Test-Path -LiteralPath (Join-Path $repoRoot $citaceNastaveni) -PathType Container)) {
-            $cislaCitaci = @(Get-RbadCitace (Join-Path $repoRoot $citaceNastaveni) | ForEach-Object Cislo)
-        }
+        $slozkaCitaci = Join-Path $repoRoot $citaceNastaveni
+        $vzorCitace = '\b' + (Get-RbadVzorCisla C -MinCislic 1)
         foreach ($n in @((Get-RbadNalezy $rev.Text).Nalezy | Where-Object Priorita -eq 'P1')) {
             if (-not $zarazeni.ContainsKey($n.Cislo)) { continue }
             $z = $zarazeni[$n.Cislo]
@@ -662,9 +678,9 @@ else {
                     if ($z.Radek -notmatch '[„"“]') { $problemy.Add("$($rev.Id) $($n.Cislo) [P1]: zamítnutí autorem chce doslovný výrok autora v uvozovkách (projekt má vypnuté citace)") }
                 }
                 else {
-                    $mC = [regex]::Match($z.Radek, 'C-(\d+)')
-                    if (-not $mC.Success -or $cislaCitaci -notcontains [int] $mC.Groups[1].Value) {
-                        $problemy.Add("$($rev.Id) $($n.Cislo) [P1]: zamítnutí autorem chce číslo existující citace C-NNN")
+                    $mC = [regex]::Match($z.Radek, $vzorCitace)
+                    if ($citaceNastaveni -eq 'vypnuto' -or -not $mC.Success -or $null -eq (Find-RbadCitace -Slozka $slozkaCitaci -Id $mC.Value)) {
+                        $problemy.Add("$($rev.Id) $($n.Cislo) [P1]: zamítnutí autorem chce číslo existující citace (C-RL-NNN)")
                     }
                 }
                 continue
@@ -710,15 +726,17 @@ $cestyUzaverky.Add('dev/SPRINTY.md')
 $registrPo = if ([IO.File]::Exists($registrPath)) { [IO.File]::ReadAllText($registrPath) } else { $null }
 if ($registrPo -ne $registrPred) { $cestyUzaverky.Add('dev/zadani/README.md') }
 $cestyText = $cestyUzaverky -join ' '
-# Název větve z manifestu a v jednoduchých uvozovkách: smí obsahovat $ i apostrof (R-004 N6).
-$vetevVyvoj = Get-RbadVetevVyvoj -Root $repoRoot
+# Pracovní větev autora z identity klonu (vlastník dev, další autor např. feature/kk); bez identity
+# vývojová větev z manifestu. V jednoduchých uvozovkách: smí obsahovat $ i apostrof (R-004 N6).
+$identita = Get-RbadIdentita -Root $repoRoot
+$vetevVyvoj = if ($null -ne $identita -and $identita.Vetev) { $identita.Vetev } else { Get-RbadVetevVyvoj -Root $repoRoot }
 $vetevText = if ($null -ne $vetevVyvoj) { ConvertTo-RbadPsLiteral $vetevVyvoj } else { '<vývojová větev z dev/.rbad.json, VETEV_VYVOJ>' }
 
 Write-Host "Uzavřen sprint ${number}: $cil"
 if ($null -ne $zaznamRevize) { Write-Host "Revize: $($zaznamRevize.Id), všechny nálezy zařazené." }
 else { Write-Host "Bez revize: $($BezRevize.Trim())" }
 foreach ($i in $info) { Write-Host $i }
-Write-Host 'Další krok ARCH: commit uzávěrky a push vývojové větve (AGENTS.md § Větve):'
+Write-Host 'Další krok ARCH: commit uzávěrky a push pracovní větve (AGENTS.md § Větve):'
 Write-Host "  git add -A -- $cestyText; git commit -m `"Sprint ${number}: uzavřeno`" -- $cestyText"
 Write-Host "  git push origin $vetevText"
 Write-Host 'Pak převzetí po zadáních (set-mereni.ps1, „Hotovo, když“).'

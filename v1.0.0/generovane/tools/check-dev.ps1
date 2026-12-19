@@ -7,8 +7,16 @@ Zkontroluje mezisouborové invarianty složky dev/.
 Ověří to, co jinak nikdo nehlídá a co by model musel zjišťovat čtením souborů: otevřené sprinty
 a jejich shodu s indexem, duplicitní čísla, stavy zadání a registr, evidenci REQ, BUG, GAP, SPEC
 (složka a pole Stav, jedinečná čísla, schválení a otázky Qn, zdroj čekajících zadání, aktuální
-přehled), citace a délku statusu ARCH. Bez otevřeného sprintu upozorní na commity vývojové větve,
-které nejsou na `origin` (po uzavření sprintu patří push); nic nestahuje.
+přehled), citace a délku statusu ARCH. Bez otevřeného sprintu autora upozorní na commity pracovní
+větve, které nejsou na `origin` (po uzavření sprintu patří push); nic nestahuje.
+
+Víc autorů (BACKLOG 60): každý autor smí mít nejvýš jeden otevřený sprint (starý sprint bez prefixu
+patří vlastníkovi). Když manifest vede autory (`autori`), je chyba nové číslo bez prefixu (takové, které
+nezná HEAD a nepřevedla ho migrace) a prefix, který v `autori` není. S identitou klonu musí manifest
+vést autory a musí existovat stav ARCH a fronta autora. `-PredMR` hlásí chybu, když má autor z identity
+otevřený sprint (MR jde jen po uzavření), když není vybraná jeho pracovní větev a když větev přináší
+jeho sprint uzavřený bez revize, který změnil kód.
+
 Nic neopravuje ani nezapisuje. Končí kódem 1, když najde **chybu**. Upozornění návratový kód
 nemění; s `-Strict` ano.
 
@@ -17,6 +25,9 @@ nemění; s `-Strict` ano.
 
 .EXAMPLE
 .\tools\check-dev.ps1 -Strict
+
+.EXAMPLE
+.\tools\check-dev.ps1 -PredMR
 #>
 [CmdletBinding()]
 param(
@@ -24,7 +35,11 @@ param(
     [int] $StatusLimit = 120,
 
     # Upozornění se počítají jako chyby. Pro CI, kde má být zelená přísná.
-    [switch] $Strict
+    [switch] $Strict,
+
+    # Kontrola před otevřením MR: autor z identity klonu nesmí mít otevřený sprint, musí být na své
+    # pracovní větvi a větev nesmí přinést jeho sprint uzavřený bez revize, který změnil kód.
+    [switch] $PredMR
 )
 
 Set-StrictMode -Version Latest
@@ -32,6 +47,7 @@ $ErrorActionPreference = 'Stop'
 
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 . "$PSScriptRoot/rbad-lib.ps1"
+$vzorZ = Get-RbadVzorCisla Z
 $devDir = Join-Path $repoRoot 'dev'
 $archiveDir = Join-Path $devDir 'sprinty'
 $indexPath = Join-Path $devDir 'SPRINTY.md'
@@ -43,9 +59,54 @@ $varovani = [Collections.Generic.List[string]]::new()
 if (-not (Test-Path -LiteralPath $devDir -PathType Container)) { throw "Chybí složka dev/: $devDir" }
 if (-not (Test-Path -LiteralPath $indexPath -PathType Leaf)) { throw "Chybí přehled sprintů: $indexPath" }
 
+# --- autoři a identita klonu (BACKLOG 60) ------------------------------------
+$identita = $null
+try { $identita = Get-RbadIdentita -Root $repoRoot }
+catch { $chyby.Add($_.Exception.Message) }
+$autori = Get-RbadAutori -Root $repoRoot
+$vlastnik = Get-RbadVlastnik -Root $repoRoot
+# Klon s identitou patří projektu, který autory vede: chybějící nebo prázdné autori (třeba po chybném
+# sloučení manifestu) by vypnulo kontrolu prefixů i vlastníka (R-005 N9). Projekt bez identity
+# (před migrací) se dál kontroluje postaru.
+if ($null -ne $identita -and ($null -eq $autori -or @($autori).Count -eq 0)) {
+    $chyby.Add(("Klon má identitu autora $($identita.Prefix) (dev/.rbad.local.json), ale manifest dev/.rbad.json nevede autory " +
+            '(pole autori chybí nebo je prázdné); bez nich nejde ověřit prefixy ani vlastníka. Obnov manifest z gitu, ' +
+            'nebo autory doplní vlastník: install.ps1 -Target . -Update.'))
+}
+if ($null -ne $autori -and @($autori).Count -gt 0) {
+    foreach ($a in $autori) {
+        if ($a.Prefix -cnotmatch '^[A-Z]{2,4}$') { $chyby.Add("Manifest dev/.rbad.json má v autori neplatný prefix '$($a.Prefix)'; prefix jsou 2–4 velká písmena A-Z.") }
+    }
+    foreach ($g in @($autori | Group-Object Prefix | Where-Object Count -gt 1)) {
+        $chyby.Add("Manifest dev/.rbad.json má v autori prefix $($g.Name) víckrát; prefix se nesmí opakovat.")
+    }
+    $pocetVlastniku = @($autori | Where-Object Vlastnik).Count
+    if ($pocetVlastniku -ne 1) { $chyby.Add("Manifest dev/.rbad.json má v autori $pocetVlastniku vlastníků; vlastník je právě jeden.") }
+    if ($null -ne $identita -and @($autori | Where-Object { $_.Prefix -ceq $identita.Prefix }).Count -eq 0) {
+        $chyby.Add("Prefix $($identita.Prefix) z identity klonu (dev/.rbad.local.json) není v autori manifestu dev/.rbad.json.")
+    }
+}
+# Stav ARCH a fronta autora z identity klonu.
+if ($null -ne $identita) {
+    foreach ($soubor in @("dev/agent-architekt-$($identita.Prefix).md", "dev/zadani/FRONTA-$($identita.Prefix).md")) {
+        if (-not (Test-Path -LiteralPath (Join-Path $repoRoot $soubor) -PathType Leaf)) {
+            $chyby.Add("Chybí $soubor pro autora $($identita.Prefix) z identity klonu; zakládá ho install.ps1 -Autor.")
+        }
+    }
+}
+
+# Klíč autora sprintu: sprint bez prefixu (starý tvar) patří vlastníkovi projektu.
+function Get-KlicAutora {
+    param([AllowEmptyString()] [string] $Autor)
+    if ($Autor) { return $Autor }
+    if ($vlastnik) { return $vlastnik }
+    return ''
+}
+
 # --- sprinty --------------------------------------------------------------
 $index = [IO.File]::ReadAllText($indexPath)
-$radky = @($index -split "`r?`n" | Where-Object { $_ -match '^\|\s*\d{3,}\s*\|' })
+$vzorRadku = '^\|\s*(' + (Get-RbadVzorCisla Sprint) + ')\s*\|'
+$radky = @($index -split "`r?`n" | Where-Object { $_ -match $vzorRadku })
 
 $aktivni = @(Get-ChildItem -LiteralPath $devDir -Filter 'sprint-*.md' -File)
 $archiv = @(
@@ -57,55 +118,121 @@ $archiv = @(
     }
 )
 
-if ($aktivni.Count -gt 1) {
-    $chyby.Add("V kořeni dev/ je $($aktivni.Count) otevřených sprintů, smí být nejvýš jeden: $($aktivni.Name -join ', ')")
+# Otevřené záznamy a řádky přehledu podle autora. Otevřený je sprint, který běží, i odevzdaný sprint,
+# který čeká na revizi a uzavření ARCH; každý autor smí mít nejvýš jeden.
+$otevrene = @(foreach ($a in $aktivni) {
+        $c = ConvertFrom-RbadSprintSoubor $a.Name
+        if ($null -ne $c) { [pscustomobject]@{ Soubor = $a; Cislo = $c.Text; Autor = (Get-KlicAutora $c.Autor) } }
+    })
+$bezi = @($radky | Where-Object { ($_ -split '\|')[6].Trim() -in @('běží', 'odevzdáno') } | ForEach-Object {
+        $cislo = ($_ -split '\|')[1].Trim()
+        [pscustomobject]@{ Radek = $_; Cislo = $cislo; Stav = ($_ -split '\|')[6].Trim(); Autor = (Get-KlicAutora (ConvertFrom-RbadCislo Sprint $cislo).Autor) }
+    })
+$popisAutora = { param([string] $A) if ($A) { " autora $A" } else { '' } }
+foreach ($g in @($otevrene | Group-Object Autor | Where-Object Count -gt 1)) {
+    $chyby.Add("V kořeni dev/ je $($g.Count) otevřených sprintů$(& $popisAutora $g.Name), smí být nejvýš jeden: $(($g.Group | ForEach-Object { $_.Soubor.Name }) -join ', ')")
 }
-
-# Otevřený je sprint, který běží, i odevzdaný sprint, který čeká na revizi a uzavření ARCH.
-$bezi = @($radky | Where-Object { ($_ -split '\|')[6].Trim() -in @('běží', 'odevzdáno') })
-if ($bezi.Count -gt 1) {
-    $chyby.Add("V SPRINTY.md je $($bezi.Count) řádků ve stavu 'běží' nebo 'odevzdáno', otevřený smí být nejvýš jeden.")
+foreach ($g in @($bezi | Group-Object Autor | Where-Object Count -gt 1)) {
+    $chyby.Add("V SPRINTY.md je $($g.Count) řádků ve stavu 'běží' nebo 'odevzdáno'$(& $popisAutora $g.Name), otevřený smí být nejvýš jeden.")
 }
-if ($aktivni.Count -eq 1 -and $bezi.Count -eq 0) {
-    $chyby.Add("Otevřený záznam $($aktivni[0].Name) nemá v SPRINTY.md řádek ve stavu 'běží' ani 'odevzdáno'.")
-}
-if ($aktivni.Count -eq 1 -and $bezi.Count -eq 1) {
-    $stavZaznamu = Get-RbadPole ([IO.File]::ReadAllText($aktivni[0].FullName)) 'Stav'
-    $stavRadku = ($bezi[0] -split '\|')[6].Trim()
-    if ($stavZaznamu -ne $stavRadku) {
-        $chyby.Add("Otevřený sprint $($aktivni[0].Name) má Stav '$stavZaznamu', ale SPRINTY.md hlásí '$stavRadku'. Stav mění jen nástroje sprintu.")
+$sparovane = [Collections.Generic.HashSet[string]]::new()
+foreach ($o in $otevrene) {
+    $radek = @($bezi | Where-Object Cislo -eq $o.Cislo)
+    if ($radek.Count -ge 1) {
+        $null = $sparovane.Add($o.Cislo)
+        $stavZaznamu = Get-RbadPole ([IO.File]::ReadAllText($o.Soubor.FullName)) 'Stav'
+        if ($stavZaznamu -ne $radek[0].Stav) {
+            $chyby.Add("Otevřený sprint $($o.Soubor.Name) má Stav '$stavZaznamu', ale SPRINTY.md hlásí '$($radek[0].Stav)'. Stav mění jen nástroje sprintu.")
+        }
+        continue
+    }
+    $jinyRadek = @($bezi | Where-Object { $_.Autor -eq $o.Autor -and -not ($otevrene.Cislo -contains $_.Cislo) })
+    if ($jinyRadek.Count -ge 1) {
+        $null = $sparovane.Add($jinyRadek[0].Cislo)
+        $chyby.Add("Běžící řádek má číslo $($jinyRadek[0].Cislo), ale otevřený záznam je sprint $($o.Cislo).")
+    }
+    else {
+        $chyby.Add("Otevřený záznam $($o.Soubor.Name) nemá v SPRINTY.md řádek ve stavu 'běží' ani 'odevzdáno'.")
     }
 }
-if ($aktivni.Count -eq 0 -and $bezi.Count -eq 1) {
-    $chyby.Add("SPRINTY.md hlásí běžící sprint, ale v kořeni dev/ žádný otevřený záznam není.")
+foreach ($b in $bezi) {
+    if (-not $sparovane.Contains($b.Cislo)) {
+        $chyby.Add("SPRINTY.md hlásí běžící sprint $($b.Cislo), ale v kořeni dev/ žádný otevřený záznam není.")
+    }
 }
 
-# --- push vývojové větve (AGENTS.md § Větve) --------------------------------
-# Bez otevřeného sprintu má být uzavřený sprint pushnutý. Nic nestahuje: porovná jen to, co o origin
-# git ví. Bez origin nebo bez sledované větve se kontrola tiše přeskočí.
-if ($aktivni.Count -eq 0) {
+# Kontrola před MR (pravidlo 8): autor otevírá MR jen bez otevřeného sprintu svého prefixu.
+if ($PredMR) {
+    if ($null -eq $identita) {
+        $chyby.Add('-PredMR potřebuje identitu autora v klonu (dev/.rbad.local.json): MR otevírá autor svého prefixu.')
+    }
+    else {
+        foreach ($o in @($otevrene | Where-Object { $_.Autor -ceq $identita.Prefix })) {
+            $chyby.Add("Autor $($identita.Prefix) má otevřený sprint $($o.Cislo) ($($o.Soubor.Name)); MR jde otevřít až po jeho uzavření (close-sprint.ps1 -Faze uzavreni).")
+        }
+        # MR jde z pracovní větve autora; jinak by se kontrolovala a pushovala jiná historie (R-005 N6).
+        $chybaVetve = Get-RbadChybaVetve -Root $repoRoot -Akce 'Kontrola před MR'
+        if ($chybaVetve) { $chyby.Add($chybaVetve) }
+        # MR přichází revidovaný (pravidla 8 a 11): sprint autora, který větev přináší a který se uzavřel
+        # bez revize, nesmí měnit kód (R-005 N5). Rozsah jsou sprinty od merge-base s origin/<VETEV_VYVOJ>;
+        # bez origin celá historie.
+        try {
+            $baze = $null
+            $vyvoj = Get-RbadVetevVyvoj -Root $repoRoot
+            if ($null -ne $vyvoj) {
+                $mb = Invoke-RbadGit -Root $repoRoot -Argumenty @('merge-base', 'HEAD', "refs/remotes/origin/$vyvoj") -Tichy
+                if ($mb.Kod -eq 0) { $baze = $mb.Vystup.Trim() }
+            }
+            $prinesene = $null
+            if ($baze) {
+                $prinesene = @((Invoke-RbadGit -Root $repoRoot -Argumenty @('diff', '--name-only', '--diff-filter=A', $baze, 'HEAD', '--', 'dev/sprinty')).Vystup -split "`n" |
+                        ForEach-Object { $_.Trim() } | Where-Object { $_ })
+            }
+            foreach ($soubor in @($archiv)) {
+                $c = ConvertFrom-RbadSprintSoubor $soubor.Name
+                if ($null -eq $c -or -not (Test-RbadPatriAutorovi $c.Autor $identita.Prefix $vlastnik)) { continue }
+                if ($null -ne $prinesene -and $prinesene -notcontains "dev/sprinty/$($soubor.Name)") { continue }
+                $textSprintu = [IO.File]::ReadAllText($soubor.FullName)
+                $revize = [string] (Get-RbadPole $textSprintu 'Revize')
+                if ($revize -notmatch '^bez revize') { continue }
+                $vychozi = ([string] (Get-RbadPole $textSprintu 'Výchozí commit')).Trim()
+                $od = if ($vychozi -match '^[0-9a-fA-F]{7,40}$') { $vychozi } else { '' }
+                $odevzdani = @(Get-RbadOdevzdani $textSprintu)
+                $do = if ($odevzdani.Count -and $odevzdani[-1].Commit -match '^[0-9a-fA-F]{7,40}$') { $odevzdani[-1].Commit } else { 'HEAD' }
+                $kod = @(Get-RbadZmenyKodu -Root $repoRoot -Od $od -Do $do)
+                if ($kod.Count) {
+                    $chyby.Add(("Sprint $($c.Text) ($($soubor.Name)) se uzavřel bez revize ('$revize'), ale změnil kód: $($kod -join ', '). " +
+                            'MR přichází revidovaný (AGENTS.md § Autoři a prefixy, pravidlo 11); bez revize se uzavírá jen sprint, který kód nezměnil.'))
+                }
+            }
+        }
+        catch { $chyby.Add("Revizní stav sprintů větve nejde ověřit: $($_.Exception.Message)") }
+    }
+}
+
+# Otevřený sprint autora z identity; bez identity kterýkoli.
+$otevrenyAutora = @(if ($null -ne $identita) { $otevrene | Where-Object { $_.Autor -ceq $identita.Prefix } } else { $otevrene })
+
+# --- push pracovní větve (AGENTS.md § Větve) --------------------------------
+# Bez otevřeného sprintu autora má být uzavřený sprint pushnutý. Nic nestahuje: porovná jen to, co
+# o origin git ví. Bez origin nebo bez sledované větve se kontrola tiše přeskočí.
+if ($otevrenyAutora.Count -eq 0) {
     try {
-        # Z manifestu: název větve smí obsahovat apostrof i $ (R-004 N6). Bez manifestu se nekontroluje.
-        $vetevVyvoj = Get-RbadVetevVyvoj -Root $repoRoot
+        # Pracovní větev z identity klonu, bez ní vývojová větev z manifestu: název smí obsahovat
+        # apostrof i $ (R-004 N6). Bez obojího se nekontroluje.
+        $vetevVyvoj = if ($null -ne $identita -and $identita.Vetev) { $identita.Vetev } else { Get-RbadVetevVyvoj -Root $repoRoot }
         if ($null -eq $vetevVyvoj) { throw 'bez vývojové větve' }
         $lokalni = Invoke-RbadGit -Root $repoRoot -Argumenty @('rev-parse', '--verify', '-q', "refs/heads/$vetevVyvoj") -Tichy
         $vzdalena = Invoke-RbadGit -Root $repoRoot -Argumenty @('rev-parse', '--verify', '-q', "refs/remotes/origin/$vetevVyvoj") -Tichy
         if ($lokalni.Kod -eq 0 -and $vzdalena.Kod -eq 0) {
             $pocet = Invoke-RbadGit -Root $repoRoot -Argumenty @('rev-list', '--count', "refs/remotes/origin/$vetevVyvoj..refs/heads/$vetevVyvoj") -Tichy
             if ($pocet.Kod -eq 0 -and $pocet.Vystup.Trim() -match '^\d+$' -and [int] $pocet.Vystup.Trim() -gt 0) {
-                $varovani.Add(("Větev $vetevVyvoj má commity, které nejsou na origin/${vetevVyvoj} ($($pocet.Vystup.Trim())), a žádný sprint není otevřený. " +
+                $varovani.Add(("Větev $vetevVyvoj má commity, které nejsou na origin/${vetevVyvoj} ($($pocet.Vystup.Trim())), a žádný sprint autora není otevřený. " +
                         "Po uzavření sprintu patří push: git push origin $(ConvertTo-RbadPsLiteral $vetevVyvoj) (AGENTS.md § Větve)."))
             }
         }
     }
     catch { }
-}
-if ($aktivni.Count -eq 1 -and $bezi.Count -eq 1) {
-    $cisloZaznamu = if ($aktivni[0].Name -match '^sprint-(\d{3,})-') { $Matches[1] } else { $null }
-    $cisloRadku = ($bezi[0] -split '\|')[1].Trim()
-    if ($cisloZaznamu -ne $cisloRadku) {
-        $chyby.Add("Běžící řádek má číslo $cisloRadku, ale otevřený záznam je sprint $cisloZaznamu.")
-    }
 }
 
 # Stav každého řádku indexu musí být známý. Dřív se ověřoval jen počet řádků 'běží',
@@ -145,10 +272,11 @@ function Add-Cislo {
 }
 foreach ($radek in $radky) { Add-Cislo (($radek -split '\|')[1].Trim()) 'SPRINTY.md' }
 foreach ($soubor in @($aktivni) + @($archiv)) {
-    if ($soubor.Name -match '^sprint-(\d{3,})-') { Add-Cislo $Matches[1] $soubor.Name }
-    else { $chyby.Add("Záznam nemá ve jménu aspoň trojmístné číslo: $($soubor.Name)") }
+    $c = ConvertFrom-RbadSprintSoubor $soubor.Name
+    if ($null -ne $c) { Add-Cislo $c.Text $soubor.Name }
+    else { $chyby.Add("Záznam nemá ve jménu aspoň trojmístné číslo (sprint-RL-001-…): $($soubor.Name)") }
 }
-foreach ($cislo in ($cisla.Keys | Sort-Object)) {
+foreach ($cislo in @(Get-RbadSerazene @($cisla.Keys) { param($k) Get-RbadRazeni Sprint $k })) {
     $zdroje = $cisla[$cislo]
     $zaznamy = @($zdroje | Where-Object { $_ -ne 'SPRINTY.md' })
     if ($zaznamy.Count -gt 1) {
@@ -177,7 +305,8 @@ foreach ($radek in $radky) {
 }
 $vIndexu = @($radky | ForEach-Object { ($_ -split '\|')[1].Trim() })
 foreach ($soubor in $archiv) {
-    if ($soubor.Name -match '^sprint-(\d{3,})-' -and $vIndexu -notcontains $Matches[1]) {
+    $c = ConvertFrom-RbadSprintSoubor $soubor.Name
+    if ($null -ne $c -and $vIndexu -notcontains $c.Text) {
         $chyby.Add("Archivní záznam $($soubor.Name) nemá řádek v SPRINTY.md.")
     }
 }
@@ -199,7 +328,7 @@ if ($sloupecStavu -ge 0 -and $sloupecRozsahu -ge 0 -and (Test-Path -LiteralPath 
         if ($bunky.Count -le [Math]::Max($sloupecStavu, $sloupecRozsahu)) { continue }
         if ($bunky[$sloupecStavu].Trim() -ne 'hotovo') { continue }
         $cisloSprintu = $bunky[1].Trim()
-        foreach ($mZ in [regex]::Matches($bunky[$sloupecRozsahu], '\bZ-(\d{3,})\b')) {
+        foreach ($mZ in [regex]::Matches($bunky[$sloupecRozsahu], "\b$vzorZ\b")) {
             $id = $mZ.Value
             $soubor = @(Get-ChildItem -LiteralPath $zadaniDir -Filter "$id-*.md" -File)
             if ($soubor.Count -ne 1) { continue }
@@ -225,14 +354,15 @@ foreach ($a in $aktivni) {
 # Sprint je dávka zadání a každé se uzavírá zvlášť (set-zadani.ps1). Kanonický je stav v hlavičce
 # zadání; tabulka Průběh zadání v záznamu sprintu je jeho otisk, podle kterého naváže nový subagent.
 # Když se rozejdou, navázal by na špatném místě.
-$zadaniOtevreneho = @()
-if ($aktivni.Count -eq 1 -and $bezi.Count -eq 1 -and $sloupecRozsahu -ge 0 -and
-    (Test-Path -LiteralPath $zadaniDir -PathType Container)) {
-    $bunkyBezi = @($bezi[0] -split '\|')
+foreach ($o in $otevrene) {
+    $radekOtevreneho = @($bezi | Where-Object Cislo -eq $o.Cislo)
+    if ($radekOtevreneho.Count -ne 1 -or $sloupecRozsahu -lt 0 -or -not (Test-Path -LiteralPath $zadaniDir -PathType Container)) { continue }
+    $zadaniOtevreneho = @()
+    $bunkyBezi = @($radekOtevreneho[0].Radek -split '\|')
     if ($bunkyBezi.Count -gt $sloupecRozsahu) {
-        $zadaniOtevreneho = @([regex]::Matches($bunkyBezi[$sloupecRozsahu], '\bZ-\d{3,}\b') | ForEach-Object Value | Select-Object -Unique)
+        $zadaniOtevreneho = @([regex]::Matches($bunkyBezi[$sloupecRozsahu], "\b$vzorZ\b") | ForEach-Object Value | Select-Object -Unique)
     }
-    $zaznamOtevreneho = [IO.File]::ReadAllText($aktivni[0].FullName)
+    $zaznamOtevreneho = [IO.File]::ReadAllText($o.Soubor.FullName)
     foreach ($id in $zadaniOtevreneho) {
         $soubor = @(Get-ChildItem -LiteralPath $zadaniDir -Filter "$id-*.md" -File)
         if ($soubor.Count -ne 1) {
@@ -244,7 +374,7 @@ if ($aktivni.Count -eq 1 -and $bezi.Count -eq 1 -and $sloupecRozsahu -ge 0 -and
             $chyby.Add("Zadání $id je v rozsahu otevřeného sprintu, ale hlásí 'čeká'.")
         }
         # Vrácené zadání (new-sprint.ps1 -Vratit) má v tabulce víc řádků; platí poslední.
-        $radkyPrubehu = [regex]::Matches($zaznamOtevreneho, "(?m)^\|\s*$id\s*\|\s*(.*?)\s*\|")
+        $radkyPrubehu = [regex]::Matches($zaznamOtevreneho, "(?m)^\|\s*$([regex]::Escape($id))\s*\|\s*(.*?)\s*\|")
         $radekPrubehu = if ($radkyPrubehu.Count -gt 0) { $radkyPrubehu[$radkyPrubehu.Count - 1] } else { [regex]::Match('', 'x') }
         if ($radekPrubehu.Success -and $stavZ -in @('v práci', 'hotovo', 'blokováno') -and
             $radekPrubehu.Groups[1].Value -ne $stavZ) {
@@ -273,9 +403,9 @@ if (Test-Path -LiteralPath $zadaniDir -PathType Container) {
         if ($radek -match '^\|\s*-+\s*\|') { continue }
         $bunky = @($radek -split '\|')
         if ($bunky.Count -lt 5) { continue }
-        $idMatch = [regex]::Match($radek, '\bZ-(\d{3,})\b')
+        $idMatch = [regex]::Match($radek, "\b$vzorZ\b")
         if (-not $idMatch.Success) { continue }
-        $id = 'Z-' + $idMatch.Groups[1].Value
+        $id = $idMatch.Value
         $stavRegistru = $bunky[4].Trim()
         if (-not $radkyRegistru.ContainsKey($id)) {
             $radkyRegistru[$id] = [Collections.Generic.List[object]]::new()
@@ -286,8 +416,8 @@ if (Test-Path -LiteralPath $zadaniDir -PathType Container) {
     # ID → soubory (duplicitu chytneme dřív, než na ni někdo narazí)
     $podleId = @{}
     foreach ($task in $tasky) {
-        if ($task.Name -notmatch '^(Z-\d{3,})-') {
-            $chyby.Add("Task nemá ve jménu číslo Z-NNN: $($task.Name)")
+        if ($task.Name -cnotmatch "^($vzorZ)-") {
+            $chyby.Add("Task nemá ve jménu číslo Z-RL-NNN (starší Z-NNN): $($task.Name)")
             continue
         }
         $id = $Matches[1]
@@ -295,7 +425,7 @@ if (Test-Path -LiteralPath $zadaniDir -PathType Container) {
         $podleId[$id].Add($task)
     }
 
-    foreach ($id in @($podleId.Keys | Sort-Object)) {
+    foreach ($id in @(Get-RbadSerazene @($podleId.Keys) { param($k) Get-RbadRazeni Z $k })) {
         $soubory = @($podleId[$id])
         if ($soubory.Count -gt 1) {
             $chyby.Add("$id má víc souborů: $(($soubory | Select-Object -ExpandProperty Name) -join ', '). Zadání musí být jednoznačně adresovatelné.")
@@ -358,19 +488,18 @@ if (Test-Path -LiteralPath $zadaniDir -PathType Container) {
     }
 
     # registr zmiňuje task, který neexistuje
-    foreach ($id in @($radkyRegistru.Keys | Sort-Object)) {
+    foreach ($id in @(Get-RbadSerazene @($radkyRegistru.Keys) { param($k) Get-RbadRazeni Z $k })) {
         if (-not $podleId.ContainsKey($id)) {
             $chyby.Add("Seznam v dev/zadani/README.md zmiňuje $id, ale soubor neexistuje.")
         }
     }
 
-    # fronta smí odkazovat jen na existující tasky
-    $frontaPath = Join-Path $zadaniDir 'FRONTA.md'
-    if (Test-Path -LiteralPath $frontaPath -PathType Leaf) {
-        $fronta = [IO.File]::ReadAllText($frontaPath)
-        foreach ($m in [regex]::Matches($fronta, '\bZ-\d{3,}\b')) {
+    # fronta (každého autora, i starší bez prefixu) smí odkazovat jen na existující tasky
+    foreach ($frontaSoubor in @(Get-ChildItem -LiteralPath $zadaniDir -Filter 'FRONTA*.md' -File)) {
+        $fronta = [IO.File]::ReadAllText($frontaSoubor.FullName)
+        foreach ($m in [regex]::Matches($fronta, "\b$vzorZ\b")) {
             if (-not $podleId.ContainsKey($m.Value)) {
-                $chyby.Add("Fronta zmiňuje $($m.Value), ale zadání neexistuje.")
+                $chyby.Add("Fronta $($frontaSoubor.Name) zmiňuje $($m.Value), ale zadání neexistuje.")
             }
         }
     }
@@ -420,16 +549,17 @@ else {
                 $chyby.Add("$($d.Slozka)/$($sl.Name)/ není známá složka stavu; povolené: $($script:RbadStavySlozek -join ', ').")
                 continue
             }
+            $vzorDruhu = Get-RbadVzorCisla $d.Prefix
             foreach ($f in Get-ChildItem -LiteralPath $sl.FullName -File) {
                 if ($f.Name -eq '.gitkeep') { continue }
-                if ($f.Name -notmatch "^$($d.Prefix)-\d{5,}-.+\.md$") {
-                    $chyby.Add("$($d.Slozka)/$($sl.Name)/$($f.Name) nemá tvar $($d.Prefix)-NNNNN-popis.md.")
+                if ($f.Name -notmatch "^$vzorDruhu-.+\.md$") {
+                    $chyby.Add("$($d.Slozka)/$($sl.Name)/$($f.Name) nemá tvar $($d.Prefix)-RL-NNNNN-popis.md (starší $($d.Prefix)-NNNNN-popis.md).")
                 }
             }
             foreach ($p in Get-ChildItem -LiteralPath $sl.FullName -Directory) {
-                $mP = [regex]::Match($p.Name, "^$($d.Prefix)-\d{5,}$")
+                $mP = [regex]::Match($p.Name, "^$vzorDruhu$")
                 if (-not $mP.Success) {
-                    $chyby.Add("$($d.Slozka)/$($sl.Name)/$($p.Name)/ není složka příloh záznamu ($($d.Prefix)-NNNNN/).")
+                    $chyby.Add("$($d.Slozka)/$($sl.Name)/$($p.Name)/ není složka příloh záznamu ($($d.Prefix)-RL-NNNNN/).")
                 }
                 elseif (@(Get-ChildItem -LiteralPath $sl.FullName -Filter "$($p.Name)-*.md" -File).Count -eq 0) {
                     $chyby.Add("$($d.Slozka)/$($sl.Name)/$($p.Name)/ jsou přílohy bez záznamu ve stejné složce; přesouvají se se záznamem.")
@@ -442,11 +572,8 @@ else {
     foreach ($g in @($zaznamy | Group-Object Id | Where-Object Count -gt 1)) {
         $chyby.Add("$($g.Name) je víckrát: $(($g.Group | ForEach-Object { "$($_.Slozka)/$($_.Soubor.Name)" }) -join ', ').")
     }
-    $cislaCitaciEv = @()
     $citaceEvDir = Join-Path $repoRoot '{{CITACE}}'
-    if ('{{CITACE}}' -ne 'vypnuto' -and (Test-Path -LiteralPath $citaceEvDir -PathType Container)) {
-        $cislaCitaciEv = @(Get-RbadCitace $citaceEvDir | ForEach-Object Cislo)
-    }
+    $vzorCitaceEv = '\b' + (Get-RbadVzorCisla C -MinCislic 1)
     foreach ($z in $zaznamy) {
         $d = Get-RbadDruh $z.Druh
         $mapa = Get-RbadStavy $d
@@ -459,8 +586,8 @@ else {
         if ($z.Slozka -in @('odlozeno', 'zamitnuto') -and (Test-RbadPrazdne $z.Duvod)) {
             $chyby.Add("$($z.Id) je ve složce $($z.Slozka)/, ale nemá pole Důvod.")
         }
-        if ($z.Slozka -eq 'realizovano' -and $z.Zadani -notmatch 'Z-\d{3,}|před 1\.0\.0' -and $z.Druh -ne 'gap') {
-            $varovani.Add("$($z.Id) je ukončený bez vazby na zadání Z-NNN.")
+        if ($z.Slozka -eq 'realizovano' -and $z.Zadani -notmatch "$vzorZ|před 1\.0\.0" -and $z.Druh -ne 'gap') {
+            $varovani.Add("$($z.Id) je ukončený bez vazby na zadání Z-RL-NNN.")
         }
         # Schválený záznam: doklad autora a žádná otevřená otázka.
         $schvalenyStav = $null -ne $d.Schvaleny -and (
@@ -471,8 +598,8 @@ else {
                 $chyby.Add("$($z.Id) je '$($z.Stav)', ale pole Schválil nenese citaci ani výrok autora; schválení zapisuje set-stav.ps1.")
             }
             elseif ('{{CITACE}}' -ne 'vypnuto') {
-                $mC = [regex]::Match($z.Schvalil, 'C-(\d+)')
-                if (-not $mC.Success -or $cislaCitaciEv -notcontains [int] $mC.Groups[1].Value) {
+                $mC = [regex]::Match($z.Schvalil, $vzorCitaceEv)
+                if (-not $mC.Success -or $null -eq (Find-RbadCitace -Slozka $citaceEvDir -Id $mC.Value)) {
                     $chyby.Add("$($z.Id) je '$($z.Stav)', ale pole Schválil ('$($z.Schvalil)') neodkazuje na existující citaci C-NNN.")
                 }
             }
@@ -495,7 +622,7 @@ if ((Test-Path -LiteralPath $zadaniDir -PathType Container) -and (Test-Path -Lit
     foreach ($task in @(Get-ChildItem -LiteralPath $zadaniDir -Filter 'Z-*.md' -File)) {
         $obsahZ = [IO.File]::ReadAllText($task.FullName)
         if ((Get-RbadPole $obsahZ 'Stav') -ne 'čeká') { continue }
-        $idZ = [regex]::Match($task.Name, '^Z-\d{3,}').Value
+        $idZ = [regex]::Match($task.Name, "^$vzorZ").Value
         $rozbor = Get-RbadIdZeZdroje ([string] (Get-RbadPole $obsahZ 'Zdroj'))
         $vsechny = @($rozbor.Hlavni) + @($rozbor.Vedlejsi) + @($rozbor.HlavniPuvodni) + @($rozbor.VedlejsiPuvodni)
         if ($vsechny.Count -eq 0) {
@@ -558,16 +685,38 @@ if (Test-Path -LiteralPath $revizeDir -PathType Container) {
 # --- citace ----------------------------------------------------------------
 $citaceDir = Join-Path $repoRoot '{{CITACE}}'
 if ('{{CITACE}}' -ne 'vypnuto' -and (Test-Path -LiteralPath $citaceDir -PathType Container)) {
+    $vzorCitace = '^' + (Get-RbadVzorCisla C) + '\.md$'
     foreach ($f in Get-ChildItem -LiteralPath $citaceDir -File) {
         if ($f.Name -in @('INDEX.md', 'README.md', '.gitkeep')) { continue }
-        if ($f.Name -notmatch '^C-\d{3,}\.md$') {
-            $chyby.Add("{{CITACE}}/$($f.Name) nemá tvar C-NNN.md; citace zapisuje tools/new-citace.ps1.")
+        if ($f.Name -cnotmatch $vzorCitace) {
+            $chyby.Add("{{CITACE}}/$($f.Name) nemá tvar C-RL-NNN.md (starší C-NNN.md); citace zapisuje tools/new-citace.ps1.")
         }
     }
-    $cislaCitaci = @(Get-ChildItem -LiteralPath $citaceDir -Filter 'C-*.md' -File |
-            Where-Object Name -match '^C-(\d+)\.md$' | ForEach-Object { [int] ($_.Name -replace '^C-(\d+)\.md$', '$1') })
+    $cislaCitaci = @(Get-ChildItem -LiteralPath $citaceDir -Filter 'C-*.md' -File | ForEach-Object {
+            $c = ConvertFrom-RbadCislo C $_.Name -Volne
+            if ($null -ne $c -and $_.Name -eq "$($c.Text).md") { $c.Id } })
     foreach ($g in @($cislaCitaci | Group-Object | Where-Object Count -gt 1)) {
         $chyby.Add("Citace $($g.Name) je víckrát (různý počet nul ve jménu).")
+    }
+}
+
+# --- čísla a autoři (BACKLOG 60) ---------------------------------------------
+# Když manifest vede autory (nebo klon má identitu), nese každé nové číslo prefix autora z autori. Číslo
+# bez prefixu smí být jen starý záznam, který zná HEAD, nebo který převedla migrace (manifest prevedena);
+# git index nestačí (R-005 N3). Bez gitu se to nepozná a kontrola se přeskočí.
+if ($null -ne $autori -or $null -ne $identita) {
+    $citaceCesta = if ('{{CITACE}}' -ne 'vypnuto') { '{{CITACE}}' } else { $null }
+    $prefixy = @($autori | Where-Object { $null -ne $_ } | ForEach-Object Prefix)
+    $vGitu = Get-RbadCislaVGitu -Root $repoRoot -Citace $citaceCesta
+    foreach ($x in @(Get-RbadCislaProjektu -Root $repoRoot -Citace $citaceCesta)) {
+        if ($x.Cislo.Autor) {
+            if ($prefixy -cnotcontains $x.Cislo.Autor) {
+                $chyby.Add("$($x.Cislo.Text) ($($x.Cesta)) nese prefix $($x.Cislo.Autor), který není v autori manifestu dev/.rbad.json ($($prefixy -join ', ')).")
+            }
+        }
+        elseif ($null -ne $vGitu -and -not $vGitu.Contains("$($x.Cislo.Druh)|$($x.Cislo.Id)")) {
+            $chyby.Add("$($x.Cislo.Text) ($($x.Cesta)) je nové číslo bez prefixu autora; nové číslo nese prefix (např. $(Format-RbadCislo $x.Cislo.Druh $(if ($null -ne $identita) { $identita.Prefix } else { 'RL' }) 1)), bez prefixu zůstávají jen starší záznamy z commitu (HEAD) nebo převedené migrací.")
+        }
     }
 }
 

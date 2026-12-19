@@ -5,7 +5,7 @@ Složí úlomky změn a sekci [Nevydáno] do nové verze v CHANGELOG.md.
 
 .DESCRIPTION
 Při práci se CHANGELOG.md nečte ani needituje: každý sprint zapíše malý úlomek
-`dev/changelog/nevydano/sprint-NNN.md` (BACKLOG 38.4). Až při vydání tenhle skript:
+`dev/changelog/nevydano/sprint-RL-001.md` (BACKLOG 38.4). Až při vydání tenhle skript:
 
 1. sebere úlomky a případné položky, které už pod `## [Nevydáno]` jsou (projekty z doby před 1.0.0),
 2. seřadí je podle kategorií Přidáno, Změněno, Opraveno, Vývojářské,
@@ -28,7 +28,7 @@ param(
     [string] $Verze,
 
     [ValidatePattern('^\d{4}-\d{2}-\d{2}$')]
-    [string] $Datum = (Get-Date).ToString('yyyy-MM-dd')
+    [string] $Datum = (Get-Date).ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture)
 )
 
 Set-StrictMode -Version Latest
@@ -78,8 +78,11 @@ Invoke-Serialized -Root $repoRoot -Telo {
     foreach ($k in $kategorie) { $podle[$k] = [Collections.Generic.List[string]]::new() }
     Split-Kategorie $m.Groups[1].Value $podle
 
+    # Úlomek sprint-RL-001.md, starší sprint-010.md: podle autora a hodnoty čísla, ne podle textu,
+    # a ordinálně, nezávisle na kultuře (R-005 N13).
     $ulomky = @(if (Test-Path -LiteralPath $ulomkyDir -PathType Container) {
-            Get-ChildItem -LiteralPath $ulomkyDir -Filter '*.md' -File | Sort-Object { Get-RbadCisloZ $_.Name }, Name
+            Get-RbadSerazene @(Get-ChildItem -LiteralPath $ulomkyDir -Filter '*.md' -File) {
+                param($f) (Get-RbadRazeni Sprint ($f.Name -replace '^sprint-', '')) + '|' + $f.Name }
         })
     foreach ($u in $ulomky) { Split-Kategorie ([IO.File]::ReadAllText($u.FullName)) $podle }
 

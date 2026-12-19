@@ -10,8 +10,13 @@ seed soubory, statusy, zadání ani záznamy sprintů se nedotkne.
 Generované soubory nemá v projektu nikdo jako vlastníka – opravují se zde v RBAD
 a do projektu se vrací přegenerováním.
 
+Projekt může mít víc autorů (BACKLOG 60). Každý klon nese identitu autora v necommitovaném
+dev/.rbad.local.json (prefix a pracovní větev); nová čísla nesou prefix autora. Klon bez identity
+potřebuje -Prefix: instalace i -Update bez něj odmítnou a nic nezapíšou. Další autor se do
+existujícího projektu přidá režimem -Autor.
+
 .EXAMPLE
-.\install.ps1 -Target C:\MyWork\_project\novy-projekt -Popis 'Jedna věta o projektu.' `
+.\install.ps1 -Target C:\MyWork\_project\novy-projekt -Prefix RL -Popis 'Jedna věta o projektu.' `
   -Stack 'C# / .NET 9' -Build 'dotnet build' -Test 'dotnet test'
 
 .EXAMPLE
@@ -19,6 +24,9 @@ a do projektu se vrací přegenerováním.
 
 .EXAMPLE
 .\install.ps1 -Target C:\MyWork\_project\novy-projekt -Update -DevModel sonnet -DevEffort high
+
+.EXAMPLE
+.\install.ps1 -Target . -Autor -Prefix KK -Vetev feature/kk
 #>
 [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'Medium')]
 param(
@@ -74,6 +82,17 @@ param(
     [ValidatePattern('^[1-9]\d?$')] [string] $SprintMax,
     [ValidatePattern('^[1-9]\d?$')] [string] $KolOprav,
 
+    # Prefix autora v tomhle klonu (BACKLOG 60): 2–4 velká písmena A-Z, např. RL. Nese ho každé nové
+    # číslo. Povinný, dokud klon nemá identitu dev/.rbad.local.json; pak se jen ověří, že sedí.
+    [string] $Prefix,
+
+    # Pracovní větev autora do identity klonu; bez ní vývojová větev projektu (VETEV_VYVOJ).
+    [string] $Vetev,
+
+    # Nový autor v existujícím projektu: zapíše jen identitu, řádek do autori, stav ARCH a frontu
+    # autora a nainstaluje hook. Generované soubory nepřepisuje.
+    [switch] $Autor,
+
     [switch] $Force
 )
 
@@ -120,6 +139,7 @@ $Generovane = @(
     'tools/set-zadani.ps1',
     'tools/vydani.ps1',
     'tools/sync-zadani.ps1',
+    'tools/sync-prehledy.ps1',
     'tools/check-vlastnictvi.ps1',
     'tools/install-hooks.ps1'
 )
@@ -136,6 +156,24 @@ $SeedRizeneHlavicky = @(
     'dev/zadani/FRONTA.md'
 )
 
+# Stav ARCH a fronta jsou na autora (BACKLOG 60): seed dev/agent-architekt.md a dev/zadani/FRONTA.md
+# se v projektu zakládají jako dev/agent-architekt-<PREFIX>.md a dev/zadani/FRONTA-<PREFIX>.md.
+# Řízenou hlavičku má fronta každého autora; starší fronta bez prefixu dál taky.
+$VzorFronty = '^dev/zadani/FRONTA(-[A-Z]{2,4})?\.md$'
+
+function Test-RizenaHlavicka {
+    param([string] $Relative)
+    return ($Relative -eq 'CHANGELOG.md') -or ($Relative -cmatch $VzorFronty)
+}
+
+function Get-SeedAutora {
+    # Jméno seed souboru v projektu: stav ARCH a fronta dostanou prefix autora, ostatní beze změny.
+    param([string] $Relative, [string] $PrefixAutora)
+    if ($Relative -eq 'dev/agent-architekt.md') { return "dev/agent-architekt-$PrefixAutora.md" }
+    if ($Relative -eq 'dev/zadani/FRONTA.md') { return "dev/zadani/FRONTA-$PrefixAutora.md" }
+    return $Relative
+}
+
 function Get-TextHash {
     # Otisk se počítá z textu s normalizovanými konci řádků. Git na Windows s core.autocrlf
     # převádí při checkoutu LF na CRLF, takže čerstvý klon projektu měl jiný otisk u každého
@@ -148,7 +186,7 @@ function Get-TextHash {
     finally { $sha.Dispose() }
 }
 
-function Get-RBADHead {
+function Get-ProcesniHlava {
     param([string] $Text)
     $index = $Text.IndexOf($Marker)
     if ($index -lt 0) { return $Text }
@@ -350,6 +388,26 @@ function Read-Utf8 {
 }
 
 $targetRoot = [IO.Path]::GetFullPath($Target)
+# Procesní knihovna RBAD (tvary čísel, git, hook, čas); funkce instalátoru výš ji nepotřebují.
+. (Join-Path $RBADRoot 'generovane/tools/rbad-lib.ps1')
+
+# --- prefix autora (BACKLOG 60) -------------------------------------------
+# Kontroluje se dřív, než se cokoli založí: bez identity klonu a bez -Prefix by projekt nedostal
+# autora a první nástroj, který vytváří číslo, by selhal. Nové číslo bez prefixu nevznikne nikdy.
+$identitaRel = 'dev/.rbad.local.json'
+$navodAutora = 'install.ps1 -Target . -Autor -Prefix XX -Vetev <větev>'
+if (-not [string]::IsNullOrWhiteSpace($Prefix)) {
+    $Prefix = $Prefix.Trim()
+    if ($Prefix -cnotmatch '^[A-Z]{2,4}$') {
+        throw "-Prefix '$Prefix' není platný prefix autora: 2–4 velká písmena A-Z (například RL). Nic se nezapsalo."
+    }
+}
+elseif (-not (Test-Path -LiteralPath (Join-Path $targetRoot $identitaRel) -PathType Leaf)) {
+    throw ("Chybí prefix autora: klon nemá identitu $identitaRel a nové číslo bez prefixu nevznikne. " +
+        'Zadej ho (2–4 velká písmena A-Z, například RL): install.ps1 -Target <cíl> -Prefix XX [-Vetev <větev>], ' +
+        "s -Update stejně. Další autor existujícího projektu: $navodAutora. Nic se nezapsalo.")
+}
+
 if (-not (Test-Path -LiteralPath $targetRoot -PathType Container)) {
     if ($Update) { throw "Cílová složka neexistuje: $targetRoot" }
     if ($PSCmdlet.ShouldProcess($targetRoot, 'Vytvořit cílovou složku')) {
@@ -403,11 +461,17 @@ if (Test-Path -LiteralPath $zurnalPath -PathType Leaf) {
 
 $manifestExists = Test-Path -LiteralPath $manifestPath -PathType Leaf
 
+if ($Autor -and $Update) {
+    throw '-Autor přidává autora a generované soubory nepřepisuje; s -Update se nekombinuje. Spusť je zvlášť.'
+}
+if ($Autor -and -not $manifestExists) {
+    throw "-Autor přidává autora do projektu, který už RBAD má, ale $manifestPath chybí. Nový projekt založ bez -Autor (s -Prefix)."
+}
 if ($Update -and -not $manifestExists) {
     throw "V projektu není manifest $manifestPath – nejdřív spusť install bez -Update."
 }
-if (-not $Update -and $manifestExists -and -not $Force) {
-    throw "Projekt už RBAD má (dev/.rbad.json). Použij -Update, nebo -Force pro čistou reinstalaci."
+if (-not $Update -and -not $Autor -and $manifestExists -and -not $Force) {
+    throw "Projekt už RBAD má (dev/.rbad.json). Použij -Update, -Force pro čistou reinstalaci, nebo další autor: $navodAutora."
 }
 
 # Hodnoty: z manifestu (při -Update), přepsané tím, co bylo zadáno na příkazové řádce.
@@ -477,6 +541,72 @@ foreach ($key in $overrides.Keys) {
 # instalace starší než tahle hodnota — bere příkaz testů, který už má.
 if (-not $values.ContainsKey('TEST_PLNY') -or [string]::IsNullOrWhiteSpace($values['TEST_PLNY'])) {
     $values['TEST_PLNY'] = $values['TEST']
+}
+
+# --- identita autora a seznam autorů (BACKLOG 60) -------------------------
+# Identita klonu je necommitovaný dev/.rbad.local.json: prefix autora a jeho pracovní větev. Sdílený
+# manifest vede autory v poli autori; první autor projektu je vlastník. Prefix, který v autori už je,
+# patří jinému autorovi, pokud to není tenhle klon (identita se stejným prefixem).
+$identitaCesta = Join-Path $targetRoot $identitaRel
+$staraIdentita = $null
+if (Test-Path -LiteralPath $identitaCesta -PathType Leaf) {
+    try { $staraIdentita = Read-Utf8 $identitaCesta | ConvertFrom-Json }
+    catch { $staraIdentita = $null }
+}
+$prefixKlonu = ''
+$vetevKlonu = ''
+if ($null -ne $staraIdentita) {
+    if ($staraIdentita.PSObject.Properties.Name -contains 'prefix') { $prefixKlonu = ([string] $staraIdentita.prefix).Trim() }
+    if ($staraIdentita.PSObject.Properties.Name -contains 'vetev') { $vetevKlonu = ([string] $staraIdentita.vetev).Trim() }
+}
+if ($prefixKlonu -cnotmatch '^[A-Z]{2,4}$') { $prefixKlonu = '' }
+if (-not [string]::IsNullOrWhiteSpace($Prefix)) {
+    if ($prefixKlonu -and $prefixKlonu -cne $Prefix) {
+        throw ("Klon už má identitu autora $prefixKlonu ($identitaRel); prefix se v klonu nemění a -Prefix $Prefix nesedí. " +
+            'Nic se nezapsalo.')
+    }
+    $prefixAutora = $Prefix
+}
+elseif ($prefixKlonu) { $prefixAutora = $prefixKlonu }
+else {
+    throw "Identita autora $identitaRel nemá platný prefix (2–4 velká písmena A-Z). Zadej ho: -Prefix XX. Nic se nezapsalo."
+}
+$vetevZadana = -not [string]::IsNullOrWhiteSpace($Vetev)
+$vetevAutora = if ($vetevZadana) { $Vetev.Trim() } elseif ($vetevKlonu) { $vetevKlonu } else { [string] $values['VETEV_VYVOJ'] }
+# Platná identita se nepřepisuje, jen když se mění pracovní větev; prázdná větev v ní znamená
+# vývojovou větev projektu a zůstane tak. Větev se porovnává ordinálně: git rozlišuje feature/kk
+# a Feature/KK (R-005 N6).
+$novaIdentita = $null
+if (-not $prefixKlonu -or ($vetevZadana -and $vetevAutora -cne $vetevKlonu)) {
+    # Jméno větve ověří git: neplatné by nešlo vybrat ani pushnout a kontrola větve by nikdy neprošla.
+    if (-not (Test-RbadJmenoVetve $vetevAutora)) {
+        throw ("Pracovní větev '$vetevAutora' není platné jméno větve gitu (git check-ref-format --branch). " +
+            'Zadej jiné: -Vetev <větev>. Nic se nezapsalo.')
+    }
+    $novaIdentita = ([ordered]@{ prefix = $prefixAutora; vetev = $vetevAutora } | ConvertTo-Json) + "`n"
+}
+
+$autoriSeznam = [Collections.Generic.List[object]]::new()
+if ($null -ne $manifest -and $manifest.PSObject.Properties.Name -contains 'autori' -and $null -ne $manifest.autori) {
+    foreach ($a in @($manifest.autori)) {
+        $autoriSeznam.Add([ordered]@{ prefix = [string] $a.prefix; vlastnik = ($a.vlastnik -eq $true) })
+    }
+}
+$obsazeny = @($autoriSeznam | Where-Object { $_.prefix -ceq $prefixAutora }).Count -gt 0
+# Obsazený prefix přijme jen klon, který už má identitu se stejným prefixem (tam se jen doplní chybějící
+# soubory). -Force to nepřebije: dva klony se stejným prefixem by vyrobily stejná čísla a sdílený
+# manifest by to nepoznal, protože prefix v něm je jen jednou (R-005 N2).
+if ($obsazeny -and $prefixKlonu -cne $prefixAutora) {
+    throw ("Prefix $prefixAutora už v projektu má jiný autor (autori v dev/.rbad.json); dva klony se stejným prefixem " +
+        'by vyrobily stejná čísla. Zvol jiný prefix (2–4 velká písmena A-Z). Nic se nezapsalo.')
+}
+if ($Autor -and $autoriSeznam.Count -eq 0) {
+    throw ('Projekt ještě nevede autory (pole autori v dev/.rbad.json); -Autor přidává dalšího autora k vlastníkovi. ' +
+        'Vlastník nejdřív spustí install.ps1 -Target . -Update -Prefix XX. Nic se nezapsalo.')
+}
+$autorPridan = -not $obsazeny
+if ($autorPridan) {
+    $autoriSeznam.Add([ordered]@{ prefix = $prefixAutora; vlastnik = ($autoriSeznam.Count -eq 0) })
 }
 
 # Cesty k revizorovi (spec 5.12, 6): pořadí určuje autor; cesta, kterou projekt nemá, se nepoužije.
@@ -568,7 +698,7 @@ foreach ($klic in @('CITACE')) {
 
 $values['RBAD_VERZE'] = $RBADVerze
 $values['RBAD_CESTA'] = $RBADRepo
-$values['DATUM'] = (Get-Date).ToString('yyyy-MM-dd')
+$values['DATUM'] = Format-RbadCas 'yyyy-MM-dd'
 
 # --- verze projektu vs. verze této složky ---------------------------------
 # Instalace si drží svoji verzi v manifestu; přechod na jinou je vědomá migrace,
@@ -652,7 +782,8 @@ if ($values['CITACE'] -eq 'vypnuto') {
     $Generovane = @($Generovane | Where-Object { $_ -ne 'tools/new-citace.ps1' })
 }
 
-foreach ($relative in $Generovane) {
+# Nový autor (-Autor) generované soubory nepřepisuje: má je z klonu projektu.
+foreach ($relative in @(if (-not $Autor) { $Generovane })) {
     $source = Join-Path $RBADRoot (Join-Path 'generovane' $relative)
     if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Chybí zdroj RBAD: $source" }
 
@@ -662,7 +793,7 @@ foreach ($relative in $Generovane) {
 
     if ($null -ne $existing -and -not $Force) {
         $known = if ($hashes.ContainsKey($relative)) { $hashes[$relative] } else { $null }
-        $current = Get-TextHash (Get-RBADHead $existing)
+        $current = Get-TextHash (Get-ProcesniHlava $existing)
         if ($null -eq $known) {
             $konflikty.Add("$relative — soubor už existuje a RBAD ho neeviduje")
             continue
@@ -680,7 +811,7 @@ foreach ($relative in $Generovane) {
 
     # Projektový obsah za značkou se zachová.
     if ($null -ne $existing -and $rendered.Contains($Marker) -and $existing.Contains($Marker)) {
-        $rendered = (Get-RBADHead $rendered) + $existing.Substring($existing.IndexOf($Marker))
+        $rendered = (Get-ProcesniHlava $rendered) + $existing.Substring($existing.IndexOf($Marker))
     }
     elseif ($Force -and $null -ne $existing -and $rendered.Contains($Marker) -and
         -not $existing.Contains($Marker) -and -not $hashes.ContainsKey($relative)) {
@@ -707,14 +838,14 @@ if ($konflikty.Count -gt 0) {
 
 # Otisky se počítají z plánu, ne až ze zápisu – plán je to, co se zapíše.
 foreach ($polozka in $plan) {
-    $novyOtisk = Get-TextHash (Get-RBADHead $polozka.Rendered)
+    $novyOtisk = Get-TextHash (Get-ProcesniHlava $polozka.Rendered)
     $staryOtisk = if ($hashes.ContainsKey($polozka.Relative)) { $hashes[$polozka.Relative] } else { $null }
     Add-Predchozi 'generovane' $polozka.Relative $staryOtisk $novyOtisk
     $hashes[$polozka.Relative] = $novyOtisk
 }
 
 # --- seed soubory (jen při instalaci, nikdy se nepřepisují) ---------------
-if (-not $Update) {
+if (-not $Update -and -not $Autor) {
     $seedRoot = Join-Path $RBADRoot 'seed'
 
     # Obsazenost konceptu se zjišťuje JEDNOU, před jakýmkoli zápisem (viz výš). Dokud byl
@@ -747,16 +878,108 @@ if (-not $Update) {
                 continue
             }
         }
+        $relative = Get-SeedAutora $relative $prefixAutora
         $destination = Assert-InsideTarget (Join-Path $targetRoot $relative)
         if (Test-Path -LiteralPath $destination -PathType Leaf) {
             $preskoceno.Add("$relative — už v projektu je, seed se nepřepisuje")
             continue
         }
         $rendered = Expand-Placeholders ([IO.File]::ReadAllText($file.FullName)) $values
-        if ($SeedRizeneHlavicky -contains $relative -and $rendered.Contains($Marker)) {
-            $hlavicky[$relative] = Get-TextHash (Get-RBADHead $rendered)
+        if ((Test-RizenaHlavicka $relative) -and $rendered.Contains($Marker)) {
+            $hlavicky[$relative] = Get-TextHash (Get-ProcesniHlava $rendered)
         }
         $plan.Add(@{ Druh = 'seed'; Relative = $relative; Destination = $destination; Rendered = $rendered })
+    }
+}
+
+# --- stav ARCH a fronta autora (BACKLOG 60) -------------------------------
+# Migrace existujícího projektu: dev/agent-architekt.md a dev/zadani/FRONTA.md dostanou prefix autora,
+# který -Update spouští. Nic jiného se nepřejmenovává a čísla záznamů zůstávají (pravidlo 4).
+# Přejmenování je v pracovním stromu jako nový soubor a smazání starého, ať ho žurnál umí vrátit;
+# git index se nemění a přejmenování git pozná při commitu podle obsahu.
+$prejmenovani = [ordered]@{}
+if ($Update) {
+    foreach ($seedRel in @('dev/agent-architekt.md', 'dev/zadani/FRONTA.md')) {
+        $novyRel = Get-SeedAutora $seedRel $prefixAutora
+        if (-not (Test-Path -LiteralPath (Join-Path $targetRoot $seedRel) -PathType Leaf)) { continue }
+        if (Test-Path -LiteralPath (Join-Path $targetRoot $novyRel)) {
+            $zastarale.Add("$seedRel — vedle něj už je $novyRel; přenes, co v něm platí, a starý soubor smaž")
+            continue
+        }
+        $prejmenovani[$novyRel] = $seedRel
+    }
+}
+# Nový autor (-Autor) i klon, kterému chybí, dostane svůj stav ARCH a frontu ze seedu. Při instalaci
+# je založil seed výš; existující soubor se nepřepisuje.
+$souboryAutora = [Collections.Generic.List[string]]::new()
+if ($Autor -or $Update) {
+    foreach ($seedRel in @('dev/agent-architekt.md', 'dev/zadani/FRONTA.md')) {
+        $relative = Get-SeedAutora $seedRel $prefixAutora
+        if ($prejmenovani.Contains($relative)) { continue }
+        $destination = Assert-InsideTarget (Join-Path $targetRoot $relative)
+        if (Test-Path -LiteralPath $destination -PathType Leaf) {
+            if ($Autor) { $preskoceno.Add("$relative — už v projektu je, nepřepisuje se") }
+            continue
+        }
+        $rendered = Expand-Placeholders ([IO.File]::ReadAllText((Join-Path $RBADRoot "seed/$seedRel"))) $values
+        if ((Test-RizenaHlavicka $relative) -and $rendered.Contains($Marker)) {
+            $hlavicky[$relative] = Get-TextHash (Get-ProcesniHlava $rendered)
+        }
+        $plan.Add(@{ Druh = 'seed'; Relative = $relative; Destination = $destination; Rendered = $rendered })
+        $souboryAutora.Add($relative)
+    }
+}
+
+# --- identita klonu a .gitignore projektu ---------------------------------
+if ($null -ne $novaIdentita) {
+    $plan.Add(@{ Druh = 'novy'; Relative = $identitaRel; Destination = (Assert-InsideTarget $identitaCesta); Rendered = $novaIdentita })
+}
+# Identita se necommituje: každý klon má svou. Projektový .gitignore vlastní DEV; RBAD jen hlídá,
+# že řádek identity v něm je.
+$ignoreProjektuRel = '.gitignore'
+$ignoreProjektu = Assert-InsideTarget (Join-Path $targetRoot $ignoreProjektuRel)
+# Text v .gitignore nestačí (R-005 N10): identitu, kterou git už sleduje, pravidlo z indexu nevyřadí.
+# Účinek pravidla (negace, vnořený .gitignore) ověří git check-ignore až nad zapsaným stavem, v transakci.
+$jeGitRepo = Test-Path -LiteralPath (Join-Path $targetRoot '.git')
+if ($jeGitRepo) {
+    $sledovana = Invoke-RbadGit -Root $targetRoot -Argumenty @('ls-files', '--', $identitaRel) -Tichy
+    if ($sledovana.Kod -eq 0 -and -not [string]::IsNullOrWhiteSpace($sledovana.Vystup)) {
+        throw ("Identitu autora $identitaRel git sleduje (je v commitu nebo ve stage); každý klon má svou a další klon by " +
+            "převzal cizí prefix i větev. Vyndej ji z gitu (soubor zůstane): git rm --cached -- $identitaRel, " +
+            'commitni to a spusť instalátor znovu. Nic se nezapsalo.')
+    }
+}
+$ignoreProjektuText = if (Test-Path -LiteralPath $ignoreProjektu -PathType Leaf) { [IO.File]::ReadAllText($ignoreProjektu) } else { $null }
+if ($null -eq $ignoreProjektuText -or $ignoreProjektuText -notmatch '(?m)^/?dev/\.rbad\.local\.json\s*$') {
+    $radekIdentity = "# Identita autora v tomhle klonu (RBAD): necommituje se, každý klon má svou.`ndev/.rbad.local.json`n"
+    $novyIgnoreProjektu = if ([string]::IsNullOrWhiteSpace($ignoreProjektuText)) { $radekIdentity }
+    else { $ignoreProjektuText.Replace("`r`n", "`n").TrimEnd() + "`n`n" + $radekIdentity }
+    $plan.Add(@{ Druh = 'novy'; Relative = $ignoreProjektuRel; Destination = $ignoreProjektu; Rendered = $novyIgnoreProjektu })
+}
+
+# --- pravidla sloučení odvozených přehledů (.gitattributes) ---------------
+# Přehledy, do kterých píší všichni autoři, git při sloučení větví spojí (merge=union) a srovná je
+# tools/sync-prehledy.ps1. Seed je nese, ale nezakládá se při -Update ani do cíle, který svůj
+# .gitattributes už má (R-005 N1). Proto se do existujícího souboru doplní chybějící pravidla, včetně
+# nakonfigurované cesty citací; cizí řádky zůstanou a opakovaný běh nic nepřidá. Soubor vlastní DEV.
+$atributyRel = '.gitattributes'
+$atributyCesta = Assert-InsideTarget (Join-Path $targetRoot $atributyRel)
+if (-not $Autor) {
+    $prehledySlouceni = @('dev/SPRINTY.md', 'dev/evidence/INDEX.md', 'dev/zadani/README.md')
+    if ($values['CITACE'] -ne 'vypnuto') { $prehledySlouceni += "$($values['CITACE'])/INDEX.md" }
+    $atributyVPlanu = @($plan | Where-Object { $_.Destination -eq $atributyCesta })
+    $atributyText = if ($atributyVPlanu.Count) { [string] $atributyVPlanu[0].Rendered }
+    elseif (Test-Path -LiteralPath $atributyCesta -PathType Leaf) { [IO.File]::ReadAllText($atributyCesta) }
+    else { $null }
+    $chybiPravidla = @($prehledySlouceni | ForEach-Object { "$_ merge=union" } |
+            Where-Object { $null -eq $atributyText -or $atributyText -notmatch ('(?m)^' + [regex]::Escape($_) + '[ \t]*\r?$') })
+    if ($chybiPravidla.Count) {
+        $blok = "# Odvozene prehledy RBAD: pri slouceni vetvi vic autoru je git spoji (merge=union)`n" +
+            "# a srovna je tools/sync-prehledy.ps1; konflikt se v nich nerezi rucne.`n" + ($chybiPravidla -join "`n") + "`n"
+        $novyAtributy = if ([string]::IsNullOrWhiteSpace($atributyText)) { $blok }
+        else { $atributyText.Replace("`r`n", "`n").TrimEnd() + "`n`n" + $blok }
+        if ($atributyVPlanu.Count) { $atributyVPlanu[0].Rendered = $novyAtributy }
+        else { $plan.Add(@{ Druh = 'novy'; Relative = $atributyRel; Destination = $atributyCesta; Rendered = $novyAtributy }) }
     }
 }
 
@@ -764,14 +987,14 @@ if (-not $Update) {
 # Nová verze může soubor přejmenovat nebo zrušit. Bez tohohle kroku by v projektu
 # zůstal ležet a nikdo by nevěděl, že už neplatí (nález A05). Maže se jen to, co je
 # beze změny proti manifestu; ručně upravený soubor se jen vypíše.
-foreach ($stary in @($hashes.Keys)) {
+foreach ($stary in @(if (-not $Autor) { $hashes.Keys })) {
     if ($Generovane -contains $stary) { continue }
     $cesta = Join-Path $targetRoot $stary
     if (-not (Test-Path -LiteralPath $cesta -PathType Leaf)) {
         $hashes.Remove($stary)
         continue
     }
-    $soucasny = Get-TextHash (Get-RBADHead ([IO.File]::ReadAllText($cesta)))
+    $soucasny = Get-TextHash (Get-ProcesniHlava ([IO.File]::ReadAllText($cesta)))
     if ($soucasny -eq $hashes[$stary] -or (Test-Predchozi 'generovane' $stary $soucasny)) {
         $plan.Add(@{ Druh = 'smazat'; Relative = "$stary (zrušen)"; Destination = (Assert-InsideTarget $cesta); Rendered = $null })
         $hashes.Remove($stary)
@@ -789,7 +1012,7 @@ foreach ($stary in @($hashes.Keys)) {
 $gitignoreRel = 'dev/revize/.gitignore'
 $gitignoreCesta = Assert-InsideTarget (Join-Path $targetRoot $gitignoreRel)
 $gitignoreText = if (Test-Path -LiteralPath $gitignoreCesta -PathType Leaf) { [IO.File]::ReadAllText($gitignoreCesta) } else { $null }
-if ($null -eq $gitignoreText -or $gitignoreText -notmatch '(?m)^/?prace/?\s*$') {
+if (-not $Autor -and ($null -eq $gitignoreText -or $gitignoreText -notmatch '(?m)^/?prace/?\s*$')) {
     $novyIgnore = if ($null -eq $gitignoreText) {
         "# Pracovní data revizí (vstup, snímek stromu, výpis běhu, sondy). Doklad k revizi patří do dev/revize/R-NNN/.`nprace/`n"
     }
@@ -803,13 +1026,39 @@ if ($null -eq $gitignoreText -or $gitignoreText -notmatch '(?m)^/?prace/?\s*$') 
 $bezZnacky = [Collections.Generic.List[string]]::new()
 if ($Update) {
     $seedRoot2 = Join-Path $RBADRoot 'seed'
-    foreach ($relative in $SeedRizeneHlavicky) {
-        $source = Join-Path $seedRoot2 $relative
+    # Fronta je na autora (BACKLOG 60): hlavičku ze seedu dostane fronta každého autora i starší
+    # fronta bez prefixu. Přejmenovaná fronta se čte ze starého místa a zapíše pod novým jménem;
+    # otisk hlavičky v manifestu jde s ní.
+    foreach ($novyRel in $prejmenovani.Keys) {
+        $staryRel = $prejmenovani[$novyRel]
+        if ($hlavicky.ContainsKey($staryRel)) { $hlavicky[$novyRel] = $hlavicky[$staryRel]; $hlavicky.Remove($staryRel) }
+        if ($predchozi.hlavicky.ContainsKey($staryRel)) {
+            $predchozi.hlavicky[$novyRel] = $predchozi.hlavicky[$staryRel]
+            $predchozi.hlavicky.Remove($staryRel)
+        }
+    }
+    $cileHlavicek = [Collections.Generic.List[object]]::new()
+    $cileHlavicek.Add(@{ Seed = 'CHANGELOG.md'; Cil = 'CHANGELOG.md'; Zdroj = 'CHANGELOG.md' })
+    $zadaniHlavicky = Join-Path $targetRoot 'dev/zadani'
+    if (Test-Path -LiteralPath $zadaniHlavicky -PathType Container) {
+        foreach ($f in @(Get-RbadSerazene @(Get-ChildItem -LiteralPath $zadaniHlavicky -Filter 'FRONTA*.md' -File) { param($x) $x.Name })) {
+            $rel = "dev/zadani/$($f.Name)"
+            if (-not (Test-RizenaHlavicka $rel) -or @($prejmenovani.Values) -contains $rel) { continue }
+            $cileHlavicek.Add(@{ Seed = 'dev/zadani/FRONTA.md'; Cil = $rel; Zdroj = $rel })
+        }
+    }
+    foreach ($novyRel in $prejmenovani.Keys) {
+        if (Test-RizenaHlavicka $novyRel) { $cileHlavicek.Add(@{ Seed = 'dev/zadani/FRONTA.md'; Cil = $novyRel; Zdroj = $prejmenovani[$novyRel] }) }
+    }
+    foreach ($cilHlavicky in $cileHlavicek) {
+        $relative = $cilHlavicky.Cil
+        $source = Join-Path $seedRoot2 $cilHlavicky.Seed
         if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { continue }
         $destination = Assert-InsideTarget (Join-Path $targetRoot $relative)
-        if (-not (Test-Path -LiteralPath $destination -PathType Leaf)) { continue }
+        $zdrojHlavicky = Assert-InsideTarget (Join-Path $targetRoot $cilHlavicky.Zdroj)
+        if (-not (Test-Path -LiteralPath $zdrojHlavicky -PathType Leaf)) { continue }
 
-        $existing = [IO.File]::ReadAllText($destination)
+        $existing = [IO.File]::ReadAllText($zdrojHlavicky)
         if (-not $existing.Contains($Marker)) {
             $bezZnacky.Add($relative)
             continue
@@ -818,8 +1067,8 @@ if ($Update) {
         $rendered = Expand-Placeholders ([IO.File]::ReadAllText($source)) $values
         if (-not $rendered.Contains($Marker)) { continue }
 
-        $novaHlavicka = Get-RBADHead $rendered
-        $staraHlavicka = Get-RBADHead $existing
+        $novaHlavicka = Get-ProcesniHlava $rendered
+        $staraHlavicka = Get-ProcesniHlava $existing
         if ($novaHlavicka -eq $staraHlavicka) { continue }
 
         if (-not $Force) {
@@ -863,6 +1112,20 @@ if ($Update) {
     }
 }
 
+# Přejmenování stavu ARCH a fronty na autora: nový soubor s obsahem starého (u fronty případně
+# s novou hlavičkou z kroku výš) a smazání starého. Obojí vrátí žurnál.
+$prejmenovaniKroky = [Collections.Generic.List[string]]::new()
+foreach ($novyRel in $prejmenovani.Keys) {
+    $staryRel = $prejmenovani[$novyRel]
+    $cilCesta = Assert-InsideTarget (Join-Path $targetRoot $novyRel)
+    $staraCesta = Assert-InsideTarget (Join-Path $targetRoot $staryRel)
+    if (@($plan | Where-Object { $_.Destination -eq $cilCesta }).Count -eq 0) {
+        $plan.Add(@{ Druh = 'novy'; Relative = $novyRel; Destination = $cilCesta; Rendered = [IO.File]::ReadAllText($staraCesta) })
+    }
+    $plan.Add(@{ Druh = 'smazat'; Relative = "$staryRel (přejmenován na $novyRel)"; Destination = $staraCesta; Rendered = $null })
+    $prejmenovaniKroky.Add("$staryRel → $novyRel")
+}
+
 # --- migrace na 1.0.0: evidence REQ, BUG, GAP a citace jako složky malých souborů ---
 # BACKLOG.md, BUGS.md a citace-autora.md rostly s projektem a agent je četl celé kvůli jedné
 # položce (symbolon: BACKLOG 375 KB, zhruba 100 tisíc tokenů). Od 1.0.0 je každý záznam soubor
@@ -882,7 +1145,7 @@ $otazkyNeprevedeno = $null
 $stareKoreny = [Collections.Generic.List[string]]::new()
 $gitCesty = [Collections.Generic.List[string]]::new()
 $migrovane = [Collections.Generic.List[object]]::new()
-. (Join-Path $RBADRoot 'generovane/tools/rbad-lib.ps1')
+$citacePrevedene = [Collections.Generic.List[string]]::new()
 
 function Get-CilovyStav {
     param([string] $Text)
@@ -1309,6 +1572,22 @@ function Add-PlanMigrace {
 }
 
 if ($Update) {
+    # Otevřený sprint, kterému chybí data pro nástroje 1.0.0 (Výchozí commit, tabulka Průběh zadání),
+    # by po aktualizaci nešel odevzdat ani uzavřít; jeho rozsah by nešel určit (R-005 N8). Odmítne se
+    # vždy, i když migrace nemá co převádět, a dřív, než se cokoli zapíše.
+    $devKoren = Join-Path $targetRoot 'dev'
+    $staraOsnova = @(if (Test-Path -LiteralPath $devKoren -PathType Container) {
+            Get-ChildItem -LiteralPath $devKoren -Filter 'sprint-*.md' -File | Where-Object {
+                $t = [IO.File]::ReadAllText($_.FullName)
+                (Test-RbadPrazdne ([string] (Get-RbadPole $t 'Výchozí commit'))) -or $null -eq (Get-RbadOddil $t 'Průběh zadání')
+            } })
+    if ($staraOsnova.Count -gt 0) {
+        $verzeProjektu = if ($null -ne $manifest -and $manifest.PSObject.Properties.Name -contains 'verze') { "v$($manifest.verze)" } else { 'projektu' }
+        throw ("Aktualizace nad otevřeným sprintem $(@($staraOsnova | ForEach-Object Name) -join ', ') nejde: sprint nemá data, se kterými pracují nástroje RBAD v${RBADVerze} " +
+            "(pole Výchozí commit a tabulku Průběh zadání); po aktualizaci by nešel odevzdat ani uzavřít. Dokonči ho starými " +
+            "nástroji projektu ($verzeProjektu, tools/close-sprint.ps1), commitni uzávěrku a spusť -Update znovu. Nic se nezapsalo.")
+    }
+
     $druhReq = Get-RbadDruh 'req'
     $druhBug = Get-RbadDruh 'bug'
     $existujici = @(Get-RbadZaznamy -Root $targetRoot)
@@ -1475,6 +1754,7 @@ if ($Update) {
                 $obsah = @("# Citace $c", '', '| | |', '|---|---|', '| **Zapsáno** | před migrací na RBAD 1.0.0 |', '') +
                     @(if ($konec -gt 0) { $radkyC[0..($konec - 1)] })
                 Add-PlanMigrace 'novy' "$($values['CITACE'])/C-$($c.ToString('000')).md" (($obsah -join "`n") + "`n")
+                $citacePrevedene.Add("C-$($c.ToString('000'))")
             }
             $plan.Add(@{ Druh = 'smazat'; Relative = "$jmeno (rozdělen)"; Destination = (Assert-InsideTarget $zdroj); Rendered = $null; Migrace = $true })
             $citaceMigrovany = $true
@@ -1616,13 +1896,14 @@ if ($Update) {
     }
 
     if ($migrovane.Count -gt 0) {
-        $souhrn = foreach ($prefix in @('REQ', 'BUG', 'GAP')) {
+        # Ne $prefix: proměnné nerozlišují velikost písmen a parametr -Prefix nese prefix autora.
+        $souhrn = foreach ($druhPrefix in @('REQ', 'BUG', 'GAP')) {
             $casti = @(foreach ($sl in @('rozpracovano', 'realizovano', 'odlozeno', 'zamitnuto')) {
-                    $n = if ($pocty.ContainsKey("$prefix/$sl")) { $pocty["$prefix/$sl"] } else { 0 }
+                    $n = if ($pocty.ContainsKey("$druhPrefix/$sl")) { $pocty["$druhPrefix/$sl"] } else { 0 }
                     "$sl $n"
                 })
-            $celkem = @($migrovane | Where-Object Prefix -eq $prefix).Count
-            if ($celkem -gt 0) { "$prefix $celkem ($($casti -join ', '))" }
+            $celkem = @($migrovane | Where-Object Prefix -eq $druhPrefix).Count
+            if ($celkem -gt 0) { "$druhPrefix $celkem ($($casti -join ', '))" }
         }
         $migracniKroky.Add("Evidence po převodu: $(@($souhrn) -join '; ').")
     }
@@ -1649,6 +1930,72 @@ if ($Update) {
     }
 }
 
+# --- odvozené přehledy a hook v téže transakci (R-005 N4) ---------------------
+# Přehledy jsou odvozené ze souborů, proto se jejich text sestaví až nad zapsaným stavem, ale zápis je
+# položka plánu: žurnál ho vrátí jako všechno ostatní. Hook nového autora taky; dřív se psal až po
+# uzavření transakce a jeho selhání nechalo instalaci napůl.
+function Add-PlanPrehled {
+    # Přehled jde na konec plánu (před manifest), aby se sestavil nad zapsanými záznamy. Když už plán
+    # ten soubor zapisuje (seed), položka se nahradí: dvě položky téže cesty by si přepsaly zálohu
+    # .rbad-bak a obnova by vrátila mezistav. Původní text zůstane jako náhradní, kdyby generátor nic nedal.
+    param([string] $Relative, [string] $Cesta, [scriptblock] $Generator)
+    $nahradni = $null
+    $drive = @($plan | Where-Object { $_.Destination -eq $Cesta })
+    foreach ($d in $drive) {
+        $nahradni = $d.Rendered
+        $null = $plan.Remove($d)
+    }
+    $plan.Add(@{ Druh = 'prehled'; Relative = $Relative; Destination = $Cesta; Rendered = $nahradni; Generator = $Generator })
+}
+Add-PlanPrehled 'dev/evidence/INDEX.md' (Assert-InsideTarget (Join-Path $targetRoot 'dev/evidence/INDEX.md')) {
+    if ([IO.Directory]::Exists((Join-Path $targetRoot 'dev/evidence'))) { New-RbadIndexText -Root $targetRoot } }
+$slozkaCitaci = if ($values['CITACE'] -ne 'vypnuto') { Join-Path $targetRoot $values['CITACE'] } else { $null }
+if ($citaceMigrovany -and $null -ne $slozkaCitaci) {
+    Add-PlanPrehled "$($values['CITACE'])/INDEX.md" (Assert-InsideTarget (Join-Path $slozkaCitaci 'INDEX.md')) {
+        if ([IO.Directory]::Exists($slozkaCitaci)) { New-RbadCitaceIndexText $slozkaCitaci } }
+}
+
+# Nový autor dostane pre-commit hook hned: hooky git neklonuje. Proveditelnost se ověří teď, před
+# prvním zápisem; vlastní (cizí) hook projektu se nepřepisuje a instalace jen vypíše řádek k doplnění.
+$hookUpozorneni = $null
+if ($Autor) {
+    $hookCesta = if (Test-Path -LiteralPath (Join-Path $targetRoot '.git')) { Get-RbadHookCesta -Root $targetRoot } else { $null }
+    if ($null -eq $hookCesta) {
+        $hookUpozorneni = 'Cíl není git repozitář; hook nainstaluj po git init: tools/install-hooks.ps1'
+    }
+    elseif (Test-Path -LiteralPath $hookCesta -PathType Container) {
+        throw "Místo pre-commit hooku je složka ($hookCesta); hook nejde zapsat. Odstraň ji a spusť znovu. Nic se nezapsalo."
+    }
+    else {
+        $hookObsah = Get-RbadHookObsah
+        $hookPridat = $true
+        if (Test-Path -LiteralPath $hookCesta -PathType Leaf) {
+            $stavajici = [IO.File]::ReadAllText($hookCesta)
+            if ($stavajici -notmatch [regex]::Escape($script:RbadHookZnacka)) {
+                $hookPridat = $false
+                $hookUpozorneni = ("V projektu už je vlastní pre-commit hook ($hookCesta); nepřepisuje se. Doplň do něj řádek: " +
+                    'pwsh -NoProfile -File "$(git rev-parse --show-toplevel)/tools/check-vlastnictvi.ps1" -Staged || exit 1')
+            }
+            elseif ($stavajici.Replace("`r`n", "`n") -eq $hookObsah) { $hookPridat = $false }
+            else {
+                try { ([IO.File]::Open($hookCesta, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::ReadWrite)).Dispose() }
+                catch { throw "Pre-commit hook $hookCesta nejde přepsat ($($_.Exception.Message)); oprav práva nebo atribut jen pro čtení a spusť znovu. Nic se nezapsalo." }
+            }
+        }
+        else {
+            $slozkaHooku = Split-Path -Parent $hookCesta
+            if (Test-Path -LiteralPath $slozkaHooku -PathType Container) {
+                $sonda = Join-Path $slozkaHooku ('.rbad-sonda-' + [Guid]::NewGuid().ToString('N'))
+                try { [IO.File]::WriteAllText($sonda, ''); Remove-Item -LiteralPath $sonda -Force }
+                catch { throw "Do složky hooků $slozkaHooku nejde zapsat pre-commit hook ($($_.Exception.Message)). Nic se nezapsalo." }
+            }
+        }
+        if ($hookPridat) {
+            $plan.Add(@{ Druh = 'hook'; Relative = '.git/hooks/pre-commit'; Destination = $hookCesta; Rendered = $hookObsah })
+        }
+    }
+}
+
 # --- manifest -------------------------------------------------------------
 # Pořadí klíčů musí být stabilní, jinak i -Update beze změn vyrobí jiný soubor
 # a v gitu z toho je šum, který se nedá odlišit od skutečné změny.
@@ -1662,18 +2009,21 @@ foreach ($key in @('PROJEKT', 'POPIS', 'STACK', 'BUILD', 'TEST', 'KONCEPT', 'ARC
     }
     $ulozene[$key] = $values[$key]
 }
+# Klíče se řadí ordinálně: podle kultury by se pořadí (třeba front FRONTA-CH a FRONTA-HA) lišilo mezi
+# autory a každý -Update by manifest přeskládal (R-005 N13).
+$ordinalne = { param($k) [string] $k }
 $serazeneHashe = [ordered]@{}
-foreach ($key in @($hashes.Keys | Sort-Object)) { $serazeneHashe[$key] = $hashes[$key] }
+foreach ($key in @(Get-RbadSerazene @($hashes.Keys) $ordinalne)) { $serazeneHashe[$key] = $hashes[$key] }
 $serazeneHlavicky = [ordered]@{}
 # Hlavičky, které RBAD už neřídí (BACKLOG.md a BUGS.md do 1.0.0), z manifestu vypadnou.
-foreach ($key in @($hlavicky.Keys | Where-Object { $SeedRizeneHlavicky -contains $_ } | Sort-Object)) {
+foreach ($key in @(Get-RbadSerazene @($hlavicky.Keys | Where-Object { Test-RizenaHlavicka $_ }) $ordinalne)) {
     $serazeneHlavicky[$key] = $hlavicky[$key]
 }
 $serazenePredchozi = [ordered]@{}
 foreach ($druh in @('generovane', 'hlavicky')) {
     $platne = if ($druh -eq 'generovane') { $hashes } else { $serazeneHlavicky }
     $sekce = [ordered]@{}
-    foreach ($key in @($predchozi[$druh].Keys | Where-Object { $platne.Contains($_) } | Sort-Object)) {
+    foreach ($key in @(Get-RbadSerazene @($predchozi[$druh].Keys | Where-Object { $platne.Contains($_) }) $ordinalne)) {
         if ($predchozi[$druh][$key].Count -gt 0) { $sekce[$key] = @($predchozi[$druh][$key]) }
     }
     if ($sekce.Count -gt 0) { $serazenePredchozi[$druh] = $sekce }
@@ -1684,16 +2034,52 @@ $novyManifest = [ordered]@{
     instalovano = if ($null -ne $manifest -and $manifest.PSObject.Properties.Name -contains 'instalovano') { $manifest.instalovano } else { $values['DATUM'] }
     aktualizace = $values['DATUM']
     hodnoty     = $ulozene
+    # Autoři projektu (BACKLOG 60): prefix a vlastník; prefix se neopakuje, vlastník je právě jeden.
+    autori      = @($autoriSeznam)
     generovane  = $serazeneHashe
     hlavicky    = $serazeneHlavicky
 }
 if ($serazenePredchozi.Count -gt 0) { $novyManifest['predchozi'] = $serazenePredchozi }
-$plan.Add(@{
-    Druh        = 'manifest'
-    Relative    = 'dev/.rbad.json'
-    Destination = Assert-InsideTarget $manifestPath
-    Rendered    = ($novyManifest | ConvertTo-Json -Depth 5) + "`n"
-})
+# Čísla bez prefixu, která převedla migrace (60.B): za stará je check-dev a kontrola vlastnictví
+# berou hned, ne až po commitu; samotný git index starý záznam nedokazuje (R-005 N3).
+$prevedena = [Collections.Generic.List[string]]::new()
+if ($null -ne $manifest -and $manifest.PSObject.Properties.Name -contains 'prevedena' -and $null -ne $manifest.prevedena) {
+    foreach ($id in @($manifest.prevedena)) { if ($id -and -not $prevedena.Contains([string] $id)) { $prevedena.Add([string] $id) } }
+}
+foreach ($id in @(@($migrovane | ForEach-Object Id) + @($citacePrevedene))) {
+    if ($id -and -not $prevedena.Contains([string] $id)) { $prevedena.Add([string] $id) }
+}
+if ($prevedena.Count -gt 0) {
+    $novyManifest['prevedena'] = @(Get-RbadSerazene $prevedena.ToArray() { param($id) $x = ConvertFrom-RbadIdLibovolne $id; if ($x) { "$($x.Druh)|" + (Get-RbadRazeni $x.Druh $id) } else { "~$id" } })
+}
+if ($Autor) {
+    # Nový autor mění ve sdíleném manifestu jen seznam autorů a otisk hlavičky své fronty; verze,
+    # hodnoty a otisky generovaných souborů zůstávají, jak je projekt má.
+    $novyManifest = [ordered]@{}
+    foreach ($p in $manifest.PSObject.Properties) { $novyManifest[$p.Name] = $p.Value }
+    if (-not $novyManifest.Contains('autori')) {
+        $uprava = [ordered]@{}
+        foreach ($k in @($novyManifest.Keys)) {
+            $uprava[$k] = $novyManifest[$k]
+            if ($k -eq 'hodnoty') { $uprava['autori'] = $null }
+        }
+        $novyManifest = $uprava
+    }
+    $novyManifest['autori'] = @($autoriSeznam)
+    $novyManifest['hlavicky'] = $serazeneHlavicky
+}
+$manifestText = ($novyManifest | ConvertTo-Json -Depth 5) + "`n"
+# Nový autor ve vlastním klonu, kde už všechno je, manifest nemění: necommitoval by se prázdný commit.
+$manifestBeze = $Autor -and $manifestExists -and
+    (Read-Utf8 $manifestPath).Replace("`r`n", "`n") -eq $manifestText.Replace("`r`n", "`n")
+if (-not $manifestBeze) {
+    $plan.Add(@{
+            Druh        = 'manifest'
+            Relative    = 'dev/.rbad.json'
+            Destination = Assert-InsideTarget $manifestPath
+            Rendered    = $manifestText
+        })
+}
 
 # --- provedení plánu v jedné transakci ------------------------------------
 # Manifest je v plánu záměrně poslední: když cokoli selže, vrátí se všechno včetně něj,
@@ -1712,7 +2098,7 @@ if ($PSCmdlet.ShouldProcess($targetRoot, "Zapsat $($plan.Count) souborů RBAD"))
     $zurnal = [ordered]@{
         operace  = if ($Update) { 'update' } else { 'install' }
         verze    = $RBADVerze
-        zahajeno = (Get-Date).ToString('s')
+        zahajeno = Format-RbadCas 's'
         # 'probiha' → obnova vrací; 'dokonceno' (zapíše se před mazáním záloh) → jen úklid.
         stav     = 'probiha'
         polozky  = $zurnalPolozky
@@ -1733,10 +2119,34 @@ if ($PSCmdlet.ShouldProcess($targetRoot, "Zapsat $($plan.Count) souborů RBAD"))
                 }
                 Invoke-SOpakovanim { [IO.File]::Move($polozka.Zdroj, $polozka.Destination) }
             }
+            elseif ($polozka.Druh -eq 'prehled') {
+                # Odvozený přehled: text až nad zapsanými záznamy; beze změny se nepřepisuje.
+                $text = & $polozka.Generator
+                if ($null -eq $text) { $text = $polozka.Rendered }
+                if ($null -eq $text) { continue }
+                $text = ([string] $text).Replace("`r`n", "`n")
+                if ((Test-Path -LiteralPath $polozka.Destination -PathType Leaf) -and
+                    [IO.File]::ReadAllText($polozka.Destination).Replace("`r`n", "`n") -ceq $text) { continue }
+                Set-FileAtomic $polozka.Destination $text
+            }
             else {
                 Set-FileAtomic $polozka.Destination $polozka.Rendered
+                if ($polozka.Druh -eq 'hook' -and (Test-RbadUnix)) {
+                    & chmod +x $polozka.Destination
+                    if ($LASTEXITCODE -ne 0) { throw "chmod +x $($polozka.Destination) selhal" }
+                }
             }
             $zapsano.Add($polozka.Relative)
+        }
+        # Účinek pravidla identity ověří git nad zapsaným .gitignore, ještě v transakci: negace nebo
+        # vnořený .gitignore by identitu pustily do commitu a další klon by převzal cizí prefix (R-005 N10).
+        if ($jeGitRepo) {
+            $polozka = @{ Relative = "$ignoreProjektuRel (git check-ignore $identitaRel)" }
+            $ci = Invoke-RbadGit -Root $targetRoot -Argumenty @('check-ignore', '-q', '--', $identitaRel) -Tichy
+            if ($ci.Kod -ne 0) {
+                throw ("git neignoruje $identitaRel, ačkoli .gitignore řádek má (negace '!' nebo vnořený .gitignore?). " +
+                    "Které pravidlo rozhoduje, ukáže: git check-ignore -v --no-index -n $identitaRel. Oprav pravidla a spusť znovu.")
+            }
         }
         # Poslední krok transakce: od téhle chvíle se nic nevrací, jen uklízí (R-003 N1). Selže-li
         # sám zápis značky, catch vrátí všechno jako u každé jiné chyby zápisu.
@@ -1776,16 +2186,6 @@ if ($PSCmdlet.ShouldProcess($targetRoot, "Zapsat $($plan.Count) souborů RBAD"))
             }
         }
     }
-
-    # Přehledy jsou odvozené ze souborů, takže se generují až nad zapsaným stavem. Kdyby tohle
-    # selhalo, nic se neztratí: přegeneruje je kterýkoli další zápis nástrojem.
-    if (Test-Path -LiteralPath (Join-Path $targetRoot 'dev/evidence') -PathType Container) {
-        $null = Update-RbadIndex -Root $targetRoot
-    }
-    $slozkaCitaci = Join-Path $targetRoot $values['CITACE']
-    if ($citaceMigrovany -and (Test-Path -LiteralPath $slozkaCitaci -PathType Container)) {
-        Set-TextAtomic -Path (Join-Path $slozkaCitaci 'INDEX.md') -Text (New-RbadCitaceIndexText $slozkaCitaci)
-    }
 }
 
 # --- kontrola instrukčních souborů ---------------------------------------
@@ -1802,10 +2202,12 @@ foreach ($jmeno in @('CLAUDE.md', '.github/copilot-instructions.md', '.cursorrul
 }
 
 # --- shrnutí --------------------------------------------------------------
-$rezim = if ($Update) { 'Aktualizace' } else { 'Instalace' }
+$rezim = if ($Autor) { 'Nový autor' } elseif ($Update) { 'Aktualizace' } else { 'Instalace' }
 Write-Host ''
 Write-Host "$rezim RBAD v$RBADVerze → $targetRoot"
 if ($migrace) { Write-Host "Migrace verze: $migrace" -ForegroundColor Yellow }
+$popisVetve = if ($vetevAutora) { $vetevAutora } else { 'vývojová větev projektu' }
+Write-Host "Autor v tomhle klonu: $prefixAutora (pracovní větev $popisVetve)$(if ($autorPridan) { ', nově v autori' } else { '' })"
 Write-Host ''
 if ($zapsano.Count -gt 0) {
     Write-Host 'Zapsáno:'
@@ -1854,26 +2256,68 @@ if ($migracniKroky.Count -gt 0) {
         Write-Host ''
         Write-Host "Původní soubory jsou v gitu naposledy v commitu $headHash; doporučený commit:"
         Write-Host "  git add -A -- $($kPridani -join ' ') && git commit -m 'RBAD 1.0.0: evidence REQ, BUG, GAP (před migrací $headHash)'"
+        # Převedené záznamy mají starý tvar čísla (60.B); manifest je vede v poli prevedena, takže je
+        # check-dev i kontrola vlastnictví berou za staré hned, bez git add (R-005 N3).
     }
 }
-if ($Update -and $zapsano -contains $gitignoreRel) {
-    # dev/revize/.gitignore vlastní ARCH, ostatní zapsané soubory jsou generované: hook nedovolí
-    # vlastníky míchat, proto dva commity (R-004 N3). Výjimka v hooku se nezavádí.
-    $generovaneCesty = @($zapsano | Where-Object { $_ -ne $gitignoreRel } | ForEach-Object { $_ -replace ' \([^)]*\)$', '' } | Select-Object -Unique)
+if ($prejmenovaniKroky.Count -gt 0) {
     Write-Host ''
-    Write-Host "Doporučené commity ($gitignoreRel vlastní ARCH a hook ho s generovanými soubory nepustí):"
+    Write-Host "Stav ARCH a fronta patří autorovi ${prefixAutora}:"
+    $prejmenovaniKroky | ForEach-Object { Write-Host "  > $_" -ForegroundColor Yellow }
+}
+# Zapsané soubory podle vlastníka (AGENTS.md § Vlastnictví souborů): hook nedovolí vlastníky míchat,
+# proto zvláštní commity (R-004 N3). Výjimka v hooku se nezavádí. Identita klonu se necommituje.
+$zapsaneCesty = @($zapsano | ForEach-Object { $_ -replace ' \([^)]*\)$', '' } | Where-Object { $_ -ne $identitaRel -and $_ -notlike '.git/*' } | Select-Object -Unique)
+$archCesty = @($zapsaneCesty | Where-Object { $_ -eq $gitignoreRel -or $_ -cmatch '^dev/agent-architekt(-[A-Z]{2,4})?\.md$' -or $_ -cmatch $VzorFronty })
+$devCesty = @($zapsaneCesty | Where-Object { $_ -eq $ignoreProjektuRel -or $_ -eq $atributyRel })
+$devText = $devCesty -join ' '
+$devZprava = @($devCesty | ForEach-Object { if ($_ -eq $ignoreProjektuRel) { ".gitignore ignoruje $identitaRel" } else { '.gitattributes slučuje přehledy' } }) -join ', '
+if ($Update -and ($archCesty.Count -gt 0 -or $devCesty.Count -gt 0)) {
+    $generovaneCesty = @($zapsaneCesty | Where-Object { $archCesty -notcontains $_ -and $devCesty -notcontains $_ })
+    Write-Host ''
+    Write-Host 'Doporučené commity (hook nedovolí míchat vlastníky: generované soubory, ARCH a DEV zvlášť):'
     if ($generovaneCesty.Count) {
         $g = $generovaneCesty -join ' '
         Write-Host "  git add -A -- $g; git commit -m `"RBAD v${RBADVerze}: aktualizace procesních souborů`" -- $g"
     }
-    Write-Host "  git add -- $gitignoreRel; git -c rbad.role=arch commit -m `"RBAD v${RBADVerze}: $gitignoreRel ignoruje prace/`" -- $gitignoreRel"
+    if ($archCesty.Count) {
+        $a = $archCesty -join ' '
+        $zprava = if ($archCesty.Count -eq 1 -and $archCesty[0] -eq $gitignoreRel) { "$gitignoreRel ignoruje prace/" } else { "stav ARCH a fronta autora $prefixAutora" }
+        Write-Host "  git add -A -- $a; git -c rbad.role=arch commit -m `"RBAD v${RBADVerze}: $zprava`" -- $a"
+    }
+    if ($devCesty.Count) {
+        Write-Host "  git add -- $devText; git -c rbad.role=dev commit -m `"RBAD v${RBADVerze}: $devZprava`" -- $devText"
+    }
+}
+if ($Autor) {
+    $commityAutora = [Collections.Generic.List[string]]::new()
+    if ($zapsaneCesty -contains 'dev/.rbad.json') {
+        $commityAutora.Add("  git add -- dev/.rbad.json; git commit -m `"RBAD: autor $prefixAutora`" -- dev/.rbad.json")
+    }
+    if ($devCesty.Count) {
+        $commityAutora.Add("  git add -- $devText; git -c rbad.role=dev commit -m `"RBAD: $devZprava`" -- $devText")
+    }
+    if ($souboryAutora.Count) {
+        $a = $souboryAutora -join ' '
+        $commityAutora.Add("  git add -- $a; git -c rbad.role=arch commit -m `"ARCH ${prefixAutora}: stav ARCH a fronta`" -- $a")
+    }
+    Write-Host ''
+    if ($commityAutora.Count) {
+        Write-Host 'Doporučené commity (hook nedovolí míchat vlastníky):'
+        $commityAutora | ForEach-Object { Write-Host $_ }
+    }
+    Write-Host "Pracuj na větvi $popisVetve; po uzavření sprintu ji pushni a otevři MR do $($values['VETEV_VYVOJ']) (check-dev.ps1 -PredMR)."
+    if ($hookUpozorneni) {
+        Write-Host ''
+        Write-Warning $hookUpozorneni
+    }
 }
 if ($rucne.Count -gt 0) {
     Write-Host ''
     Write-Warning 'K ručnímu dořešení po migraci:'
     $rucne | ForEach-Object { Write-Warning "  ~ $_" }
 }
-if (-not $Update) {
+if (-not $Update -and -not $Autor) {
     Write-Host ''
     Write-Host 'Dál doplň ručně:'
     Write-Host "  1. $($values['KONCEPT']) — cíle a kritéria, kterými se poměřuje každý nápad"

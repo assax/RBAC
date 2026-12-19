@@ -17,7 +17,7 @@ Technologie: **{{STACK}}**.
 | jak je to postavené | [{{ARCHITEKTURA}}]({{ARCHITEKTURA}}) |
 | co se změnilo | [CHANGELOG.md](CHANGELOG.md) |
 | požadavky, chyby, otevřená rozhodnutí a návrhy | [dev/evidence/INDEX.md](dev/evidence/INDEX.md) |
-| plán a zadání | [dev/zadani/FRONTA.md](dev/zadani/FRONTA.md) |
+| plán a zadání | [dev/zadani/](dev/zadani/README.md); plán autora `dev/zadani/FRONTA-<PREFIX>.md` |
 | historie sprintů | [dev/SPRINTY.md](dev/SPRINTY.md) |
 
 ## Stavba a ověření

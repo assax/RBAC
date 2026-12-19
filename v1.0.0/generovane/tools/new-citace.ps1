@@ -1,13 +1,14 @@
 ﻿# RBAD v{{RBAD_VERZE}} — procesní skript. Needituj v projektu, oprav v {{RBAD_CESTA}}.
 <#
 .SYNOPSIS
-Zapíše citaci autora jako samostatný soubor C-NNN.md a přidělí jí další volné číslo.
+Zapíše citaci autora jako samostatný soubor C-RL-001.md a přidělí jí další volné číslo autora.
 
 .DESCRIPTION
-Citace jsou složka malých souborů: kdo potřebuje citaci 42, otevře jen ji. Číslo je sdílený
-čítač a nedá se brát z paměti; skript ho zjistí ze složky a soubor vytvoří výhradně, takže
-dva souběžné zápisy nedostanou stejné číslo. Pak přegeneruje INDEX.md. Na citaci se odkazuje
-jako „cit. N“.
+Citace jsou složka malých souborů: kdo potřebuje citaci C-RL-042, otevře jen ji. Číslo nese prefix
+autora z identity klonu (`dev/.rbad.local.json`) a každý autor čísluje svou řadu od 1, takže dva
+klony nevyrobí stejné číslo. Číslo se nedá brát z paměti; skript ho zjistí ze složky a soubor
+vytvoří výhradně, takže dva souběžné zápisy nedostanou stejné číslo. Pak přegeneruje INDEX.md.
+Na citaci se odkazuje jejím číslem („cit. C-RL-042“). Bez identity klonu skript selže s návodem.
 
 .EXAMPLE
 .\tools\new-citace.ps1 -Text 'ta animace strazcu je hrozna'
@@ -37,19 +38,20 @@ $dir = if ([IO.Path]::IsPathRooted($Slozka)) { $Slozka } else { Join-Path $repoR
 if (-not (Test-Path -LiteralPath $dir -PathType Container)) { throw "Chybí složka s citacemi: $dir" }
 
 . "$PSScriptRoot/rbad-lib.ps1"
+$prefix = Get-RbadPrefix -Root $repoRoot
 
-$pridano = 0
+$pridano = $null
 Invoke-Serialized -Root $repoRoot -Telo {
-    $citace = @(Get-RbadCitace $dir)
-    $dalsi = if ($citace.Count -eq 0) { 1 } else { ($citace | Measure-Object -Property Cislo -Maximum).Maximum + 1 }
-    $soubor = Join-Path $dir ('C-{0}.md' -f $dalsi.ToString('000'))
+    $jmena = @(Get-RbadCitace $dir | ForEach-Object { $_.Soubor.Name })
+    $dalsi = Format-RbadCislo C $prefix (Get-RbadDalsiCisloAutora -Druh C -Autor $prefix -Jmena $jmena)
+    $soubor = Join-Path $dir "$dalsi.md"
 
     $radky = [Collections.Generic.List[string]]::new()
     $radky.Add("# Citace $dalsi")
     $radky.Add('')
     $radky.Add('| | |')
     $radky.Add('|---|---|')
-    $radky.Add("| **Zapsáno** | $((Get-Date).ToString('yyyy-MM-dd HH:mm')) |")
+    $radky.Add("| **Zapsáno** | $(Format-RbadCas) |")
     $radky.Add('')
     foreach ($r in @($Text -split "`r?`n")) { $radky.Add(("> " + $r.TrimEnd()).TrimEnd()) }
     if (-not [string]::IsNullOrWhiteSpace($Note)) {
@@ -69,7 +71,7 @@ Invoke-Serialized -Root $repoRoot -Telo {
     $script:pridano = $dalsi
 }
 
-if ($script:pridano -eq 0) { exit 0 }
+if (-not $script:pridano) { exit 0 }
 
 Write-Host "Přidána citace $($script:pridano) do $Slozka."
 Write-Host "Odkazuj se na ni jako 'cit. $($script:pridano)'."

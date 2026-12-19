@@ -1,7 +1,7 @@
 # {{KONCEPT}}/ — co se staví a proč
 
 Vstupní bod zdrojů pravdy o **obsahu** projektu. Vlastní **architekt**; subagent sem nechodí —
-vše potřebné se opisuje do `dev/zadani/Z-NNN-*.md`.
+vše potřebné se opisuje do `dev/zadani/Z-RL-NNN-*.md` (`RL` je prefix autora).
 
 ## Mapa složky
 
@@ -9,7 +9,7 @@ vše potřebné se opisuje do `dev/zadani/Z-NNN-*.md`.
 |---|---|
 | `README.md` | tato mapa a pravidla, kam co zapsat |
 | `01-cile.md` | k čemu to má být, podle čeho se poměřuje každý nápad |
-| `citace/` | doslovné citace autora, jedna na soubor `C-NNN.md` — rozhodují při sporu, co bylo myšleno |
+| `citace/` | doslovné citace autora, jedna na soubor `C-RL-NNN.md` — rozhodují při sporu, co bylo myšleno |
 
 Další tematické soubory se přidávají podle potřeby a zapisují se sem do mapy.
 

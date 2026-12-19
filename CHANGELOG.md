@@ -84,6 +84,19 @@ podle [docs/spec-evidence-a-revize-po-sprintu.md](docs/spec-evidence-a-revize-po
   a být předkem HEAD; celá historie platí jen u sprintu založeného v repozitáři bez commitu. Zkratka
   jediného zadání zapíše jeho commit do *Průběhu zadání* i do Výsledku. Commity zpětně slučovat
   nejde, protože na hash odkazují zadání i revize. BACKLOG 57, revize R-004.
+- **Víc autorů, každý se svým ARCH: nové číslo nese prefix autora.** Zadání `Z-RL-031`,
+  evidence `REQ-RL-00083`, citace `C-RL-057`, revize `R-RL-004`, sprint `RL-012`
+  (`Sprint RL-012: odevzdáno`); každý autor čísluje svou řadu od 1, takže se čísla klonů nepotkají.
+  Stará čísla bez prefixu platí dál a nepřejmenovávají se; nové číslo bez prefixu nevznikne.
+  Identita klonu (prefix a pracovní větev) je v necommitovaném `dev/.rbad.local.json`, seznam
+  autorů a vlastník v manifestu (`autori`). Každý autor má svůj stav ARCH
+  `dev/agent-architekt-<PREFIX>.md` a svůj plán `dev/zadani/FRONTA-<PREFIX>.md`; nejvýš jeden
+  otevřený sprint na autora. Uzávěrka pushuje pracovní větev z identity; další autor otevírá MR
+  do vývojové větve bez otevřeného sprintu, vlastník slučuje běžným merge a přehledy srovná
+  `sync-prehledy.ps1`. `AGENTS.md` má novou sekci *Autoři a prefixy*. BACKLOG 60.
+- **Instalace a `-Update` chtějí v klonu bez identity `-Prefix XX`** (volitelně `-Vetev`); bez něj
+  odmítnou s návodem a nic nezapíšou. Instalátor zapíše identitu, přidá ji do `.gitignore` a autora
+  do `autori` (první je vlastník). BACKLOG 60.
 
 ### Přidáno
 
@@ -132,6 +145,16 @@ podle [docs/spec-evidence-a-revize-po-sprintu.md](docs/spec-evidence-a-revize-po
   BACKLOG 55, 56.
 - Testovací sada `tests/test-revize.ps1` (revize, snímek stromu, rozsah po opravách, dvě fáze
   uzavření, `-Pridat` a `-Vratit`), zapojená do `tests/run.ps1`.
+- **Další autor existujícího projektu:** `install.ps1 -Target . -Autor -Prefix KK -Vetev feature/kk`
+  zapíše jen identitu, řádek v `autori`, stav ARCH a frontu autora a nainstaluje hook; generované
+  soubory nepřepisuje. Prefix jiného autora odmítne, ve vlastním klonu jen doplní chybějící soubory.
+  Vypíše commity rozdělené podle vlastníka. BACKLOG 60.
+- **`sync-prehledy.ps1`** po sloučení větví autorů přegeneruje oba `INDEX.md`, registr zadání
+  a `SPRINTY.md` ze záznamů; `-Check` jen ohlásí rozejití. **`check-dev`** hlídá prefixy (neznámý
+  prefix, nové číslo bez prefixu, chybějící stav ARCH a fronta autora) a s `-PredMR` odmítne MR
+  s otevřeným sprintem autora. BACKLOG 60.
+- Testovací sada `tests/test-autori.ps1` (tvar čísel, identita, dva klony, přehledy po sloučení,
+  instalátor s `-Prefix`, migrace, `-Autor`), zapojená do `tests/run.ps1`. BACKLOG 60.
 
 ### Opraveno
 
@@ -158,6 +181,25 @@ podle [docs/spec-evidence-a-revize-po-sprintu.md](docs/spec-evidence-a-revize-po
   je to soubor ARCH ve skriptu i v tabulce vlastnictví; řádek `prace/` dál hlídá instalátor. Když ho
   `-Update` založí nebo doplní, vypíše dva commity: generované soubory zvlášť a `.gitignore` zvlášť
   s `rbad.role=arch`; hook tak projde bez výjimky. BACKLOG 57, revize R-004.
+- **Trvání revize přes Codex nezávisí na kultuře.** `new-revize.ps1 -Zaver` četl začátek a konec
+  běhu z JSON jako text v invariantním tvaru a v kultuře cs-CZ pro den po 12. v měsíci selhal
+  („String '12/18/2026 …' was not recognized“). Čas se teď čte bez ohledu na kulturu
+  (`ConvertTo-RbadCas`). BACKLOG 60.
+- **Nálezy revize sprintu víc autorů R-005** (13 opraveno, N14 zamítnut), opravené před vydáním:
+  instalace i `-Update` doplní do existujícího `.gitattributes` pravidla `merge=union` pro čtyři
+  přehledy (N1); obsazený prefix se odmítne i s `-Force`, vlastní klon jen doplní soubory (N2);
+  starý záznam bez prefixu je jen ten z commitu nebo převedený migrací (manifest `prevedena`),
+  index nestačí a nové číslo bez prefixu nepustí ani hook (N3); hook a přehledy nového autora jsou
+  v transakci instalace a `install-hooks.ps1` běží ve Windows PowerShellu 5.1 (N4); `check-dev
+  -PredMR` odmítne větev se sprintem uzavřeným bez revize, který změnil kód (N5); nástroje sprintu
+  a `-PredMR` chtějí pracovní větev z identity, instalátor ji ověří gitem a porovná ordinálně (N6);
+  odevzdání posuzuje jen první rodičovskou linii, merge vývojové větve ho nezablokuje (N7);
+  `-Update` odmítne otevřený sprint bez Výchozího commitu a Průběhu zadání (N8); klon s identitou
+  bez `autori` v manifestu je chyba `check-dev` (N9); identitu, kterou git neignoruje nebo sleduje,
+  instalátor odmítne a hook ji nepustí do commitu (N10); chybný pokus o odkaz na zadání
+  (`Z-rl-001: …`, `Z-RL-001:x`) odevzdání ohlásí s hashem (N11); `sync-prehledy` nepřepíše řádek
+  historického sprintu ze 0.14.x (N12); řazení čísel a prefixů je ordinální a časy invariantní,
+  nezávisle na kultuře (N13). BACKLOG 60.
 
 ### Migrace
 
@@ -190,8 +232,14 @@ Soubory přesouvá jen v pracovním stromu, bez `git mv` a beze změny indexu.
 4. **Zkontroluj pole Zdroj u zadání `čeká`:** migrace přepíše `P-NNN` / `B-NNN` na nové číslo; co
    nenašla, ohlásí. Zadání `čeká` bez zdroje v evidenci `check-dev.ps1` odmítne a `new-sprint.ps1` u něj
    kontroluje podmínky schválení (schválený `REQ` s `FR-n`, schválená `SPEC`, `GAP` s *Rozhodnutím*).
-5. Pusť `tools/check-dev.ps1` a commitni převod jedním commitem (instalátor vypíše doporučený).
-6. Vlastní skripty projektu, které volají `new-polozka.ps1`, přepiš na `new-zaznam.ps1`.
+5. Přidej převod do gitu, pusť `tools/check-dev.ps1` a commitni převod jedním commitem (instalátor
+   vypíše doporučený). Převedené záznamy a citace mají starý tvar čísla bez prefixu; manifest je
+   vede v poli `prevedena`, takže je `check-dev` i hook berou za stará hned, bez `git add`.
+   Do `.gitattributes` instalátor doplní pravidla `merge=union` pro přehledy; commitni je s DEV.
+6. **Prefix autora:** `-Update` v klonu bez identity chce `-Prefix XX`. Přejmenuje jen
+   `dev/agent-architekt.md` → `dev/agent-architekt-<PREFIX>.md` a `dev/zadani/FRONTA.md` →
+   `FRONTA-<PREFIX>.md`; nic se nepřečísluje. BACKLOG 60.
+7. Vlastní skripty projektu, které volají `new-polozka.ps1`, přepiš na `new-zaznam.ps1`.
 
 Zbývá z rozhodnutého: BACKLOG 31 (instalátor má znát otisky všech vydaných šablon).
 

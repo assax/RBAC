@@ -25,6 +25,7 @@ if (-not $Verze) {
         Select-Object -Last 1).Name
 }
 $installer = Join-Path $repo "$Verze/install.ps1"
+. (Join-Path $PSScriptRoot 'pomocne-autor.ps1')
 
 $koren = Join-Path ([IO.Path]::GetTempPath()) ('rbad-kons-' + [Guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory -Path $koren -Force | Out-Null
@@ -55,7 +56,9 @@ function New-Projekt {
     param([string] $Jmeno)
     $p = Join-Path $koren $Jmeno
     New-Item -ItemType Directory -Path $p -Force | Out-Null
-    $null = & pwsh -NoProfile -File $installer -Target $p -Popis 'test' 2>&1
+    # Identitu klonu (BACKLOG 60) založí instalátor: nástroje přidělí číslo s prefixem RL. Manifest
+    # zůstává úplný, i s autori (R-005 N9).
+    $null = & pwsh -NoProfile -File $installer -Target $p -Popis 'test' -Prefix RL 2>&1
     return $p
 }
 
@@ -68,15 +71,15 @@ function Invoke-Check {
 function Initialize-Zdroj {
     # Zadání vzniká ze záznamu evidence; čekající zadání bez existujícího zdroje check-dev odmítne.
     param([string] $Projekt)
-    $bug = @(Get-ChildItem -LiteralPath (Join-Path $Projekt 'dev/evidence/bug') -Recurse -Filter 'BUG-00001-*.md' -File -ErrorAction SilentlyContinue)
+    $bug = @(Get-ChildItem -LiteralPath (Join-Path $Projekt 'dev/evidence/bug') -Recurse -Filter 'BUG-RL-00001-*.md' -File -ErrorAction SilentlyContinue)
     if ($bug.Count -eq 0) {
         $null = & pwsh -NoProfile -File (Join-Path $Projekt 'tools/new-zaznam.ps1') -Druh bug -Nazev 'zdroj zadani' 2>&1
     }
 }
 
 function New-Task {
-    param([string] $Projekt, [string] $Soubor, [string] $Id, [string] $Stav, [string] $Vysledek = '–', [string] $Zdroj = 'BUG-00001')
-    if ($Zdroj -eq 'BUG-00001') { Initialize-Zdroj $Projekt }
+    param([string] $Projekt, [string] $Soubor, [string] $Id, [string] $Stav, [string] $Vysledek = '–', [string] $Zdroj = 'BUG-RL-00001')
+    if ($Zdroj -eq 'BUG-RL-00001') { Initialize-Zdroj $Projekt }
     $obsah = @"
 # $Id — zkouška
 
@@ -105,9 +108,9 @@ Write-Host ''
 
 Test-Scenar 'F05 — duplicitní ID zadání se odmítne' {
     $p = New-Projekt 'dup'
-    New-Task $p 'Z-001-a.md' 'Z-001' 'hotovo' 'commit abc, hotovo'
-    New-Task $p 'Z-001-b.md' 'Z-001' 'hotovo' 'commit abc, hotovo'
-    Add-RadekRegistru $p 'Z-001' 'Z-001-a.md' 'hotovo'
+    New-Task $p 'Z-RL-001-a.md' 'Z-RL-001' 'hotovo' 'commit abc, hotovo'
+    New-Task $p 'Z-RL-001-b.md' 'Z-RL-001' 'hotovo' 'commit abc, hotovo'
+    Add-RadekRegistru $p 'Z-RL-001' 'Z-RL-001-a.md' 'hotovo'
     $r = Invoke-Check $p
     Assert-True ($r.Kod -ne 0) 'Duplicitní ID prošlo.'
     Assert-True ($r.Vystup -match 'víc souborů') "Chybí konkrétní vysvětlení: $($r.Vystup)"
@@ -115,8 +118,8 @@ Test-Scenar 'F05 — duplicitní ID zadání se odmítne' {
 
 Test-Scenar 'F05 — rozpor mezi stavem v souboru a v registru se odmítne' {
     $p = New-Projekt 'rozpor'
-    New-Task $p 'Z-001-a.md' 'Z-001' 'hotovo' 'commit abc, hotovo'
-    Add-RadekRegistru $p 'Z-001' 'Z-001-a.md' 'čeká'
+    New-Task $p 'Z-RL-001-a.md' 'Z-RL-001' 'hotovo' 'commit abc, hotovo'
+    Add-RadekRegistru $p 'Z-RL-001' 'Z-RL-001-a.md' 'čeká'
     $r = Invoke-Check $p
     Assert-True ($r.Kod -ne 0) 'Rozporný stav prošel.'
     Assert-True ($r.Vystup -match 'v registru') "Chybí konkrétní vysvětlení: $($r.Vystup)"
@@ -124,8 +127,8 @@ Test-Scenar 'F05 — rozpor mezi stavem v souboru a v registru se odmítne' {
 
 Test-Scenar 'F05 — hotový task s prázdným Výsledkem se odmítne' {
     $p = New-Projekt 'bezvysledku'
-    New-Task $p 'Z-001-a.md' 'Z-001' 'hotovo' '–'
-    Add-RadekRegistru $p 'Z-001' 'Z-001-a.md' 'hotovo'
+    New-Task $p 'Z-RL-001-a.md' 'Z-RL-001' 'hotovo' '–'
+    Add-RadekRegistru $p 'Z-RL-001' 'Z-RL-001-a.md' 'hotovo'
     $r = Invoke-Check $p
     Assert-True ($r.Kod -ne 0) 'Hotový task bez výsledku prošel.'
     Assert-True ($r.Vystup -match 'Výsledek je prázdné') "Chybí konkrétní vysvětlení: $($r.Vystup)"
@@ -133,8 +136,8 @@ Test-Scenar 'F05 — hotový task s prázdným Výsledkem se odmítne' {
 
 Test-Scenar 'F05 — registr odkazující na jiný soubor se odmítne' {
     $p = New-Projekt 'spatnyodkaz'
-    New-Task $p 'Z-001-skutecny.md' 'Z-001' 'čeká'
-    Add-RadekRegistru $p 'Z-001' 'Z-001-jiny.md' 'čeká'
+    New-Task $p 'Z-RL-001-skutecny.md' 'Z-RL-001' 'čeká'
+    Add-RadekRegistru $p 'Z-RL-001' 'Z-RL-001-jiny.md' 'čeká'
     $r = Invoke-Check $p
     Assert-True ($r.Kod -ne 0) 'Špatný odkaz prošel.'
 }
@@ -152,8 +155,8 @@ Test-Scenar 'F05 — neplatný stav sprintu v indexu se odmítne' {
 
 Test-Scenar 'F05 — fronta odkazující na neexistující zadání se odmítne' {
     $p = New-Projekt 'fronta'
-    $f = Join-Path $p 'dev/zadani/FRONTA.md'
-    $text = [IO.File]::ReadAllText($f).TrimEnd() + "`n- Z-042 další na řadě`n"
+    $f = Join-Path $p 'dev/zadani/FRONTA-RL.md'
+    $text = [IO.File]::ReadAllText($f).TrimEnd() + "`n- Z-RL-042 další na řadě`n"
     [IO.File]::WriteAllText($f, $text, [Text.UTF8Encoding]::new($false))
     $r = Invoke-Check $p
     Assert-True ($r.Kod -ne 0) 'Fronta na neexistující zadání prošla.'
@@ -161,27 +164,27 @@ Test-Scenar 'F05 — fronta odkazující na neexistující zadání se odmítne'
 
 Test-Scenar 'F05 — platný celý cyklus zůstane zelený' {
     $p = New-Projekt 'zeleny'
-    New-Task $p 'Z-001-prvni.md' 'Z-001' 'hotovo' 'commit abc123, přidán modul'
-    Add-RadekRegistru $p 'Z-001' 'Z-001-prvni.md' 'hotovo'
-    New-Task $p 'Z-002-druhy.md' 'Z-002' 'čeká'
-    Add-RadekRegistru $p 'Z-002' 'Z-002-druhy.md' 'čeká'
+    New-Task $p 'Z-RL-001-prvni.md' 'Z-RL-001' 'hotovo' 'commit abc123, přidán modul'
+    Add-RadekRegistru $p 'Z-RL-001' 'Z-RL-001-prvni.md' 'hotovo'
+    New-Task $p 'Z-RL-002-druhy.md' 'Z-RL-002' 'čeká'
+    Add-RadekRegistru $p 'Z-RL-002' 'Z-RL-002-druhy.md' 'čeká'
     $r = Invoke-Check $p
     Assert-True ($r.Kod -eq 0) "Platný cyklus hlásí chyby: $($r.Vystup)"
 }
 
 Test-Scenar 'F05 — nové stavy blokováno a převzato jsou platné' {
     $p = New-Projekt 'novestavy'
-    New-Task $p 'Z-001-a.md' 'Z-001' 'blokováno'
-    Add-RadekRegistru $p 'Z-001' 'Z-001-a.md' 'blokováno'
-    New-Task $p 'Z-002-b.md' 'Z-002' 'převzato' 'commit def456, ověřeno proti kritériím'
-    Add-RadekRegistru $p 'Z-002' 'Z-002-b.md' 'převzato'
+    New-Task $p 'Z-RL-001-a.md' 'Z-RL-001' 'blokováno'
+    Add-RadekRegistru $p 'Z-RL-001' 'Z-RL-001-a.md' 'blokováno'
+    New-Task $p 'Z-RL-002-b.md' 'Z-RL-002' 'převzato' 'commit def456, ověřeno proti kritériím'
+    Add-RadekRegistru $p 'Z-RL-002' 'Z-RL-002-b.md' 'převzato'
     $r = Invoke-Check $p
     Assert-True ($r.Kod -eq 0) "Nové stavy hlásí chyby: $($r.Vystup)"
 }
 
 Test-Scenar '-Strict počítá upozornění jako chyby' {
     $p = New-Projekt 'strict'
-    $status = Join-Path $p 'dev/agent-architekt.md'
+    $status = Join-Path $p 'dev/agent-architekt-RL.md'
     $text = [IO.File]::ReadAllText($status) + ("`nřádek navíc" * 200)
     [IO.File]::WriteAllText($status, $text, [Text.UTF8Encoding]::new($false))
 
@@ -193,8 +196,8 @@ Test-Scenar '-Strict počítá upozornění jako chyby' {
 
 Test-Scenar 'A04 — sync-zadani odvodí registr z hlaviček' {
     $p = New-Projekt 'sync'
-    New-Task $p 'Z-001-prvni.md' 'Z-001' 'hotovo' 'commit abc123, přidán modul'
-    New-Task $p 'Z-002-druhy.md' 'Z-002' 'čeká'
+    New-Task $p 'Z-RL-001-prvni.md' 'Z-RL-001' 'hotovo' 'commit abc123, přidán modul'
+    New-Task $p 'Z-RL-002-druhy.md' 'Z-RL-002' 'čeká'
 
     # Registr je zatím prázdný, takže check-dev musí křičet.
     $r = Invoke-Check $p
@@ -207,21 +210,21 @@ Test-Scenar 'A04 — sync-zadani odvodí registr z hlaviček' {
     Assert-True ($r.Kod -eq 0) "Po syncu hlásí check-dev chyby: $($r.Vystup)"
 
     $registr = [IO.File]::ReadAllText((Join-Path $p 'dev/zadani/README.md'))
-    Assert-True ($registr -match '\| 001 \| \[Z-001\]\(Z-001-prvni\.md\)') 'Řádek Z-001 nevznikl.'
+    Assert-True ($registr -match '\| RL-001 \| \[Z-RL-001\]\(Z-RL-001-prvni\.md\)') 'Řádek Z-RL-001 nevznikl.'
     Assert-True ($registr -match 'Šablona' -or $registr -match 'Proč to existuje') `
         'Sync smazal hlavičku registru; měl přepsat jen seznam.'
 }
 
 Test-Scenar 'A04 — sync-zadani -Check pozná rozejití' {
     $p = New-Projekt 'synccheck'
-    New-Task $p 'Z-001-prvni.md' 'Z-001' 'čeká'
+    New-Task $p 'Z-RL-001-prvni.md' 'Z-RL-001' 'čeká'
     $null = & pwsh -NoProfile -File (Join-Path $p 'tools/sync-zadani.ps1') 2>&1
 
     $null = & pwsh -NoProfile -File (Join-Path $p 'tools/sync-zadani.ps1') -Check 2>&1
     Assert-True ($LASTEXITCODE -eq 0) '-Check hlásí rozejití u srovnaného registru.'
 
     # Stav v hlavičce se změní; registr zůstane starý.
-    New-Task $p 'Z-001-prvni.md' 'Z-001' 'hotovo' 'commit abc, hotovo'
+    New-Task $p 'Z-RL-001-prvni.md' 'Z-RL-001' 'hotovo' 'commit abc, hotovo'
     $null = & pwsh -NoProfile -File (Join-Path $p 'tools/sync-zadani.ps1') -Check 2>&1
     Assert-True ($LASTEXITCODE -ne 0) '-Check nepoznal, že se registr rozešel s hlavičkou.'
 }
@@ -238,12 +241,12 @@ function Invoke-Nastroj {
 
 Test-Scenar '17 — hotový sprint se zadáním ve stavu čeká se odmítne' {
     $p = New-Projekt 'sprintzadani'
-    New-Task $p 'Z-003-a.md' 'Z-003' 'čeká'
+    New-Task $p 'Z-RL-003-a.md' 'Z-RL-003' 'čeká'
     $null = Invoke-Nastroj $p 'sync-zadani.ps1'
     [IO.File]::WriteAllText((Join-Path $p 'dev/sprinty/sprint-001-zkouska.md'), "# Sprint 001`n", [Text.UTF8Encoding]::new($false))
     $index = Join-Path $p 'dev/SPRINTY.md'
     $it = [IO.File]::ReadAllText($index).TrimEnd() +
-        "`n| 001 | zkouška | 2026-01-01 | 2026-01-02 | 1d | hotovo | – | Z-003 | [sprint-001](sprinty/sprint-001-zkouska.md) |`n"
+        "`n| 001 | zkouška | 2026-01-01 | 2026-01-02 | 1d | hotovo | – | Z-RL-003 | [sprint-001](sprinty/sprint-001-zkouska.md) |`n"
     [IO.File]::WriteAllText($index, $it, [Text.UTF8Encoding]::new($false))
     $r = Invoke-Check $p
     Assert-True ($r.Kod -ne 0) 'Hotový sprint s čekajícím zadáním prošel.'
@@ -255,7 +258,7 @@ Test-Scenar '36.24 — otevřený sprint bez cíle se odmítne' {
     [IO.File]::WriteAllText((Join-Path $p 'dev/sprint-001-2026-01-01-x.md'), "# Sprint 001`n`n| | |`n|---|---|`n| **Stav** | běží |`n", [Text.UTF8Encoding]::new($false))
     $index = Join-Path $p 'dev/SPRINTY.md'
     $it = [IO.File]::ReadAllText($index).TrimEnd() +
-        "`n| 001 | x | 2026-01-01 | – | – | běží | – | Z-001 | [sprint-001](sprint-001-2026-01-01-x.md) |`n"
+        "`n| 001 | x | 2026-01-01 | – | – | běží | – | Z-RL-001 | [sprint-001](sprint-001-2026-01-01-x.md) |`n"
     [IO.File]::WriteAllText($index, $it, [Text.UTF8Encoding]::new($false))
     $r = Invoke-Check $p
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'nemá pole Cíl') "Sprint bez cíle prošel: $($r.Vystup)"
@@ -263,16 +266,16 @@ Test-Scenar '36.24 — otevřený sprint bez cíle se odmítne' {
 
 Test-Scenar '36.6 — sprint bez zadání Z-NNN nevznikne' {
     $p = New-Projekt 'bezzadani'
-    & git -C $p init -q
+    & git -C $p init -q -b dev
     $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'x', '-Cil', 'y.', '-Scope', 'BACKLOG 3')
     Assert-True ($r.Kod -ne 0) 'Sprint s rozsahem BACKLOG prošel.'
-    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'x', '-Cil', 'y.', '-Scope', 'Z-009')
+    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'x', '-Cil', 'y.', '-Scope', 'Z-RL-009')
     Assert-True ($r.Kod -ne 0) 'Sprint nad neexistujícím zadáním prošel.'
 }
 
 Test-Scenar '38 — záznam mimo složku stavu se odmítne' {
     $p = New-Projekt 'mimostav'
-    [IO.File]::WriteAllText((Join-Path $p 'dev/evidence/req/REQ-00001-x.md'), "# REQ-00001 — x`n", [Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText((Join-Path $p 'dev/evidence/req/REQ-RL-00001-x.md'), "# REQ-RL-00001 — x`n", [Text.UTF8Encoding]::new($false))
     $r = Invoke-Check $p
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'mimo složku stavu') "Záznam mimo stav prošel: $($r.Vystup)"
 }
@@ -280,18 +283,18 @@ Test-Scenar '38 — záznam mimo složku stavu se odmítne' {
 Test-Scenar '38 — stejné číslo ve dvou složkách se odmítne' {
     $p = New-Projekt 'dvojice'
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'req', '-Nazev', 'jedna')
-    Copy-Item (Join-Path $p 'dev/evidence/req/rozpracovano/REQ-00001-jedna.md') (Join-Path $p 'dev/evidence/req/zamitnuto/REQ-00001-jedna.md')
+    Copy-Item (Join-Path $p 'dev/evidence/req/rozpracovano/REQ-RL-00001-jedna.md') (Join-Path $p 'dev/evidence/req/zamitnuto/REQ-RL-00001-jedna.md')
     $r = Invoke-Check $p
-    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'REQ-00001 je víckrát') "Duplicita prošla: $($r.Vystup)"
+    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'REQ-RL-00001 je víckrát') "Duplicita prošla: $($r.Vystup)"
 }
 
 Test-Scenar '38 — odložení bez důvodu nástroj odmítne a ruční přesun chytí kontrola' {
     $p = New-Projekt 'bezduvodu'
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'bug', '-Nazev', 'pad')
-    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'BUG-00001', '-Stav', 'odlozeno')
+    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'BUG-RL-00001', '-Stav', 'odlozeno')
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'Duvod') "Odložení bez důvodu prošlo: $($r.Vystup)"
-    $cil = Join-Path $p 'dev/evidence/bug/odlozeno/BUG-00001-pad.md'
-    Move-Item (Join-Path $p 'dev/evidence/bug/rozpracovano/BUG-00001-pad.md') $cil
+    $cil = Join-Path $p 'dev/evidence/bug/odlozeno/BUG-RL-00001-pad.md'
+    Move-Item (Join-Path $p 'dev/evidence/bug/rozpracovano/BUG-RL-00001-pad.md') $cil
     [IO.File]::WriteAllText($cil, ([IO.File]::ReadAllText($cil) -replace '\| \*\*Stav\*\* \| nový \|', '| **Stav** | odloženo |'), [Text.UTF8Encoding]::new($false))
     $r = Invoke-Check $p
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'nemá pole Důvod') "Ruční přesun bez důvodu prošel: $($r.Vystup)"
@@ -302,7 +305,7 @@ Test-Scenar '38 — zastaralý přehled INDEX.md se odmítne' {
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'req', '-Nazev', 'jedna')
     $r = Invoke-Check $p @('-Strict')
     Assert-True ($r.Kod -eq 0) "Po nástroji hlásí kontrola chybu: $($r.Vystup)"
-    [IO.File]::WriteAllText((Join-Path $p 'dev/evidence/req/rozpracovano/REQ-00002-rucne.md'), "# REQ-00002 — ručně`n`n| | |`n|---|---|`n| **Stav** | nový |`n", [Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText((Join-Path $p 'dev/evidence/req/rozpracovano/REQ-RL-00002-rucne.md'), "# REQ-RL-00002 — ručně`n`n| | |`n|---|---|`n| **Stav** | nový |`n", [Text.UTF8Encoding]::new($false))
     $r = Invoke-Check $p
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'INDEX.md neodpovídá') "Zastaralý přehled prošel: $($r.Vystup)"
 }
@@ -310,19 +313,19 @@ Test-Scenar '38 — zastaralý přehled INDEX.md se odmítne' {
 Test-Scenar '38.3 — do realizovano jde záznam jen s převzatým zadáním' {
     $p = New-Projekt 'realizace'
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'req', '-Nazev', 'jedna')
-    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-00001', '-Stav', 'hotovo')
+    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-RL-00001', '-Stav', 'hotovo')
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'převzat') "Realizace bez zadání prošla: $($r.Vystup)"
-    New-Task $p 'Z-001-a.md' 'Z-001' 'hotovo' 'commit abc, hotovo' 'REQ-00001'
-    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-00001', '-Stav', 'hotovo', '-Zadani', 'Z-001')
-    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match "Z-001 je 'hotovo'") "Realizace s nepřevzatým zadáním prošla: $($r.Vystup)"
-    New-Task $p 'Z-001-a.md' 'Z-001' 'převzato' 'commit abc, převzato' 'REQ-00001'
+    New-Task $p 'Z-RL-001-a.md' 'Z-RL-001' 'hotovo' 'commit abc, hotovo' 'REQ-RL-00001'
+    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-RL-00001', '-Stav', 'hotovo', '-Zadani', 'Z-RL-001')
+    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match "Z-RL-001 je 'hotovo'") "Realizace s nepřevzatým zadáním prošla: $($r.Vystup)"
+    New-Task $p 'Z-RL-001-a.md' 'Z-RL-001' 'převzato' 'commit abc, převzato' 'REQ-RL-00001'
     $null = Invoke-Nastroj $p 'sync-zadani.ps1'
-    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-00001', '-Stav', 'hotovo', '-Zadani', 'Z-001')
+    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-RL-00001', '-Stav', 'hotovo', '-Zadani', 'Z-RL-001')
     Assert-True ($r.Kod -eq 0) "Realizace s převzatým zadáním selhala: $($r.Vystup)"
-    $soubor = Join-Path $p 'dev/evidence/req/realizovano/REQ-00001-jedna.md'
+    $soubor = Join-Path $p 'dev/evidence/req/realizovano/REQ-RL-00001-jedna.md'
     Assert-True (Test-Path -LiteralPath $soubor) 'Soubor se nepřesunul.'
     $text = [IO.File]::ReadAllText($soubor)
-    Assert-True ($text -match '\| \*\*Stav\*\* \| hotovo \|' -and $text -match '\| \*\*Zadání\*\* \| Z-001 \|') 'Pole Stav a Zadání se nezapsala.'
+    Assert-True ($text -match '\| \*\*Stav\*\* \| hotovo \|' -and $text -match '\| \*\*Zadání\*\* \| Z-RL-001 \|') 'Pole Stav a Zadání se nezapsala.'
     $r = Invoke-Check $p @('-Strict')
     Assert-True ($r.Kod -eq 0) "Po realizaci hlásí kontrola: $($r.Vystup)"
 }
@@ -350,7 +353,7 @@ Test-Scenar '38.4 — vydání složí úlomky i starou sekci Nevydáno podle ka
 
 Test-Scenar '29 — sync-zadani zachová značku a -Update po něm projde' {
     $p = New-Projekt 'sync-update'
-    New-Task $p 'Z-001-prvni.md' 'Z-001' 'čeká'
+    New-Task $p 'Z-RL-001-prvni.md' 'Z-RL-001' 'čeká'
     $null = & pwsh -NoProfile -File (Join-Path $p 'tools/sync-zadani.ps1') 2>&1
     $registr = [IO.File]::ReadAllText((Join-Path $p 'dev/zadani/README.md'))
     Assert-True ($registr -match 'RBAD:PROJEKTOVA-CAST') 'Sync smazal značku projektové části.'
@@ -358,7 +361,7 @@ Test-Scenar '29 — sync-zadani zachová značku a -Update po něm projde' {
     $vystup = & pwsh -NoProfile -File $installer -Target $p -Update 2>&1 | Out-String
     Assert-True ($LASTEXITCODE -eq 0) "-Update po syncu selhal: $vystup"
     $registr = [IO.File]::ReadAllText((Join-Path $p 'dev/zadani/README.md'))
-    Assert-True ($registr -match 'Z-001-prvni\.md') '-Update po syncu smazal seznam.'
+    Assert-True ($registr -match 'Z-RL-001-prvni\.md') '-Update po syncu smazal seznam.'
 }
 
 Test-Scenar '29 — sync vrátí chybějící značku do poškozeného registru' {
@@ -366,7 +369,7 @@ Test-Scenar '29 — sync vrátí chybějící značku do poškozeného registru'
     $r = Join-Path $p 'dev/zadani/README.md'
     $bez = (([IO.File]::ReadAllText($r)) -split "`n" | Where-Object { $_ -notmatch 'RBAD:PROJEKTOVA-CAST' }) -join "`n"
     [IO.File]::WriteAllText($r, $bez, [Text.UTF8Encoding]::new($false))
-    New-Task $p 'Z-001-prvni.md' 'Z-001' 'čeká'
+    New-Task $p 'Z-RL-001-prvni.md' 'Z-RL-001' 'čeká'
     $null = & pwsh -NoProfile -File (Join-Path $p 'tools/sync-zadani.ps1') 2>&1
     Assert-True ([IO.File]::ReadAllText($r) -match 'RBAD:PROJEKTOVA-CAST') 'Značka se nevrátila.'
     $vystup = & pwsh -NoProfile -File $installer -Target $p -Update 2>&1 | Out-String
@@ -386,17 +389,17 @@ Test-Scenar '30 — zámek po sobě nenechá soubor, ani starý' {
 # --- 41: sprint jako dávka zadání ------------------------------------------------------------
 
 function New-Davka {
-    # Projekt s gitem a zadáními Z-001…Z-00N ve stavu čeká, každé s polem Ověření.
+    # Projekt s gitem a zadáními Z-RL-001…Z-RL-00N ve stavu čeká, každé s polem Ověření.
     param([string] $Jmeno, [int] $Pocet, [string[]] $InstalacniArgumenty = @())
     $p = Join-Path $koren $Jmeno
     New-Item -ItemType Directory -Path $p -Force | Out-Null
-    $null = & pwsh -NoProfile -File $installer -Target $p -Popis 'test' @InstalacniArgumenty 2>&1
-    & git -C $p init -q
+    $null = & pwsh -NoProfile -File $installer -Target $p -Popis 'test' -Prefix RL @InstalacniArgumenty 2>&1
+    & git -C $p init -q -b (Get-TestVetev $p)
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'bug', '-Nazev', 'zdroj davky')
     foreach ($i in 1..$Pocet) {
-        $obsah = "# Z-00$i — zadani $i`n`n| | |`n|---|---|`n| **Stav** | čeká |`n| **Revize** | 1 |`n| **Zdroj** | BUG-00001 |`n" +
+        $obsah = "# Z-RL-00$i — zadani $i`n`n| | |`n|---|---|`n| **Stav** | čeká |`n| **Revize** | 1 |`n| **Zdroj** | BUG-RL-00001 |`n" +
             "| **Ověření** | test -- `"cast $i`" |`n| **Vazba** | – |`n| **Výsledek** | – |`n"
-        [IO.File]::WriteAllText((Join-Path $p "dev/zadani/Z-00$i-zadani.md"), $obsah, [Text.UTF8Encoding]::new($false))
+        [IO.File]::WriteAllText((Join-Path $p "dev/zadani/Z-RL-00$i-zadani.md"), $obsah, [Text.UTF8Encoding]::new($false))
     }
     $null = Invoke-Nastroj $p 'sync-zadani.ps1'
     return $p
@@ -432,77 +435,77 @@ function Get-StavZadani {
 
 Test-Scenar '41 — dávka zadání: po zadáních, plné ověření jednou na konci' {
     $p = New-Davka 'davka' 3
-    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Davka', '-Scope', 'Z-001, Z-002, Z-003')
+    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Davka', '-Scope', 'Z-RL-001, Z-RL-002, Z-RL-003')
     Assert-True ($r.Kod -eq 0) "Sprint nad třemi zadáními nevznikl: $($r.Vystup)"
     $zaznam = @(Get-ChildItem -LiteralPath (Join-Path $p 'dev') -Filter 'sprint-*.md' -File)[0]
     $text = [IO.File]::ReadAllText($zaznam.FullName)
     Assert-True ($text -match '## Průběh zadání') 'Záznam nemá tabulku Průběh zadání.'
-    Assert-True (@([regex]::Matches($text, '(?m)^\| Z-00\d \| v práci \|')).Count -eq 3) 'Tabulka nemá tři zadání v práci.'
-    Assert-True ($text -match 'dávka zadání: Z-001, Z-002, Z-003') 'Pole Cíl bez tématu nenese seznam zadání.'
+    Assert-True (@([regex]::Matches($text, '(?m)^\| Z-RL-00\d \| v práci \|')).Count -eq 3) 'Tabulka nemá tři zadání v práci.'
+    Assert-True ($text -match 'dávka zadání: Z-RL-001, Z-RL-002, Z-RL-003') 'Pole Cíl bez tématu nenese seznam zadání.'
 
-    $r = Invoke-Nastroj $p 'set-zadani.ps1' @('-Id', 'Z-001', '-Stav', 'hotovo', '-Vysledek', 'Prvni hotovo.')
+    $r = Invoke-Nastroj $p 'set-zadani.ps1' @('-Id', 'Z-RL-001', '-Stav', 'hotovo', '-Vysledek', 'Prvni hotovo.')
     Assert-True ($r.Kod -ne 0) 'Hotovo bez commitu a dílčího ověření prošlo.'
-    $h1 = Save-ZadaniCommit $p 'Z-001'
-    $r = Invoke-Nastroj $p 'set-zadani.ps1' @('-Id', 'Z-001', '-Stav', 'hotovo', '-Commit', $h1, '-Vysledek', 'Prvni hotovo.', '-Overeni', 'cast 1: 4 OK')
+    $h1 = Save-ZadaniCommit $p 'Z-RL-001'
+    $r = Invoke-Nastroj $p 'set-zadani.ps1' @('-Id', 'Z-RL-001', '-Stav', 'hotovo', '-Commit', $h1, '-Vysledek', 'Prvni hotovo.', '-Overeni', 'cast 1: 4 OK')
     Assert-True ($r.Kod -eq 0) "set-zadani hotovo selhal: $($r.Vystup)"
-    Assert-True ($r.Vystup -match 'zbývá: Z-002, Z-003') "Chybí přehled zbylých zadání: $($r.Vystup)"
-    $r = Invoke-Nastroj $p 'set-zadani.ps1' @('-Id', 'Z-002', '-Stav', 'blokováno', '-Vysledek', 'ESKALACE: chybi udaj.')
+    Assert-True ($r.Vystup -match 'zbývá: Z-RL-002, Z-RL-003') "Chybí přehled zbylých zadání: $($r.Vystup)"
+    $r = Invoke-Nastroj $p 'set-zadani.ps1' @('-Id', 'Z-RL-002', '-Stav', 'blokováno', '-Vysledek', 'ESKALACE: chybi udaj.')
     Assert-True ($r.Kod -eq 0) "set-zadani blokováno selhal: $($r.Vystup)"
-    Assert-True ((Get-StavZadani $p 'Z-001') -eq 'hotovo' -and (Get-StavZadani $p 'Z-002') -eq 'blokováno') 'Stavy zadání nesedí.'
+    Assert-True ((Get-StavZadani $p 'Z-RL-001') -eq 'hotovo' -and (Get-StavZadani $p 'Z-RL-002') -eq 'blokováno') 'Stavy zadání nesedí.'
     $r = Invoke-Check $p
     Assert-True ($r.Kod -eq 0) "check-dev uprostřed dávky hlásí chybu: $($r.Vystup)"
 
     $r = Close-Sprint $p @('-Vysledek', 'Hotovo.', '-CommitOrVersion', 'ccc3333', '-PlneOvereni', 'plne: 10 OK')
-    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match "Z-003") "Sprint se zadáním v práci šel uzavřít: $($r.Vystup)"
+    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match "Z-RL-003") "Sprint se zadáním v práci šel uzavřít: $($r.Vystup)"
 
-    $h3 = Save-ZadaniCommit $p 'Z-003'
-    $r = Invoke-Nastroj $p 'set-zadani.ps1' @('-Id', 'Z-003', '-Stav', 'hotovo', '-Commit', $h3, '-Vysledek', 'Treti hotovo.', '-Overeni', 'cast 3: 2 OK')
-    Assert-True ($r.Kod -eq 0) "set-zadani Z-003 selhal: $($r.Vystup)"
+    $h3 = Save-ZadaniCommit $p 'Z-RL-003'
+    $r = Invoke-Nastroj $p 'set-zadani.ps1' @('-Id', 'Z-RL-003', '-Stav', 'hotovo', '-Commit', $h3, '-Vysledek', 'Treti hotovo.', '-Overeni', 'cast 3: 2 OK')
+    Assert-True ($r.Kod -eq 0) "set-zadani Z-RL-003 selhal: $($r.Vystup)"
     $r = Close-Sprint $p @('-Vysledek', 'Hotovo.', '-CommitOrVersion', 'ccc3333')
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'PlneOvereni') "Hotový sprint bez plného ověření šel uzavřít: $($r.Vystup)"
     $r = Close-Sprint $p @('-Vysledek', 'Hotovo.', '-CommitOrVersion', 'ccc3333', '-PlneOvereni', 'plne: 10 OK / 0 FAIL')
     Assert-True ($r.Kod -eq 0) "Uzavření dávky selhalo: $($r.Vystup)"
 
-    $archiv = @(Get-ChildItem -LiteralPath (Join-Path $p 'dev/sprinty') -Filter 'sprint-001-*.md' -File)
+    $archiv = @(Get-ChildItem -LiteralPath (Join-Path $p 'dev/sprinty') -Filter 'sprint-RL-001-*.md' -File)
     Assert-True ($archiv.Count -eq 1) 'Záznam není v archivu.'
     $text = [IO.File]::ReadAllText($archiv[0].FullName)
     Assert-True ($text -match '\| \*\*Plné ověření\*\* \| plne: 10 OK / 0 FAIL \|') 'Záznam nenese výsledek plného ověření.'
     Assert-True ($text -match '\| \*\*Běhy plného ověření\*\* \| 1 \|') 'Záznam nenese počet běhů plného ověření.'
-    Assert-True ($text -match "\| Z-001 \| hotovo \| $h1 \| cast 1: 4 OK \|")'Průběh zadání nenese commit a dílčí ověření.'
-    Assert-True ($text -match '\| Z-002 \| blokováno \|') 'Průběh zadání nenese blokované zadání.'
-    Assert-True ((Get-StavZadani $p 'Z-002') -eq 'blokováno') 'Uzavření přepsalo blokované zadání.'
+    Assert-True ($text -match "\| Z-RL-001 \| hotovo \| $h1 \| cast 1: 4 OK \|")'Průběh zadání nenese commit a dílčí ověření.'
+    Assert-True ($text -match '\| Z-RL-002 \| blokováno \|') 'Průběh zadání nenese blokované zadání.'
+    Assert-True ((Get-StavZadani $p 'Z-RL-002') -eq 'blokováno') 'Uzavření přepsalo blokované zadání.'
     $r = Invoke-Check $p
     Assert-True ($r.Kod -eq 0) "check-dev po uzavření dávky hlásí chybu: $($r.Vystup)"
 }
 
 Test-Scenar '41 — sprint nad jediným zadáním jen s -Jedine' {
     $p = New-Davka 'jedine' 2
-    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Jedno', '-Scope', 'Z-001')
+    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Jedno', '-Scope', 'Z-RL-001')
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match '-Jedine') "Sprint nad jedním zadáním prošel bez -Jedine: $($r.Vystup)"
-    Assert-True ($r.Vystup -match 'Z-002') "Chybí nápověda, co ještě čeká: $($r.Vystup)"
-    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Dve', '-Scope', 'Z-001, Z-002', '-Jedine')
+    Assert-True ($r.Vystup -match 'Z-RL-002') "Chybí nápověda, co ještě čeká: $($r.Vystup)"
+    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Dve', '-Scope', 'Z-RL-001, Z-RL-002', '-Jedine')
     Assert-True ($r.Kod -ne 0) '-Jedine prošlo se dvěma zadáními.'
-    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Jedno', '-Scope', 'Z-001', '-Jedine', '-Cil', 'Jedna veta.')
+    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Jedno', '-Scope', 'Z-RL-001', '-Jedine', '-Cil', 'Jedna veta.')
     Assert-True ($r.Kod -eq 0) "Sprint s -Jedine nevznikl: $($r.Vystup)"
     # Zkratka: jediné zadání uzavře rovnou close-sprint; commit zadání mít musí i tak.
-    $null = Save-ZadaniCommit $p 'Z-001'
+    $null = Save-ZadaniCommit $p 'Z-RL-001'
     $r = Close-Sprint $p @('-Vysledek', 'Hotovo.', '-CommitOrVersion', 'abc1234', '-PlneOvereni', 'plne: 3 OK')
     Assert-True ($r.Kod -eq 0) "Uzavření sprintu s jediným zadáním selhalo: $($r.Vystup)"
-    Assert-True ((Get-StavZadani $p 'Z-001') -eq 'hotovo') 'Jediné zadání nezůstalo hotové.'
-    Assert-True ((Get-StavZadani $p 'Z-002') -eq 'čeká') 'Zadání mimo sprint změnilo stav.'
+    Assert-True ((Get-StavZadani $p 'Z-RL-001') -eq 'hotovo') 'Jediné zadání nezůstalo hotové.'
+    Assert-True ((Get-StavZadani $p 'Z-RL-002') -eq 'čeká') 'Zadání mimo sprint změnilo stav.'
 }
 
 Test-Scenar '41 — zadání bez pole Ověření do sprintu nejde' {
     $p = New-Davka 'bezovereni' 2
-    $f = Join-Path $p 'dev/zadani/Z-002-zadani.md'
+    $f = Join-Path $p 'dev/zadani/Z-RL-002-zadani.md'
     $t = [IO.File]::ReadAllText($f) -replace '(?m)^\| \*\*Ověření\*\* \|.*\r?\n', ''
     [IO.File]::WriteAllText($f, $t, [Text.UTF8Encoding]::new($false))
-    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'x', '-Scope', 'Z-001, Z-002')
+    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'x', '-Scope', 'Z-RL-001, Z-RL-002')
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'Ověření') "Zadání bez Ověření prošlo: $($r.Vystup)"
-    Assert-True ((Get-StavZadani $p 'Z-001') -eq 'čeká') 'Odmítnutý sprint přepnul zadání.'
-    $t = [IO.File]::ReadAllText((Join-Path $p 'dev/zadani/Z-001-zadani.md')) -replace '(?m)^(\| \*\*Ověření\*\* \|).*$', '$1 – |'
-    [IO.File]::WriteAllText((Join-Path $p 'dev/zadani/Z-001-zadani.md'), $t, [Text.UTF8Encoding]::new($false))
-    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'x', '-Scope', 'Z-001', '-Jedine')
+    Assert-True ((Get-StavZadani $p 'Z-RL-001') -eq 'čeká') 'Odmítnutý sprint přepnul zadání.'
+    $t = [IO.File]::ReadAllText((Join-Path $p 'dev/zadani/Z-RL-001-zadani.md')) -replace '(?m)^(\| \*\*Ověření\*\* \|).*$', '$1 – |'
+    [IO.File]::WriteAllText((Join-Path $p 'dev/zadani/Z-RL-001-zadani.md'), $t, [Text.UTF8Encoding]::new($false))
+    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'x', '-Scope', 'Z-RL-001', '-Jedine')
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'Ověření') "Prázdné Ověření (pomlčka) prošlo: $($r.Vystup)"
 }
 
@@ -511,9 +514,9 @@ Test-Scenar '41 — strop počtu zadání je nastavení projektu' {
     $manifest = [IO.File]::ReadAllText((Join-Path $p 'dev/.rbad.json')) | ConvertFrom-Json
     Assert-True ($manifest.hodnoty.SPRINT_MAX -eq '3' -and $manifest.hodnoty.KOL_OPRAV -eq '2') 'Manifest nenese strop sprintu a kol oprav.'
     Assert-True ($manifest.hodnoty.TEST_PLNY -eq $manifest.hodnoty.TEST) 'Plné ověření bez nastavení nepřevzalo příkaz testů.'
-    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'x', '-Scope', 'Z-001, Z-002, Z-003, Z-004')
+    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'x', '-Scope', 'Z-RL-001, Z-RL-002, Z-RL-003, Z-RL-004')
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'strop je 3') "Sprint nad stropem prošel: $($r.Vystup)"
-    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'x', '-Scope', 'Z-001, Z-002, Z-003, Z-004', '-Max', '4')
+    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'x', '-Scope', 'Z-RL-001, Z-RL-002, Z-RL-003, Z-RL-004', '-Max', '4')
     Assert-True ($r.Kod -eq 0) "Výslovné zvýšení stropu neprošlo: $($r.Vystup)"
     $agents = [IO.File]::ReadAllText((Join-Path $p 'AGENTS.md'))
     Assert-True ($agents -match 'nejvýš \*\*3\*\*' -and $agents -match 'Po \*\*2\*\* neúspěšných') 'AGENTS.md nenese nastavené stropy.'
@@ -521,36 +524,36 @@ Test-Scenar '41 — strop počtu zadání je nastavení projektu' {
 
 Test-Scenar '41 — regrese: oprava připíše commit, plné ověření se počítá' {
     $p = New-Davka 'regrese' 2
-    $null = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Regrese', '-Scope', 'Z-001, Z-002')
-    $h1 = Save-ZadaniCommit $p 'Z-001'
-    $h2 = Save-ZadaniCommit $p 'Z-002'
-    $r = Invoke-Nastroj $p 'set-zadani.ps1' @('-Id', 'Z-001', '-Stav', 'hotovo', '-Commit', $h1, '-Vysledek', 'Prvni.', '-Overeni', 'cast 1: 4 OK')
-    Assert-True ($r.Kod -eq 0) "set-zadani Z-001 selhal: $($r.Vystup)"
-    $r = Invoke-Nastroj $p 'set-zadani.ps1' @('-Id', 'Z-002', '-Stav', 'hotovo', '-Commit', $h2, '-Vysledek', 'Druhe.', '-Overeni', 'cast 2: 3 OK')
-    Assert-True ($r.Kod -eq 0) "set-zadani Z-002 selhal: $($r.Vystup)"
+    $null = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Regrese', '-Scope', 'Z-RL-001, Z-RL-002')
+    $h1 = Save-ZadaniCommit $p 'Z-RL-001'
+    $h2 = Save-ZadaniCommit $p 'Z-RL-002'
+    $r = Invoke-Nastroj $p 'set-zadani.ps1' @('-Id', 'Z-RL-001', '-Stav', 'hotovo', '-Commit', $h1, '-Vysledek', 'Prvni.', '-Overeni', 'cast 1: 4 OK')
+    Assert-True ($r.Kod -eq 0) "set-zadani Z-RL-001 selhal: $($r.Vystup)"
+    $r = Invoke-Nastroj $p 'set-zadani.ps1' @('-Id', 'Z-RL-002', '-Stav', 'hotovo', '-Commit', $h2, '-Vysledek', 'Druhe.', '-Overeni', 'cast 2: 3 OK')
+    Assert-True ($r.Kod -eq 0) "set-zadani Z-RL-002 selhal: $($r.Vystup)"
     # Plné ověření selhalo na části 1 → oprava vlastním commitem, dílčí ověření znovu, zápis nad tímž zadáním.
-    $h4 = Save-ZadaniCommit $p 'Z-001' 'Z-001: oprava regrese z plného ověření'
-    $r = Invoke-Nastroj $p 'set-zadani.ps1' @('-Id', 'Z-001', '-Stav', 'hotovo', '-Commit', $h4, '-Vysledek', 'Prvni po oprave regrese.', '-Overeni', 'cast 1: 5 OK')
+    $h4 = Save-ZadaniCommit $p 'Z-RL-001' 'Z-RL-001: oprava regrese z plného ověření'
+    $r = Invoke-Nastroj $p 'set-zadani.ps1' @('-Id', 'Z-RL-001', '-Stav', 'hotovo', '-Commit', $h4, '-Vysledek', 'Prvni po oprave regrese.', '-Overeni', 'cast 1: 5 OK')
     Assert-True ($r.Kod -eq 0) "Zápis opravy nad hotovým zadáním selhal: $($r.Vystup)"
     $zaznam = @(Get-ChildItem -LiteralPath (Join-Path $p 'dev') -Filter 'sprint-*.md' -File)[0]
-    Assert-True ([IO.File]::ReadAllText($zaznam.FullName) -match "\| Z-001 \| hotovo \| $h1, $h4 \| cast 1: 5 OK \|") 'Commit opravy se nepřipsal.'
+    Assert-True ([IO.File]::ReadAllText($zaznam.FullName) -match "\| Z-RL-001 \| hotovo \| $h1, $h4 \| cast 1: 5 OK \|") 'Commit opravy se nepřipsal.'
     $r = Close-Sprint $p @('-Vysledek', 'Po regresi hotovo.', '-CommitOrVersion', $h4, '-PlneOvereni', 'plne: 9 OK', '-BehuPlneho', '2')
     Assert-True ($r.Kod -eq 0) "Uzavření po regresi selhalo: $($r.Vystup)"
-    $archiv = @(Get-ChildItem -LiteralPath (Join-Path $p 'dev/sprinty') -Filter 'sprint-001-*.md' -File)[0]
+    $archiv = @(Get-ChildItem -LiteralPath (Join-Path $p 'dev/sprinty') -Filter 'sprint-RL-001-*.md' -File)[0]
     Assert-True ([IO.File]::ReadAllText($archiv.FullName) -match '\| \*\*Běhy plného ověření\*\* \| 2 \|') 'Počet běhů plného ověření se nezapsal.'
 }
 
 Test-Scenar '41 — zadání mimo otevřený sprint a stav čeká uvnitř sprintu' {
     $p = New-Davka 'hranice' 3
-    $null = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Hranice', '-Scope', 'Z-001, Z-002')
-    $r = Invoke-Nastroj $p 'set-zadani.ps1' @('-Id', 'Z-003', '-Stav', 'hotovo', '-Commit', 'aaa1111', '-Vysledek', 'Mimo.', '-Overeni', 'x: 1 OK')
+    $null = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Hranice', '-Scope', 'Z-RL-001, Z-RL-002')
+    $r = Invoke-Nastroj $p 'set-zadani.ps1' @('-Id', 'Z-RL-003', '-Stav', 'hotovo', '-Commit', 'aaa1111', '-Vysledek', 'Mimo.', '-Overeni', 'x: 1 OK')
     Assert-True ($r.Kod -ne 0) 'set-zadani zapsal zadání, které ve sprintu není.'
-    Assert-True ((Get-StavZadani $p 'Z-003') -eq 'čeká') 'Zadání mimo sprint změnilo stav.'
-    $f = Join-Path $p 'dev/zadani/Z-002-zadani.md'
+    Assert-True ((Get-StavZadani $p 'Z-RL-003') -eq 'čeká') 'Zadání mimo sprint změnilo stav.'
+    $f = Join-Path $p 'dev/zadani/Z-RL-002-zadani.md'
     [IO.File]::WriteAllText($f, ([IO.File]::ReadAllText($f) -replace '\| \*\*Stav\*\* \| v práci \|', '| **Stav** | čeká |'), [Text.UTF8Encoding]::new($false))
     $null = Invoke-Nastroj $p 'sync-zadani.ps1'
     $r = Invoke-Check $p
-    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match "Z-002 je v rozsahu otevřeného sprintu") "Zadání 'čeká' v otevřeném sprintu prošlo: $($r.Vystup)"
+    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match "Z-RL-002 je v rozsahu otevřeného sprintu") "Zadání 'čeká' v otevřeném sprintu prošlo: $($r.Vystup)"
 }
 
 # --- 55/56: evidence čtyř druhů, stavy a schvalování (SPEC evidence a revize, kap. 8) -------
@@ -574,17 +577,17 @@ Test-Scenar '55 — přechody stavů: povolené projdou, nepovolené selžou s d
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'bug', '-Nazev', 'pad')
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'gap', '-Nazev', 'rozhodnout')
     $kroky = @(
-        @{ A = @('-Id', 'BUG-00001', '-Stav', 'potvrzeny'); Ok = $true }
-        @{ A = @('-Id', 'BUG-00001', '-Stav', 'resi-se'); Ok = $false; Duvod = 'new-sprint' }
-        @{ A = @('-Id', 'BUG-00001', '-Stav', 'nesmysl'); Ok = $false; Duvod = 'neexistuje' }
-        @{ A = @('-Id', 'BUG-00001', '-Stav', 'zamitnuto', '-Duvod', 'není chyba'); Ok = $true }
-        @{ A = @('-Id', 'BUG-00001', '-Stav', 'potvrzeny'); Ok = $false; Duvod = 'počátečního stavu' }
-        @{ A = @('-Id', 'BUG-00001', '-Stav', 'novy'); Ok = $true }
-        @{ A = @('-Id', 'BUG-00001', '-Stav', 'opraveno'); Ok = $false; Duvod = 'převzat' }
-        @{ A = @('-Id', 'GAP-00001', '-Stav', 'vyreseno'); Ok = $false; Duvod = 'Rozhodnutí' }
-        @{ A = @('-Id', 'GAP-00001', '-Stav', 'vyřešeno'); Ok = $true; Pred = { Set-Text (Get-Zaznam $p 'GAP-00001') "## Rozhodnutí`n`n- zatím žádné" "## Rozhodnutí`n`n- autor 2026-12-01, cit. C-001: necháme Svelte." } }
-        @{ A = @('-Id', 'GAP-00001', '-Stav', 'otevreno'); Ok = $false; Duvod = 'ukončený' }
-        @{ A = @('-Id', 'BUG-00001', '-Stav', 'potvrzeny', '-Citace', 'C-001'); Ok = $false; Duvod = 'jen ke schválení' }
+        @{ A = @('-Id', 'BUG-RL-00001', '-Stav', 'potvrzeny'); Ok = $true }
+        @{ A = @('-Id', 'BUG-RL-00001', '-Stav', 'resi-se'); Ok = $false; Duvod = 'new-sprint' }
+        @{ A = @('-Id', 'BUG-RL-00001', '-Stav', 'nesmysl'); Ok = $false; Duvod = 'neexistuje' }
+        @{ A = @('-Id', 'BUG-RL-00001', '-Stav', 'zamitnuto', '-Duvod', 'není chyba'); Ok = $true }
+        @{ A = @('-Id', 'BUG-RL-00001', '-Stav', 'potvrzeny'); Ok = $false; Duvod = 'počátečního stavu' }
+        @{ A = @('-Id', 'BUG-RL-00001', '-Stav', 'novy'); Ok = $true }
+        @{ A = @('-Id', 'BUG-RL-00001', '-Stav', 'opraveno'); Ok = $false; Duvod = 'převzat' }
+        @{ A = @('-Id', 'GAP-RL-00001', '-Stav', 'vyreseno'); Ok = $false; Duvod = 'Rozhodnutí' }
+        @{ A = @('-Id', 'GAP-RL-00001', '-Stav', 'vyřešeno'); Ok = $true; Pred = { Set-Text (Get-Zaznam $p 'GAP-RL-00001') "## Rozhodnutí`n`n- zatím žádné" "## Rozhodnutí`n`n- autor 2026-12-01, cit. C-RL-001: necháme Svelte." } }
+        @{ A = @('-Id', 'GAP-RL-00001', '-Stav', 'otevreno'); Ok = $false; Duvod = 'ukončený' }
+        @{ A = @('-Id', 'BUG-RL-00001', '-Stav', 'potvrzeny', '-Citace', 'C-RL-001'); Ok = $false; Duvod = 'jen ke schválení' }
     )
     foreach ($k in $kroky) {
         if ($k.ContainsKey('Pred')) { & $k.Pred }
@@ -595,8 +598,8 @@ Test-Scenar '55 — přechody stavů: povolené projdou, nepovolené selžou s d
             Assert-True ($r.Vystup -match [regex]::Escape($k.Duvod)) "Přechod $($k.A -join ' ') selhal bez důvodu '$($k.Duvod)': $($r.Vystup)"
         }
     }
-    Assert-True ((Get-Zaznam $p 'GAP-00001') -match '[\\/]realizovano[\\/]') 'GAP se nepřesunul do realizovano/.'
-    Assert-True ((Get-Zaznam $p 'BUG-00001') -match '[\\/]rozpracovano[\\/]') 'Znovu otevřený BUG není v rozpracovano/.'
+    Assert-True ((Get-Zaznam $p 'GAP-RL-00001') -match '[\\/]realizovano[\\/]') 'GAP se nepřesunul do realizovano/.'
+    Assert-True ((Get-Zaznam $p 'BUG-RL-00001') -match '[\\/]rozpracovano[\\/]') 'Znovu otevřený BUG není v rozpracovano/.'
     $r = Invoke-Check $p @('-Strict')
     Assert-True ($r.Kod -eq 0) "Po přechodech hlásí kontrola: $($r.Vystup)"
 }
@@ -605,29 +608,29 @@ Test-Scenar '55 — schválení: bez citace, s otázkou, s návrhem AI a SPEC be
     $p = New-Projekt 'schvaleni'
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'req', '-Nazev', 'export')
     $null = Invoke-Nastroj $p 'new-citace.ps1' @('-Text', 'ano, schvaluji export')
-    $req = Get-Zaznam $p 'REQ-00001'
+    $req = Get-Zaznam $p 'REQ-RL-00001'
     Set-Text $req "## Požadavek`n`nnevyplňuje se" "## Požadavek`n`n- **FR-1:** Dokument jde uložit jako PDF.`n  - **Q1:** Platí to i pro tisk?"
 
-    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-00001', '-Stav', 'schvaleny')
+    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-RL-00001', '-Stav', 'schvaleny')
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'citaci autora') "Schválení bez citace prošlo: $($r.Vystup)"
-    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-00001', '-Stav', 'schvaleny', '-Citace', 'C-001')
+    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-RL-00001', '-Stav', 'schvaleny', '-Citace', 'C-RL-001')
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'Q1 \(bez odpovědi\)') "Schválení s otevřenou otázkou prošlo: $($r.Vystup)"
     Set-Text $req '  - **Q1:** Platí to i pro tisk?' "  - **Q1:** Platí to i pro tisk?`n    - **A:** (návrh, AI) Ano, tisk používá stejný náhled."
     $r = Invoke-Nastroj $p 'get-otazky.ps1'
-    Assert-True ($r.Vystup -match 'REQ-00001\s+Q1\s+\[návrh AI\] Platí to i pro tisk\?') "get-otazky nevypsal otázku s návrhem: $($r.Vystup)"
-    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-00001', '-Stav', 'schvaleny', '-Citace', 'C-001')
+    Assert-True ($r.Vystup -match 'REQ-RL-00001\s+Q1\s+\[návrh AI\] Platí to i pro tisk\?') "get-otazky nevypsal otázku s návrhem: $($r.Vystup)"
+    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-RL-00001', '-Stav', 'schvaleny', '-Citace', 'C-RL-001')
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'jen návrh AI') "Schválení s odpovědí jen navrženou AI prošlo: $($r.Vystup)"
-    Set-Text $req '(návrh, AI) Ano' 'Ano, cit. C-001.'
-    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-00001', '-Stav', 'schvaleny', '-Citace', 'C-009')
+    Set-Text $req '(návrh, AI) Ano' 'Ano, cit. C-RL-001.'
+    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-RL-00001', '-Stav', 'schvaleny', '-Citace', 'C-009')
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'neexistuje') "Schválení s neexistující citací prošlo: $($r.Vystup)"
-    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-00001', '-Stav', 'schvaleny', '-Citace', 'C-001')
+    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-RL-00001', '-Stav', 'schvaleny', '-Citace', 'C-RL-001')
     Assert-True ($r.Kod -eq 0) "Schválení s citací a zodpovězenou otázkou selhalo: $($r.Vystup)"
-    Assert-True ([IO.File]::ReadAllText($req) -match '\| \*\*Schválil\*\* \| C-001 \(') 'Pole Schválil nenese citaci.'
+    Assert-True ([IO.File]::ReadAllText($req) -match '\| \*\*Schválil\*\* \| C-RL-001 \(') 'Pole Schválil nenese citaci.'
     $r = Invoke-Nastroj $p 'get-otazky.ps1'
     Assert-True ($r.Vystup -match 'Otevřených otázek: 0') "Zodpovězená otázka se pořád hlásí: $($r.Vystup)"
 
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'spec', '-Nazev', 'navrh')
-    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'SPEC-00001', '-Stav', 'schvalena', '-Citace', 'C-001')
+    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'SPEC-RL-00001', '-Stav', 'schvalena', '-Citace', 'C-RL-001')
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'revizi návrhu') "SPEC bez revize návrhu prošla: $($r.Vystup)"
     $r = Invoke-Check $p @('-Strict')
     Assert-True ($r.Kod -eq 0) "Po schválení hlásí kontrola: $($r.Vystup)"
@@ -637,33 +640,33 @@ Test-Scenar 'R-003 N6 — prázdné A je otevřená otázka: schválení selže,
     $p = New-Projekt 'r003-n6'
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'req', '-Nazev', 'export')
     $null = Invoke-Nastroj $p 'new-citace.ps1' @('-Text', 'ano, schvaluji export')
-    $req = Get-Zaznam $p 'REQ-00001'
+    $req = Get-Zaznam $p 'REQ-RL-00001'
     Set-Text $req "## Požadavek`n`nnevyplňuje se" "## Požadavek`n`n- **FR-1:** Dokument jde uložit jako PDF.`n`n**Q1:** Platí to i pro tisk?\`n**A:**`n"
-    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-00001', '-Stav', 'schvaleny', '-Citace', 'C-001')
+    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-RL-00001', '-Stav', 'schvaleny', '-Citace', 'C-RL-001')
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'Q1 \(bez odpovědi\)') "Schválení s prázdnou odpovědí prošlo: $($r.Vystup)"
     $r = Invoke-Nastroj $p 'get-otazky.ps1'
-    Assert-True ($r.Vystup -match 'REQ-00001\s+Q1') "get-otazky nevypsal otázku s prázdnou odpovědí: $($r.Vystup)"
+    Assert-True ($r.Vystup -match 'REQ-RL-00001\s+Q1') "get-otazky nevypsal otázku s prázdnou odpovědí: $($r.Vystup)"
     # Odpověď jen se značkou návrhu bez textu je pořád návrh; s textem autora otázku uzavře.
-    Set-Text $req '**A:**' '**A:** Ano, cit. C-001.'
-    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-00001', '-Stav', 'schvaleny', '-Citace', 'C-001')
+    Set-Text $req '**A:**' '**A:** Ano, cit. C-RL-001.'
+    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-RL-00001', '-Stav', 'schvaleny', '-Citace', 'C-RL-001')
     Assert-True ($r.Kod -eq 0) "Schválení s vyplněnou odpovědí selhalo: $($r.Vystup)"
 }
 
 Test-Scenar 'R-003 N5 — zdroj jen v závorce: new-sprint i check-dev chtějí hlavní zdroj' {
     $p = New-Projekt 'r003-n5'
-    & git -C $p init -q
+    & git -C $p init -q -b dev
     & git -C $p add -A
     & git -C $p -c user.email=t@t -c user.name=T commit -q -m init 2>&1 | Out-Null
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'spec', '-Nazev', 'navrh')
-    $obsah = "# Z-001 — zadani`n`n| | |`n|---|---|`n| **Stav** | čeká |`n| **Zdroj** | (SPEC-00001) |`n| **Ověření** | test 1 |`n| **Vazba** | – |`n| **Výsledek** | – |`n"
-    [IO.File]::WriteAllText((Join-Path $p 'dev/zadani/Z-001-zadani.md'), $obsah, [Text.UTF8Encoding]::new($false))
+    $obsah = "# Z-RL-001 — zadani`n`n| | |`n|---|---|`n| **Stav** | čeká |`n| **Zdroj** | (SPEC-RL-00001) |`n| **Ověření** | test 1 |`n| **Vazba** | – |`n| **Výsledek** | – |`n"
+    [IO.File]::WriteAllText((Join-Path $p 'dev/zadani/Z-RL-001-zadani.md'), $obsah, [Text.UTF8Encoding]::new($false))
     $null = Invoke-Nastroj $p 'sync-zadani.ps1'
-    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Zkouska', '-Scope', 'Z-001', '-Jedine')
-    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'Z-001: .*mimo závorky') "Sprint se zdrojem jen v závorce vznikl: $($r.Vystup)"
-    Assert-True ([IO.File]::ReadAllText((Get-Zaznam $p 'SPEC-00001')) -match '\| \*\*Stav\*\* \| koncept \|') 'Neschválená SPEC se přepnula.'
+    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Zkouska', '-Scope', 'Z-RL-001', '-Jedine')
+    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'Z-RL-001: .*mimo závorky') "Sprint se zdrojem jen v závorce vznikl: $($r.Vystup)"
+    Assert-True ([IO.File]::ReadAllText((Get-Zaznam $p 'SPEC-RL-00001')) -match '\| \*\*Stav\*\* \| koncept \|') 'Neschválená SPEC se přepnula.'
     Assert-True (@(Get-ChildItem -LiteralPath (Join-Path $p 'dev') -Filter 'sprint-*.md' -File).Count -eq 0) 'Odmítnutý sprint po sobě nechal záznam.'
     $r = Invoke-Check $p
-    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'Z-001 .*mimo závorky') "check-dev nepoznal zadání bez hlavního zdroje: $($r.Vystup)"
+    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'Z-RL-001 .*mimo závorky') "check-dev nepoznal zadání bez hlavního zdroje: $($r.Vystup)"
 }
 
 # Schválení SPEC s revizí návrhu (otisk těla, změna po revizi, platnost záznamu) ověřuje
@@ -674,29 +677,29 @@ Test-Scenar 'get-otazky: otevřený GAP bez Qn se vypíše, rozhodnutý ne' {
     # GAP z migrace souboru otázek otázku Qn nemá; otázkou na autora je záznam sám.
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'gap', '-Nazev', 'framework pro UI')
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'req', '-Nazev', 'export')
-    Set-Text (Get-Zaznam $p 'REQ-00001') "## Rozbor`n" "## Rozbor`n`n**Q1:** Platí to i pro tisk?`n"
+    Set-Text (Get-Zaznam $p 'REQ-RL-00001') "## Rozbor`n" "## Rozbor`n`n**Q1:** Platí to i pro tisk?`n"
     $r = Invoke-Nastroj $p 'get-otazky.ps1'
-    Assert-True ($r.Vystup -match 'GAP-00001\s+GAP\s+\[otevřeno\] framework pro UI') "get-otazky nevypsal otevřený GAP: $($r.Vystup)"
-    Assert-True ($r.Vystup -match 'REQ-00001\s+Q1\s+\[bez návrhu\]') "get-otazky nevypsal otázku Qn: $($r.Vystup)"
+    Assert-True ($r.Vystup -match 'GAP-RL-00001\s+GAP\s+\[otevřeno\] framework pro UI') "get-otazky nevypsal otevřený GAP: $($r.Vystup)"
+    Assert-True ($r.Vystup -match 'REQ-RL-00001\s+Q1\s+\[bez návrhu\]') "get-otazky nevypsal otázku Qn: $($r.Vystup)"
     Assert-True ($r.Vystup -match 'Otevřených otázek: 1\. Otevřených rozhodnutí GAP: 1\.') "Souhrn nesedí: $($r.Vystup)"
-    Set-Text (Get-Zaznam $p 'GAP-00001') "## Rozhodnutí`n`n- zatím žádné" "## Rozhodnutí`n`n- autor 2026-12-01: Svelte."
-    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'GAP-00001', '-Stav', 'vyreseno')
+    Set-Text (Get-Zaznam $p 'GAP-RL-00001') "## Rozhodnutí`n`n- zatím žádné" "## Rozhodnutí`n`n- autor 2026-12-01: Svelte."
+    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'GAP-RL-00001', '-Stav', 'vyreseno')
     Assert-True ($r.Kod -eq 0) "GAP nešel rozhodnout: $($r.Vystup)"
     $r = Invoke-Nastroj $p 'get-otazky.ps1'
-    Assert-True ($r.Vystup -notmatch 'GAP-00001' -and $r.Vystup -match 'rozhodnutí GAP: 0\.') "Rozhodnutý GAP se pořád vypisuje: $($r.Vystup)"
+    Assert-True ($r.Vystup -notmatch 'GAP-RL-00001' -and $r.Vystup -match 'rozhodnutí GAP: 0\.') "Rozhodnutý GAP se pořád vypisuje: $($r.Vystup)"
 }
 
 Test-Scenar '55 — vypnuté citace: -Vyrok projde, -Citace selže s nápovědou' {
     $p = Join-Path $koren 'bezcitaci'
     New-Item -ItemType Directory -Path $p -Force | Out-Null
-    $null = & pwsh -NoProfile -File $installer -Target $p -Popis 'test' -Citace vypnuto 2>&1
+    $null = & pwsh -NoProfile -File $installer -Target $p -Popis 'test' -Prefix RL -Citace vypnuto 2>&1
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'req', '-Nazev', 'export')
-    Set-Text (Get-Zaznam $p 'REQ-00001') "## Požadavek`n`nnevyplňuje se" "## Požadavek`n`n- **FR-1:** PDF."
-    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-00001', '-Stav', 'schvaleny', '-Citace', 'C-001')
+    Set-Text (Get-Zaznam $p 'REQ-RL-00001') "## Požadavek`n`nnevyplňuje se" "## Požadavek`n`n- **FR-1:** PDF."
+    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-RL-00001', '-Stav', 'schvaleny', '-Citace', 'C-RL-001')
     Assert-True ($r.Kod -ne 0 -and $r.Vystup -match '-Vyrok') "-Citace při vypnutých citacích prošla bez nápovědy: $($r.Vystup)"
-    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-00001', '-Stav', 'schvaleny', '-Vyrok', 'ano, tak to udělej')
+    $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-RL-00001', '-Stav', 'schvaleny', '-Vyrok', 'ano, tak to udělej')
     Assert-True ($r.Kod -eq 0) "Schválení výrokem selhalo: $($r.Vystup)"
-    Assert-True ([IO.File]::ReadAllText((Get-Zaznam $p 'REQ-00001')) -match 'ano, tak to udělej') 'Výrok se nezapsal do pole Schválil.'
+    Assert-True ([IO.File]::ReadAllText((Get-Zaznam $p 'REQ-RL-00001')) -match 'ano, tak to udělej') 'Výrok se nezapsal do pole Schválil.'
     $r = Invoke-Check $p @('-Strict')
     Assert-True ($r.Kod -eq 0) "Po schválení výrokem hlásí kontrola: $($r.Vystup)"
 }
@@ -705,29 +708,29 @@ Test-Scenar '55 — původní číslo: set-stav -Id P-083 najde REQ-00083, nejed
     $p = New-Projekt 'puvodni'
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'req', '-Nazev', 'migrovany')
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'bug', '-Nazev', 'migrovana')
-    Set-Text (Get-Zaznam $p 'REQ-00001') '| **Souvislosti** | žádné |' "| **Souvislosti** | žádné |`n| **Původní ID** | P-083 |"
-    Set-Text (Get-Zaznam $p 'BUG-00001') '| **Souvislosti** | žádné |' "| **Souvislosti** | žádné |`n| **Původní ID** | B-124 |"
+    Set-Text (Get-Zaznam $p 'REQ-RL-00001') '| **Souvislosti** | žádné |' "| **Souvislosti** | žádné |`n| **Původní ID** | P-083 |"
+    Set-Text (Get-Zaznam $p 'BUG-RL-00001') '| **Souvislosti** | žádné |' "| **Souvislosti** | žádné |`n| **Původní ID** | B-124 |"
     $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'P-83', '-Stav', 'upresnuje-se')
-    Assert-True ($r.Kod -eq 0 -and $r.Vystup -match 'REQ-00001 \(P-83\)') "Původní číslo se nepřeložilo: $($r.Vystup)"
-    Set-Text (Get-Zaznam $p 'BUG-00001') '| **Původní ID** | B-124 |' '| **Původní ID** | P-083 |'
+    Assert-True ($r.Kod -eq 0 -and $r.Vystup -match 'REQ-RL-00001 \(P-83\)') "Původní číslo se nepřeložilo: $($r.Vystup)"
+    Set-Text (Get-Zaznam $p 'BUG-RL-00001') '| **Původní ID** | B-124 |' '| **Původní ID** | P-083 |'
     $r = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'P-083', '-Stav', 'odlozeno', '-Duvod', 'x')
-    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'REQ-00001' -and $r.Vystup -match 'BUG-00001') "Nejednoznačné číslo prošlo, nebo nevypsalo oba: $($r.Vystup)"
+    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'REQ-RL-00001' -and $r.Vystup -match 'BUG-RL-00001') "Nejednoznačné číslo prošlo, nebo nevypsalo oba: $($r.Vystup)"
 }
 
 Test-Scenar '55 — new-sprint: zdroj zadání podle tabulky (SPEC, REQ s FR, REQ bez FR, BUG, GAP)' {
     $p = New-Projekt 'zdrojsprintu'
-    & git -C $p init -q
+    & git -C $p init -q -b dev
     & git -C $p add -A
     & git -C $p -c user.email=t@t -c user.name=T commit -q -m init 2>&1 | Out-Null
     $null = Invoke-Nastroj $p 'new-citace.ps1' @('-Text', 'schvaluji')
     foreach ($z in @(@('spec', 'navrh'), @('req', 'velky'), @('req', 'maly'), @('bug', 'chyba'), @('gap', 'dluh'))) {
         $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', $z[0], '-Nazev', $z[1])
     }
-    Set-Text (Get-Zaznam $p 'REQ-00001') "## Požadavek`n`nnevyplňuje se" "## Požadavek`n`n- **FR-1:** Něco."
-    $zdroje = @('SPEC-00001 (REQ-00001 FR-1)', 'REQ-00001', 'REQ-00002', 'BUG-00001, BUG-00001', 'GAP-00001')
+    Set-Text (Get-Zaznam $p 'REQ-RL-00001') "## Požadavek`n`nnevyplňuje se" "## Požadavek`n`n- **FR-1:** Něco."
+    $zdroje = @('SPEC-RL-00001 (REQ-RL-00001 FR-1)', 'REQ-RL-00001', 'REQ-RL-00002', 'BUG-RL-00001, BUG-RL-00001', 'GAP-RL-00001')
     for ($i = 1; $i -le 5; $i++) {
-        $obsah = "# Z-00$i — zadani $i`n`n| | |`n|---|---|`n| **Stav** | čeká |`n| **Zdroj** | $($zdroje[$i - 1]) |`n| **Ověření** | test $i |`n| **Vazba** | – |`n| **Výsledek** | – |`n"
-        [IO.File]::WriteAllText((Join-Path $p "dev/zadani/Z-00$i-zadani.md"), $obsah, [Text.UTF8Encoding]::new($false))
+        $obsah = "# Z-RL-00$i — zadani $i`n`n| | |`n|---|---|`n| **Stav** | čeká |`n| **Zdroj** | $($zdroje[$i - 1]) |`n| **Ověření** | test $i |`n| **Vazba** | – |`n| **Výsledek** | – |`n"
+        [IO.File]::WriteAllText((Join-Path $p "dev/zadani/Z-RL-00$i-zadani.md"), $obsah, [Text.UTF8Encoding]::new($false))
     }
     $null = Invoke-Nastroj $p 'sync-zadani.ps1'
     $r = Invoke-Check $p
@@ -735,34 +738,34 @@ Test-Scenar '55 — new-sprint: zdroj zadání podle tabulky (SPEC, REQ s FR, RE
 
     # Pomlčka '—' z výstupu podprocesu přežije jen v konzoli UTF-8; v kódové stránce 852 (běh bez konzole)
     # z ní je '-', proto ji vzor bere obě.
-    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Zdroje', '-Scope', 'Z-001, Z-002, Z-003, Z-004, Z-005', '-Max', '9')
+    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Zdroje', '-Scope', 'Z-RL-001, Z-RL-002, Z-RL-003, Z-RL-004, Z-RL-005', '-Max', '9')
     Assert-True ($r.Kod -ne 0) 'Sprint s neschválenými zdroji vznikl.'
-    Assert-True ($r.Vystup -match "Z-001: zdroj SPEC-00001 [—-] SPEC musí být 'schválená'") "Chybí důvod u SPEC: $($r.Vystup)"
-    Assert-True ($r.Vystup -match "Z-002: zdroj REQ-00001 [—-] REQ s FR-n musí být 'schválený'") "Chybí důvod u REQ s FR: $($r.Vystup)"
-    Assert-True ($r.Vystup -match 'Z-005: zdroj GAP-00001 [—-] GAP nemá vyplněný oddíl Rozhodnutí') "Chybí důvod u GAP: $($r.Vystup)"
-    Assert-True ($r.Vystup -notmatch 'Z-003:' -and $r.Vystup -notmatch 'Z-004:') "Malý REQ nebo BUG neprošel: $($r.Vystup)"
+    Assert-True ($r.Vystup -match "Z-RL-001: zdroj SPEC-RL-00001 [—-] SPEC musí být 'schválená'") "Chybí důvod u SPEC: $($r.Vystup)"
+    Assert-True ($r.Vystup -match "Z-RL-002: zdroj REQ-RL-00001 [—-] REQ s FR-n musí být 'schválený'") "Chybí důvod u REQ s FR: $($r.Vystup)"
+    Assert-True ($r.Vystup -match 'Z-RL-005: zdroj GAP-RL-00001 [—-] GAP nemá vyplněný oddíl Rozhodnutí') "Chybí důvod u GAP: $($r.Vystup)"
+    Assert-True ($r.Vystup -notmatch 'Z-RL-003:' -and $r.Vystup -notmatch 'Z-RL-004:') "Malý REQ nebo BUG neprošel: $($r.Vystup)"
     Assert-True (@(Get-ChildItem -LiteralPath (Join-Path $p 'dev') -Filter 'sprint-*.md' -File).Count -eq 0) 'Odmítnutý sprint po sobě nechal záznam.'
 
     # Neexistující zdroj.
-    Set-Text (Join-Path $p 'dev/zadani/Z-003-zadani.md') '| **Zdroj** | REQ-00002 |' '| **Zdroj** | chat |'
+    Set-Text (Join-Path $p 'dev/zadani/Z-RL-003-zadani.md') '| **Zdroj** | REQ-RL-00002 |' '| **Zdroj** | chat |'
     # Pomlčka '—' z výstupu podprocesu přežije jen v konzoli UTF-8; v kódové stránce 852 (běh bez konzole)
     # z ní je '-', proto ji vzor bere obě.
-    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Zdroje', '-Scope', 'Z-003, Z-004')
-    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'Z-003: pole Zdroj') "Zadání bez zdroje prošlo: $($r.Vystup)"
+    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Zdroje', '-Scope', 'Z-RL-003, Z-RL-004')
+    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'Z-RL-003: pole Zdroj') "Zadání bez zdroje prošlo: $($r.Vystup)"
     $r = Invoke-Check $p
-    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'Z-003 čeká, ale pole Zdroj') "check-dev nepoznal zadání bez zdroje: $($r.Vystup)"
-    Set-Text (Join-Path $p 'dev/zadani/Z-003-zadani.md') '| **Zdroj** | chat |' '| **Zdroj** | REQ-00002 |'
+    Assert-True ($r.Kod -ne 0 -and $r.Vystup -match 'Z-RL-003 čeká, ale pole Zdroj') "check-dev nepoznal zadání bez zdroje: $($r.Vystup)"
+    Set-Text (Join-Path $p 'dev/zadani/Z-RL-003-zadani.md') '| **Zdroj** | chat |' '| **Zdroj** | REQ-RL-00002 |'
 
     # Splnit podmínky: REQ schválit, GAP rozhodnout, SPEC ve stavu schválená (schválení s revizí ověřuje scénář 56.4).
-    $null = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-00001', '-Stav', 'schvaleny', '-Citace', 'C-001')
-    Set-Text (Get-Zaznam $p 'GAP-00001') "## Rozhodnutí`n`n- zatím žádné" "## Rozhodnutí`n`n- autor, cit. C-001: splatit."
-    Set-Text (Get-Zaznam $p 'SPEC-00001') '| **Stav** | koncept |' '| **Stav** | schválená |'
-    Set-Text (Get-Zaznam $p 'SPEC-00001') '| **Schválil** | – |' '| **Schválil** | C-001 (2026-12-01) |'
+    $null = Invoke-Nastroj $p 'set-stav.ps1' @('-Id', 'REQ-RL-00001', '-Stav', 'schvaleny', '-Citace', 'C-RL-001')
+    Set-Text (Get-Zaznam $p 'GAP-RL-00001') "## Rozhodnutí`n`n- zatím žádné" "## Rozhodnutí`n`n- autor, cit. C-RL-001: splatit."
+    Set-Text (Get-Zaznam $p 'SPEC-RL-00001') '| **Stav** | koncept |' '| **Stav** | schválená |'
+    Set-Text (Get-Zaznam $p 'SPEC-RL-00001') '| **Schválil** | – |' '| **Schválil** | C-RL-001 (2026-12-01) |'
     # Pomlčka '—' z výstupu podprocesu přežije jen v konzoli UTF-8; v kódové stránce 852 (běh bez konzole)
     # z ní je '-', proto ji vzor bere obě.
-    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Zdroje', '-Scope', 'Z-001, Z-002, Z-003, Z-004, Z-005', '-Max', '9')
+    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Zdroje', '-Scope', 'Z-RL-001, Z-RL-002, Z-RL-003, Z-RL-004, Z-RL-005', '-Max', '9')
     Assert-True ($r.Kod -eq 0) "Sprint se splněnými podmínkami nevznikl: $($r.Vystup)"
-    $ocekavane = @{ 'SPEC-00001' = 'realizuje se'; 'REQ-00001' = 'realizuje se'; 'REQ-00002' = 'realizuje se'; 'BUG-00001' = 'řeší se'; 'GAP-00001' = 'řeší se' }
+    $ocekavane = @{ 'SPEC-RL-00001' = 'realizuje se'; 'REQ-RL-00001' = 'realizuje se'; 'REQ-RL-00002' = 'realizuje se'; 'BUG-RL-00001' = 'řeší se'; 'GAP-RL-00001' = 'řeší se' }
     foreach ($id in $ocekavane.Keys) {
         $t = [IO.File]::ReadAllText((Get-Zaznam $p $id))
         Assert-True ($t -match "\| \*\*Stav\*\* \| $($ocekavane[$id]) \|") "$id se nepřepnul na '$($ocekavane[$id])'."
@@ -778,54 +781,54 @@ Test-Scenar '55 — check-dev: Stav proti složce, duplicitní Qn, schválení b
     $p = New-Projekt 'invarianty'
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'bug', '-Nazev', 'pad')
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'req', '-Nazev', 'export')
-    Set-Text (Get-Zaznam $p 'BUG-00001') '| **Stav** | nový |' '| **Stav** | opraveno |'
-    Set-Text (Get-Zaznam $p 'REQ-00001') '| **Stav** | nový |' '| **Stav** | schválený |'
-    Set-Text (Get-Zaznam $p 'REQ-00001') "## Rozbor`n" "## Rozbor`n`n**Q1:** první?\`n**Q1:** znovu?`n"
+    Set-Text (Get-Zaznam $p 'BUG-RL-00001') '| **Stav** | nový |' '| **Stav** | opraveno |'
+    Set-Text (Get-Zaznam $p 'REQ-RL-00001') '| **Stav** | nový |' '| **Stav** | schválený |'
+    Set-Text (Get-Zaznam $p 'REQ-RL-00001') "## Rozbor`n" "## Rozbor`n`n**Q1:** první?\`n**Q1:** znovu?`n"
     $r = Invoke-Check $p
     Assert-True ($r.Kod -ne 0) 'Rozbité invarianty prošly.'
-    Assert-True ($r.Vystup -match "BUG-00001 má Stav 'opraveno', ale leží ve složce rozpracovano/") "Rozpor složky a Stavu prošel: $($r.Vystup)"
-    Assert-True ($r.Vystup -match 'REQ-00001 má otázku Q1 víckrát') "Duplicitní Qn prošlo: $($r.Vystup)"
-    Assert-True ($r.Vystup -match "REQ-00001 je 'schválený', ale pole Schválil") "Schválení bez citace prošlo: $($r.Vystup)"
-    Assert-True ($r.Vystup -match "REQ-00001 je 'schválený', ale má otevřené otázky") "Schválení s otázkou prošlo: $($r.Vystup)"
+    Assert-True ($r.Vystup -match "BUG-RL-00001 má Stav 'opraveno', ale leží ve složce rozpracovano/") "Rozpor složky a Stavu prošel: $($r.Vystup)"
+    Assert-True ($r.Vystup -match 'REQ-RL-00001 má otázku Q1 víckrát') "Duplicitní Qn prošlo: $($r.Vystup)"
+    Assert-True ($r.Vystup -match "REQ-RL-00001 je 'schválený', ale pole Schválil") "Schválení bez citace prošlo: $($r.Vystup)"
+    Assert-True ($r.Vystup -match "REQ-RL-00001 je 'schválený', ale má otevřené otázky") "Schválení s otázkou prošlo: $($r.Vystup)"
 }
 
-Test-Scenar 'Q3 — zadání Z-1000 a sprint 1000 projdou celým cyklem' {
+Test-Scenar 'Q3 — zadání Z-RL-1000 a sprint 1000 projdou celým cyklem' {
     $p = New-Projekt 'tisic'
-    & git -C $p init -q
+    & git -C $p init -q -b dev
     $null = Invoke-Nastroj $p 'new-zaznam.ps1' @('-Druh', 'bug', '-Nazev', 'zdroj')
-    # Projekt už má za sebou 999 sprintů (stačí poslední) a zadání do Z-999.
-    [IO.File]::WriteAllText((Join-Path $p 'dev/sprinty/sprint-999-2026-01-01-x.md'), "# Sprint 999`n", [Text.UTF8Encoding]::new($false))
+    # Autor RL už má za sebou 999 sprintů (stačí poslední) a zadání do Z-RL-999.
+    [IO.File]::WriteAllText((Join-Path $p 'dev/sprinty/sprint-RL-999-2026-01-01-x.md'), "# Sprint RL-999`n", [Text.UTF8Encoding]::new($false))
     $index = Join-Path $p 'dev/SPRINTY.md'
     [IO.File]::WriteAllText($index, ([IO.File]::ReadAllText($index).TrimEnd() +
-            "`n| 999 | x | 2026-01-01 | 2026-01-01 | 1 min | hotovo | abc | Z-998 | [sprint-999](sprinty/sprint-999-2026-01-01-x.md) |`n"), [Text.UTF8Encoding]::new($false))
+            "`n| RL-999 | x | 2026-01-01 | 2026-01-01 | 1 min | hotovo | abc | Z-RL-998 | [sprint-RL-999](sprinty/sprint-RL-999-2026-01-01-x.md) |`n"), [Text.UTF8Encoding]::new($false))
     foreach ($c in @(998, 999, 1000)) {
         $stav = if ($c -eq 998) { 'převzato' } else { 'čeká' }
-        $obsah = "# Z-$c — zadani $c`n`n| | |`n|---|---|`n| **Stav** | $stav |`n| **Zdroj** | BUG-00001 |`n| **Ověření** | test $c |`n| **Vazba** | – |`n| **Výsledek** | commit abc, převzato |`n"
-        [IO.File]::WriteAllText((Join-Path $p "dev/zadani/Z-$c-zadani.md"), $obsah, [Text.UTF8Encoding]::new($false))
+        $obsah = "# Z-RL-$c — zadani $c`n`n| | |`n|---|---|`n| **Stav** | $stav |`n| **Zdroj** | BUG-RL-00001 |`n| **Ověření** | test $c |`n| **Vazba** | – |`n| **Výsledek** | commit abc, převzato |`n"
+        [IO.File]::WriteAllText((Join-Path $p "dev/zadani/Z-RL-$c-zadani.md"), $obsah, [Text.UTF8Encoding]::new($false))
     }
     $null = Invoke-Nastroj $p 'sync-zadani.ps1'
     $registr = [IO.File]::ReadAllText((Join-Path $p 'dev/zadani/README.md'))
-    Assert-True ($registr.IndexOf('[Z-999]') -lt $registr.IndexOf('[Z-1000]') -and $registr -match '\| 1000 \| \[Z-1000\]') 'Registr neřadí Z-1000 za Z-999 podle hodnoty.'
+    Assert-True ($registr.IndexOf('[Z-RL-999]') -lt $registr.IndexOf('[Z-RL-1000]') -and $registr -match '\| RL-1000 \| \[Z-RL-1000\]') 'Registr neřadí Z-RL-1000 za Z-RL-999 podle hodnoty.'
     $r = Invoke-Check $p
-    Assert-True ($r.Kod -eq 0) "Projekt se Z-1000 hlásí chybu: $($r.Vystup)"
+    Assert-True ($r.Kod -eq 0) "Projekt se Z-RL-1000 hlásí chybu: $($r.Vystup)"
 
-    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Tisic', '-Scope', 'Z-1000, Z-999')
-    Assert-True ($r.Kod -eq 0) "Sprint nad Z-1000 nevznikl: $($r.Vystup)"
-    $zaznam = @(Get-ChildItem -LiteralPath (Join-Path $p 'dev') -Filter 'sprint-1000-*.md' -File)
-    Assert-True ($zaznam.Count -eq 1) 'Nevznikl sprint 1000.'
-    Assert-True ((Get-StavZadani $p 'Z-1000') -eq 'v práci' -and (Get-StavZadani $p 'Z-999') -eq 'v práci') 'Z-1000 nebo Z-999 se nepřeply na v práci.'
+    $r = Invoke-Nastroj $p 'new-sprint.ps1' @('-Title', 'Tisic', '-Scope', 'Z-RL-1000, Z-RL-999')
+    Assert-True ($r.Kod -eq 0) "Sprint nad Z-RL-1000 nevznikl: $($r.Vystup)"
+    $zaznam = @(Get-ChildItem -LiteralPath (Join-Path $p 'dev') -Filter 'sprint-RL-1000-*.md' -File)
+    Assert-True ($zaznam.Count -eq 1) 'Nevznikl sprint RL-1000.'
+    Assert-True ((Get-StavZadani $p 'Z-RL-1000') -eq 'v práci' -and (Get-StavZadani $p 'Z-RL-999') -eq 'v práci') 'Z-RL-1000 nebo Z-RL-999 se nepřeply na v práci.'
     $r = Invoke-Check $p
     Assert-True ($r.Kod -eq 0) "Běžící sprint 1000 hlásí chybu: $($r.Vystup)"
-    foreach ($id in @('Z-1000', 'Z-999')) {
+    foreach ($id in @('Z-RL-1000', 'Z-RL-999')) {
         $h = Save-ZadaniCommit $p $id
         $r = Invoke-Nastroj $p 'set-zadani.ps1' @('-Id', $id, '-Stav', 'hotovo', '-Commit', $h,'-Vysledek', 'Hotovo.', '-Overeni', 'x: 1 OK')
         Assert-True ($r.Kod -eq 0) "set-zadani $id selhal: $($r.Vystup)"
     }
-    $r = Invoke-Nastroj $p 'set-mereni.ps1' @('-Sprint', '1000', '-Tokeny', '10', '-Volani', '1', '-DobaMs', '1000')
+    $r = Invoke-Nastroj $p 'set-mereni.ps1' @('-Sprint', 'RL-1000', '-Tokeny', '10', '-Volani', '1', '-DobaMs', '1000')
     Assert-True ($r.Kod -eq 0) "set-mereni sprintu 1000 selhal: $($r.Vystup)"
     $r = Close-Sprint $p @('-Vysledek', 'Hotovo.', '-CommitOrVersion', 'bbb2222', '-PlneOvereni', 'plne: 2 OK')
     Assert-True ($r.Kod -eq 0) "Uzavření sprintu 1000 selhalo: $($r.Vystup)"
-    Assert-True (@(Get-ChildItem -LiteralPath (Join-Path $p 'dev/sprinty') -Filter 'sprint-1000-*.md' -File).Count -eq 1) 'Sprint 1000 není v archivu.'
+    Assert-True (@(Get-ChildItem -LiteralPath (Join-Path $p 'dev/sprinty') -Filter 'sprint-RL-1000-*.md' -File).Count -eq 1) 'Sprint RL-1000 není v archivu.'
     $r = Invoke-Check $p
     Assert-True ($r.Kod -eq 0) "Po uzavření sprintu 1000 hlásí kontrola: $($r.Vystup)"
 }

@@ -21,6 +21,9 @@ Nehoda se pozná **podle obsahu stage**, ne podle toho, kdo commituje. Proto dv�
 Pravidlo bylo ověřeno na 200 commitech skutečného projektu: běžnou práci neblokuje a chytí
 zápisy DEV do statusu ARCH, do konceptu i do generovaného manifestu.
 
+Bez ohledu na roli neprojde identita autora v klonu (`dev/.rbad.local.json`) a s `-Staged` ani nově
+přidaný soubor s číslem bez prefixu autora, které nezná HEAD a nepřevedla ho migrace (BACKLOG 60).
+
 Tenhle nástroj je strojová podoba tabulky z `AGENTS.md` § *Vlastnictví souborů*. Platí
 stejné pravidlo přednosti: **konkrétnější vzor přebíjí obecnější**, čte se odshora.
 
@@ -54,24 +57,30 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+. "$PSScriptRoot/rbad-lib.ps1"
+$vzorZ = Get-RbadVzorCisla Z
+$vzorSprintu = Get-RbadVzorCisla Sprint
 
 # Pořadí je významné: první vyhovující vzor rozhoduje.
 # Musí odpovídat tabulce v AGENTS.md § Vlastnictví souborů.
 # 'sdilene' = patří ARCH, ale DEV v nich smí měnit stav a výsledek svého tasku.
+# Stav ARCH a fronta jsou na autora (BACKLOG 60): dev/agent-architekt-RL.md, dev/zadani/FRONTA-RL.md;
+# starší tvar bez prefixu platí dál.
 $pravidla = @(
+    @{ Vzor = '^dev/\.rbad\.local\.json$'; Kdo = 'nikdo'; Popis = 'identita autora v klonu; necommituje se, každý klon má svou' }
     @{ Vzor = '^AGENTS\.md$'; Kdo = 'rbad'; Popis = 'generovaný soubor (projektová část patří ARCH)' }
     @{ Vzor = '^dev/(README|revize/README|evidence/README)\.md$'; Kdo = 'rbad'; Popis = 'generovaný soubor' }
     @{ Vzor = '^dev/revize/\.gitignore$'; Kdo = 'arch'; Popis = 'pravidla ignorování revizí; řádek prace/ hlídá instalátor' }
     @{ Vzor = '^\.claude/agents/rbad-(dev|rev)\.md$'; Kdo = 'rbad'; Popis = 'generovaná definice subagenta' }
     @{ Vzor = '^dev/evidence/sablony/'; Kdo = 'rbad'; Popis = 'generovaná šablona záznamu' }
     @{ Vzor = '^dev/\.rbad\.json$'; Kdo = 'rbad'; Popis = 'manifest RBAD' }
-    @{ Vzor = '^tools/(rbad-lib|new-sprint|close-sprint|check-dev|new-citace|new-zaznam|new-revize|get-otazky|set-stav|set-mereni|set-zadani|vydani|sync-zadani|check-vlastnictvi|install-hooks)\.ps1$'; Kdo = 'rbad'; Popis = 'procesní skript' }
+    @{ Vzor = '^tools/(rbad-lib|new-sprint|close-sprint|check-dev|new-citace|new-zaznam|new-revize|get-otazky|set-stav|set-mereni|set-zadani|vydani|sync-zadani|sync-prehledy|check-vlastnictvi|install-hooks)\.ps1$'; Kdo = 'rbad'; Popis = 'procesní skript' }
     @{ Vzor = '^dev/zadani/README\.md$'; Kdo = 'sdilene'; Popis = 'registr zadání (odvozený nástrojem)' }
-    @{ Vzor = '^dev/zadani/FRONTA\.md$'; Kdo = 'sdilene'; Popis = 'fronta (DEV jen Stav a Výsledek)' }
-    @{ Vzor = '^dev/zadani/Z-\d{3,}-'; Kdo = 'sdilene'; Popis = 'zadání (DEV jen Stav, Výsledek a Vazba)' }
-    @{ Vzor = '^dev/(SPRINTY\.md|sprint-\d{3,}-|sprinty/)'; Kdo = 'sdilene'; Popis = 'sprinty (ARCH zakládá, měří a uzavírá, DEV odevzdává)' }
+    @{ Vzor = '^dev/zadani/FRONTA(-[A-Z]{2,4})?\.md$'; Kdo = 'sdilene'; Popis = 'fronta autora (DEV jen Stav a Výsledek)' }
+    @{ Vzor = "^dev/zadani/$vzorZ-"; Kdo = 'sdilene'; Popis = 'zadání (DEV jen Stav, Výsledek a Vazba)' }
+    @{ Vzor = "^dev/(SPRINTY\.md|sprint-$vzorSprintu-|sprinty/)"; Kdo = 'sdilene'; Popis = 'sprinty (ARCH zakládá, měří a uzavírá, DEV odevzdává)' }
     @{ Vzor = '^dev/revize/'; Kdo = 'rev'; Popis = 'revize (ARCH jen tabulku Zařazení)' }
-    @{ Vzor = '^dev/agent-architekt\.md$'; Kdo = 'arch'; Popis = 'status architekta' }
+    @{ Vzor = '^dev/agent-architekt(-[A-Z]{2,4})?\.md$'; Kdo = 'arch'; Popis = 'stav ARCH autora' }
     @{ Vzor = '^dev/evidence/'; Kdo = 'arch'; Popis = 'evidence REQ, BUG, GAP, SPEC (INDEX.md generují nástroje)' }
     @{ Vzor = '^dev/changelog/'; Kdo = 'dev'; Popis = 'úlomky změn' }
     @{ Vzor = '^dev/'; Kdo = 'dev'; Popis = 'ostatní pracovní soubory vývoje' }
@@ -123,10 +132,42 @@ if (-not $efektivniRole) {
 # Role se neodvozuje: commitovat může i autor (přegenerování) a stal by se z něj omylem DEV.
 # Identita platí jen výslovná.
 
+# --- soubory, které nesmí do commitu nikdo ---------------------------------
+# Identita klonu (R-005 N10): v commitu by ji další klon přečetl jako svou a převzal by prefix
+# i pracovní větev. Nové číslo bez prefixu (R-005 N3): starý tvar smí mít jen záznam z HEAD, nebo
+# převedený migrací; přidání do indexu z nového čísla starý záznam neudělá.
+$zakazane = [Collections.Generic.List[string]]::new()
+foreach ($c in $Cesty) {
+    if ((Get-Vlastnik $c).Kdo -eq 'nikdo') {
+        $zakazane.Add("$c — identita autora v klonu se necommituje (každý klon má svou); vyndej ji ze stage: git rm --cached -- $c")
+    }
+}
+if ($Staged) {
+    $maAutory = $null -ne (Get-RbadAutori -Root $repoRoot)
+    if (-not $maAutory) {
+        try { $maAutory = $null -ne (Get-RbadIdentita -Root $repoRoot) } catch { $maAutory = $true }
+    }
+    if ($maAutory) {
+        $citaceCesta = if ('{{CITACE}}' -ne 'vypnuto') { '{{CITACE}}' } else { $null }
+        $pridane = & git -C $repoRoot -c core.quotepath=false diff --cached --name-only --diff-filter=A
+        if ($LASTEXITCODE -ne 0) { throw 'Nelze přečíst git index.' }
+        $stare = $null
+        foreach ($c in @($pridane | Where-Object { $_ })) {
+            $x = ConvertFrom-RbadCestaCisla $c $citaceCesta
+            if ($null -eq $x -or $x.Autor) { continue }
+            if ($null -eq $stare) { $stare = Get-RbadCislaVGitu -Root $repoRoot -Citace $citaceCesta }
+            if ($null -ne $stare -and -not $stare.Contains("$($x.Druh)|$($x.Id)")) {
+                $zakazane.Add("$c — $($x.Text) je nové číslo bez prefixu autora; nové číslo nese prefix (např. $(Format-RbadCislo $x.Druh 'RL' 1)), bez prefixu zůstávají jen starší záznamy z commitu (HEAD) nebo převedené migrací")
+            }
+        }
+    }
+}
+
 # --- vyhodnocení ----------------------------------------------------------
 $vlastnici = @{}
 foreach ($c in $Cesty) {
     $v = Get-Vlastnik $c
+    if ($v.Kdo -eq 'nikdo') { continue }
     if (-not $vlastnici.ContainsKey($v.Kdo)) { $vlastnici[$v.Kdo] = [Collections.Generic.List[string]]::new() }
     $vlastnici[$v.Kdo].Add($c)
 }
@@ -155,6 +196,17 @@ elseif ($bezSdilenych.Count -gt 1) {
         foreach ($c in $vlastnici[$kdo]) { $problemy.Add("$nazev — $c") }
     }
     $uvod = 'Stage míchá soubory různých vlastníků; nejspíš se přibalila práce druhého zapisovatele:'
+}
+
+if ($zakazane.Count -gt 0) {
+    Write-Host ''
+    Write-Host 'Ve stage jsou soubory, které do commitu nepatří u žádné role:' -ForegroundColor Red
+    $zakazane | ForEach-Object { Write-Host "  ~ $_" }
+    if ($problemy.Count -eq 0) {
+        Write-Host ''
+        Write-Host 'Výjimku lze potvrdit git commit --no-verify; patří do statusu i s důvodem.'
+        exit 1
+    }
 }
 
 if ($problemy.Count -eq 0) {

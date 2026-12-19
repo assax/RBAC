@@ -8,11 +8,11 @@ Revize běží po každém sprintu, který změnil kód, a před schválením ka
 Revizor dostane jeden vstupní soubor a vrátí jeden záznam; cesta k němu (Codex, pracant susceptoru,
 subagent `rbad-rev`) se liší jen spuštěním. Postup a šablona jsou v `dev/revize/README.md`.
 
-- **`-Priprav`** přidělí číslo `R-NNN`, zjistí rozsah, uloží snímek stromu
-  (`dev/revize/prace/R-NNN/snimek.json`), zapíše vstup (`…/vstup.md`) a připraví záznam
-  `dev/revize/R-NNN-….md` s vyplněnou hlavičkou.
-  - `-Rozsah sprint` (výchozí): odevzdaný otevřený sprint; commity od revidovaného commitu poslední
-    platné revize do `HEAD`, u první revize od Výchozího commitu sprintu.
+- **`-Priprav`** přidělí číslo `R-RL-001` (s prefixem autora z identity klonu; bez ní selže s návodem),
+  zjistí rozsah, uloží snímek stromu (`dev/revize/prace/R-RL-001/snimek.json`), zapíše vstup
+  (`…/vstup.md`) a připraví záznam `dev/revize/R-RL-001-….md` s vyplněnou hlavičkou.
+  - `-Rozsah sprint` (výchozí): odevzdaný otevřený sprint autora; commity od revidovaného commitu
+    poslední platné revize autora do `HEAD`, u první revize od Výchozího commitu sprintu.
   - `-Rozsah navrh -Spec SPEC-NNNNN`: text specifikace, její zdroje a architektura; do pole **Předmět**
     jde číslo specifikace, její Verze a SHA-256 jejího těla.
 - **`-Spust`** (jen cesta `codex`) pustí `codex exec` nad kořenem projektu se vstupem ze souboru
@@ -26,19 +26,19 @@ Cesty a jejich pořadí určuje projekt (`install.ps1 -RevCesty`, uloženo v man
 projekt nemá, se nepoužije: s ní by kód odešel jinému dodavateli bez rozhodnutí autora.
 
 Nic necommituje. Záznam commitne ARCH za revizora:
-`git -c rbad.role=rev commit -m "R-NNN: …" -- dev/revize/R-NNN-….md`.
+`git -c rbad.role=rev commit -m "R-RL-001: …" -- dev/revize/R-RL-001-….md`.
 
 .EXAMPLE
 .\tools\new-revize.ps1 -Priprav
 
 .EXAMPLE
-.\tools\new-revize.ps1 -Spust -Revize R-004
+.\tools\new-revize.ps1 -Spust -Revize R-RL-004
 
 .EXAMPLE
-.\tools\new-revize.ps1 -Zaver -Revize R-004
+.\tools\new-revize.ps1 -Zaver -Revize R-RL-004
 
 .EXAMPLE
-.\tools\new-revize.ps1 -Priprav -Rozsah navrh -Spec SPEC-00003 -Cesta subagent
+.\tools\new-revize.ps1 -Priprav -Rozsah navrh -Spec SPEC-RL-00003 -Cesta subagent
 #>
 [CmdletBinding(DefaultParameterSetName = 'Priprav')]
 param(
@@ -63,9 +63,10 @@ param(
     [ValidateSet('codex', 'susceptor', 'subagent')]
     [string] $Cesta,
 
+    # Číslo revize: R-RL-004, starší R-004.
     [Parameter(Mandatory, ParameterSetName = 'Spust')]
     [Parameter(Mandatory, ParameterSetName = 'Zaver')]
-    [ValidatePattern('^(?i)R-?\d+$')]
+    [ValidatePattern('^[^|\r\n]+$')]
     [string] $Revize,
 
     # Spustitelný soubor Codex CLI (název v PATH, nebo cesta).
@@ -98,8 +99,8 @@ $revizeDir = Join-Path $repoRoot 'dev/revize'
 $pracovni = Join-Path $revizeDir 'prace'
 $hodnoty = Get-RbadHodnoty -Root $repoRoot
 $ted = Get-Date
-$datum = $ted.ToString('yyyy-MM-dd')
-$cas = $ted.ToString('yyyy-MM-dd HH:mm')
+$datum = Format-RbadCas 'yyyy-MM-dd' $ted
+$cas = Format-RbadCas -Cas $ted
 
 $vsechnyCesty = @('codex', 'susceptor', 'subagent')
 $povoleneCesty = @(([string] $hodnoty['REV_CESTY']) -split '[,;\s]+' | Where-Object { $vsechnyCesty -contains $_ })
@@ -133,16 +134,16 @@ function Resolve-Codex {
 }
 
 function Get-PraceRevize {
-    param([long] $Cislo)
-    return Join-Path $pracovni (Format-RbadRevize $Cislo)
+    param([string] $Id)
+    return Join-Path $pracovni $Id
 }
 
 # --- snímek stromu --------------------------------------------------------------
 # Během revize do kódu nikdo nepíše, ale ARCH dál zapisuje své soubory a nástroje sprintu měření.
 # Ty změny revizi nezneplatní; nový commit, změna stage nebo souboru mimo ně ano (R-002 N9).
 $vyjimky = [Collections.Generic.List[string]]::new()
-foreach ($v in @('^dev/revize/', '^dev/evidence/', '^dev/agent-architekt\.md$', '^dev/SPRINTY\.md$',
-        '^dev/sprint-[^/]+\.md$', '^dev/\.rbad\.lock$', '^dev/\.rbad-journal\.json$')) { $vyjimky.Add($v) }
+foreach ($v in @('^dev/revize/', '^dev/evidence/', '^dev/agent-architekt(-[A-Z]{2,4})?\.md$', '^dev/SPRINTY\.md$',
+        '^dev/sprint-[^/]+\.md$', '^dev/\.rbad\.lock$', '^dev/\.rbad-journal\.json$', '^dev/\.rbad\.local\.json$')) { $vyjimky.Add($v) }
 foreach ($klic in @('KONCEPT', 'CITACE')) {
     $h = ([string] $hodnoty[$klic]) -replace '\\', '/'
     if (-not [string]::IsNullOrWhiteSpace($h) -and $h -ne 'vypnuto') {
@@ -250,6 +251,9 @@ function New-KostraZaznamu {
 
 # --- -Priprav -------------------------------------------------------------------
 if ($Priprav) {
+    # Nové číslo revize nese prefix autora; bez identity klonu revize nevznikne.
+    $prefix = Get-RbadPrefix -Root $repoRoot
+    $vlastnik = Get-RbadVlastnik -Root $repoRoot
     if (-not [IO.Directory]::Exists($revizeDir)) { New-Item -ItemType Directory -Path $revizeDir -Force | Out-Null }
     $head = Get-RbadHead -Root $repoRoot
     $kratky = { param($h) if ($null -eq $h -or $h -eq 'žádný') { 'žádný' } else { $h.Substring(0, [Math]::Min(7, $h.Length)) } }
@@ -276,7 +280,7 @@ if ($Priprav) {
     $architektura = Get-Hodnota 'ARCHITEKTURA' 'ARCHITEKTURA.md'
 
     if ($navrh) {
-        if ([string]::IsNullOrWhiteSpace($Spec)) { throw '-Rozsah navrh chce -Spec SPEC-NNNNN.' }
+        if ([string]::IsNullOrWhiteSpace($Spec)) { throw '-Rozsah navrh chce -Spec SPEC-RL-NNNNN.' }
         $zaznam = Find-RbadZaznam -Root $repoRoot -Id $Spec
         if ($zaznam.Druh -ne 'spec') { throw "$($zaznam.Id) není specifikace; revize návrhu je pro záznam SPEC." }
         $verze = [string] (Get-RbadPole $zaznam.Text 'Verze')
@@ -285,7 +289,8 @@ if ($Priprav) {
         $predmet = "$($zaznam.Id), verze $verze, SHA-256 $otisk"
         $relSpec = $zaznam.Soubor.FullName.Substring($repoRoot.Length).TrimStart('\', '/') -replace '\\', '/'
         $zdroje = [Collections.Generic.List[string]]::new()
-        foreach ($m in [regex]::Matches([string] (Get-RbadPole $zaznam.Text 'Vychází z'), '\b(REQ|GAP)-\d{3,}\b')) {
+        $vzorZdroje = '\b(?:' + (Get-RbadVzorCisla REQ -MinCislic 3) + '|' + (Get-RbadVzorCisla GAP -MinCislic 3) + ')\b'
+        foreach ($m in [regex]::Matches([string] (Get-RbadPole $zaznam.Text 'Vychází z'), $vzorZdroje)) {
             try {
                 $z = Find-RbadZaznam -Root $repoRoot -Id $m.Value
                 $zdroje.Add(($z.Soubor.FullName.Substring($repoRoot.Length).TrimStart('\', '/') -replace '\\', '/'))
@@ -320,16 +325,19 @@ if ($Priprav) {
         $odevzdani = @(Get-RbadOdevzdani $sprint.Text)
         if ($odevzdani.Count -eq 0) { throw "Záznam sprintu $($sprint.Cislo) nemá tabulku Odevzdání; odevzdání zapisuje close-sprint.ps1 -Faze odevzdani." }
 
-        # Od revidovaného commitu poslední platné revize kódu; opravy z konce minulého sprintu
-        # tak spadnou do rozsahu (R-002 N10). U první revize od Výchozího commitu sprintu.
+        # Od revidovaného commitu poslední platné revize kódu autora; opravy z konce minulého sprintu
+        # tak spadnou do rozsahu (R-002 N10). U první revize od Výchozího commitu sprintu. Revize
+        # jiného autora pokrývá jeho práci, ne tuhle; starší revize bez prefixu patří vlastníkovi.
         $od = $null
         $odPopis = $null
         $posledni = $null
         if ([IO.Directory]::Exists($revizeDir)) {
             $cisla = @([IO.Directory]::GetFiles($revizeDir, 'R-*.md') | ForEach-Object {
-                    if ([IO.Path]::GetFileName($_) -match '^R-(\d+)-') { [long] $Matches[1] } } | Sort-Object -Descending -Unique)
+                    $x = ConvertFrom-RbadCislo R ([IO.Path]::GetFileName($_)) -Volne
+                    if ($null -ne $x -and (Test-RbadPatriAutorovi $x.Autor $prefix $vlastnik)) { $x }
+                } | Sort-Object @{ Expression = { if ($_.Autor) { 1 } else { 0 } } }, Cislo -Descending | ForEach-Object Id | Select-Object -Unique)
             foreach ($c in $cisla) {
-                $r = Get-RbadRevize -Root $repoRoot -Id "R-$c"
+                $r = Get-RbadRevize -Root $repoRoot -Id $c
                 if (-not $r.Platna -or $r.Rozsah -match 'návrh' -or $r.Commit -eq 'žádný') { continue }
                 $anc = Invoke-RbadGit -Root $repoRoot -Argumenty @('merge-base', '--is-ancestor', $r.Commit, 'HEAD') -Tichy
                 if ($anc.Kod -ne 0) { Write-Warning "Revidovaný commit revize $($r.Id) není předkem HEAD; beru starší."; continue }
@@ -351,7 +359,7 @@ if ($Priprav) {
             Write-Warning "Rozsah $rangeArg je prázdný: od poslední revize nepřibyl žádný commit. Sprint bez změny kódu se uzavírá s -BezRevize."
         }
 
-        $zadani = @([regex]::Matches([string] (Get-RbadOddil $sprint.Text 'Zadání'), '\[(Z-\d{3,})\]\(([^)]+)\)') | ForEach-Object {
+        $zadani = @([regex]::Matches([string] (Get-RbadOddil $sprint.Text 'Zadání'), '\[(' + (Get-RbadVzorCisla Z) + ')\]\(([^)]+)\)') | ForEach-Object {
                 [pscustomobject]@{ Id = $_.Groups[1].Value; Cesta = 'dev/' + ($_.Groups[2].Value -replace '^\.\./', '') } })
         $ids = @($zadani | ForEach-Object Id | Select-Object -Unique)
         $nadpis = "sprint $($sprint.Cislo)"
@@ -400,16 +408,13 @@ if ($Priprav) {
     $snimek = Get-Snimek
 
     $vysledek = Invoke-Serialized -Root $repoRoot -Telo {
-        # Číslo: nejvyšší R-NNN mezi záznamy i pracovními složkami + 1; nepoužije se znovu.
-        $max = 0
-        foreach ($cesta in @([IO.Directory]::GetFiles($revizeDir, 'R-*.md')) + @(if ([IO.Directory]::Exists($pracovni)) { [IO.Directory]::GetDirectories($pracovni, 'R-*') })) {
-            if ([IO.Path]::GetFileName($cesta) -match '^R-(\d+)') { $max = [Math]::Max($max, [long] $Matches[1]) }
-        }
-        $cislo = $max + 1
-        $id = Format-RbadRevize $cislo
+        # Číslo: nejvyšší číslo autora mezi záznamy i pracovními složkami + 1; nepoužije se znovu.
+        $jmena = @(@([IO.Directory]::GetFiles($revizeDir, 'R-*.md')) + @(if ([IO.Directory]::Exists($pracovni)) { [IO.Directory]::GetDirectories($pracovni, 'R-*') }) |
+                ForEach-Object { [IO.Path]::GetFileName($_) })
+        $id = Format-RbadCislo R $prefix (Get-RbadDalsiCisloAutora -Druh R -Autor $prefix -Jmena $jmena)
         $jmeno = "$id-$datum-$nazevSouboru.md"
         $relZaznam = "dev/revize/$jmeno"
-        $prace = Get-PraceRevize $cislo
+        $prace = Get-PraceRevize $id
         $relPrace = "dev/revize/prace/$id"
         $kostra = New-KostraZaznamu -Id $id -Nadpis $nadpis -Pole $pole -Navrh $navrh
 
@@ -442,7 +447,7 @@ if ($Priprav) {
         $v.Add('')
         $v.Add('## Co nečteš')
         $v.Add('')
-        $v.Add('Záznamy sprintů (`dev/SPRINTY.md`, `dev/sprint-*.md`, `dev/sprinty/`), závěrečnou zprávu DEV, `dev/agent-architekt.md`,')
+        $v.Add('Záznamy sprintů (`dev/SPRINTY.md`, `dev/sprint-*.md`, `dev/sprinty/`), závěrečnou zprávu DEV, `dev/agent-architekt*.md`,')
         $v.Add("evidenci ``dev/evidence/``$(if ($navrh) { ' (kromě specifikace a jejích zdrojů výš)' }), koncept ``$(Get-Hodnota 'KONCEPT')`` a citace ``$(Get-Hodnota 'CITACE')``.")
         $v.Add('Říkají, co autor chtěl; to máš znát jen z toho, co je výš.')
         $v.Add('')
@@ -505,9 +510,10 @@ if ($Priprav) {
 }
 
 # --- společné pro -Spust a -Zaver ----------------------------------------------
-$cisloRevize = [long] ($Revize -replace '^(?i)R-?', '')
-$idRevize = Format-RbadRevize $cisloRevize
-$prace = Get-PraceRevize $cisloRevize
+$rozborRevize = ConvertFrom-RbadRevize $Revize
+$idRevize = $rozborRevize.Id
+$vzorNadpisu = '(?m)^#[ \t]+' + (Get-RbadVzorId $rozborRevize)
+$prace = Get-PraceRevize $idRevize
 $snimekCesta = Join-Path $prace 'snimek.json'
 if (-not [IO.File]::Exists($snimekCesta)) {
     throw "Revize $idRevize nemá snímek $($snimekCesta.Substring($repoRoot.Length).TrimStart('\', '/')); revizi připravuje new-revize.ps1 -Priprav."
@@ -541,8 +547,8 @@ if ($Spust) {
         cesta   = 'codex'
         model   = if ($mModel.Success) { $mModel.Groups[1].Value } elseif ($Model) { $Model.Trim() } else { '' }
         sandbox = $Sandbox
-        zacatek = $zacatek.ToString('s')
-        konec   = $konec.ToString('s')
+        zacatek = Format-RbadCas 's' $zacatek
+        konec   = Format-RbadCas 's' $konec
         kod     = $r.Kod
     }
     [IO.File]::WriteAllText($behCesta, ($beh | ConvertTo-Json) + "`n", [Text.UTF8Encoding]::new($false))
@@ -556,7 +562,7 @@ if ($Spust) {
     $zapsal = [IO.File]::Exists($zaznamCesta) -and (Get-RbadSha256 ([IO.File]::ReadAllText($zaznamCesta).Replace("`r`n", "`n"))) -ne $data.otiskKostry
     if (-not $zapsal) {
         $zprava = if ([IO.File]::Exists($posledniZprava)) { [IO.File]::ReadAllText($posledniZprava).Replace("`r`n", "`n") } else { '' }
-        $mZac = [regex]::Match($zprava, "(?m)^#[ \t]+R-0*$cisloRevize\b")
+        $mZac = [regex]::Match($zprava, $vzorNadpisu)
         if (-not $mZac.Success) {
             throw ("Codex nevrátil záznam: záznam $($data.zaznam) je pořád prázdná šablona a poslední zpráva nezačíná nadpisem '# $idRevize'. " +
                 "Zpráva je v dev/revize/prace/$idRevize/posledni-zprava.md.")
@@ -583,7 +589,7 @@ if (-not [IO.File]::Exists($zaznamCesta)) { $problemy.Add("záznam $($data.zazna
 else {
     $text = [IO.File]::ReadAllText($zaznamCesta).Replace("`r`n", "`n")
     if ((Get-RbadSha256 $text) -eq $data.otiskKostry) { $problemy.Add('záznam je pořád prázdná šablona z -Priprav; revizor ho nevyplnil') }
-    if (-not [regex]::IsMatch($text, "(?m)^#[ \t]+R-0*$cisloRevize\b")) { $problemy.Add("záznam nemá nadpis '# $idRevize — …'") }
+    if (-not [regex]::IsMatch($text, $vzorNadpisu)) { $problemy.Add("záznam nemá nadpis '# $idRevize — …'") }
     if (-not [regex]::IsMatch($text, '(?m)^\|\s*\*\*[^*]+\*\*\s*\|')) { $problemy.Add('záznam nemá hlavičkovou tabulku') }
     foreach ($oddil in @('Nálezy', 'Prověřeno')) {
         if ($null -eq (Get-RbadOddil $text $oddil)) { $problemy.Add("chybí oddíl '## $oddil'") }
@@ -650,7 +656,7 @@ $nezavislost = switch ($cestaRevize) {
     default { 'jiný dodavatel' }
 }
 $minuty = if ($cestaRevize -eq 'codex' -and $null -ne $beh -and $beh.kod -eq 0) {
-    [int] [Math]::Ceiling(([datetime]::Parse([string] $beh.konec) - [datetime]::Parse([string] $beh.zacatek)).TotalMinutes)
+    [int] [Math]::Ceiling(((ConvertTo-RbadCas $beh.konec) - (ConvertTo-RbadCas $beh.zacatek)).TotalMinutes)
 }
 else {
     [int] [Math]::Ceiling(($ted - [datetime]::ParseExact([string] $data.cas, 'yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture)).TotalMinutes)

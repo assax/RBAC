@@ -2,3 +2,11 @@
 # Bez tohohle souboru git na Windows soubory pri checkoutu prevede na CRLF a diffy
 # pak hlasi zmeny, ktere nikdo neudelal.
 * text=auto eol=lf
+
+# Odvozene prehledy: pri slouceni vetvi vic autoru (BACKLOG 60) git spoji radky obou stran
+# a nehlasi konflikt. Pocty, poradi a zdvojene radky pak srovna tools/sync-prehledy.ps1,
+# ktery prehledy pregeneruje ze zaznamu; rucne se v nich konflikt neresi.
+dev/SPRINTY.md merge=union
+dev/evidence/INDEX.md merge=union
+dev/zadani/README.md merge=union
+{{CITACE}}/INDEX.md merge=union
