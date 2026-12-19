@@ -69,6 +69,15 @@ porovná verzi v manifestu s vlastní a migraci ohlásí; downgrade bez `-Force`
 .\v1.0.0\install.ps1 -Target <projekt> -Update
 ```
 
+## Testy ve sprintu
+
+- **DEV pouští jen dílčí testy** toho, čeho se jeho práce týká: dotčené sady, případně
+  s `-Jen '<regex>'`. Důkaz, že test selže na kódu před změnou, stačí u nových scénářů.
+- **Celou sadu pouští ARCH, jednou na konci** sprintu nebo opravného kola. Sady pouští
+  **paralelně**, každou zvlášť, protože jsou na sobě nezávislé.
+- Regresi z celé sady ARCH **vrátí DEV** k opravě a pak pustí znovu jen dotčené sady, nakonec
+  celou sadu.
+
 ## Texty a příkazy
 
 Skripty `.ps1` se zapisují v **UTF-8 s BOM** — bez něj je Windows PowerShell 5.1 čte v systémové

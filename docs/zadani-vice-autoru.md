@@ -83,8 +83,8 @@ přiděluje čísla jako „nejvyšší + 1“, takže dva autoři vyrobí stejn
    přegeneruje `INDEX.md` evidence, `INDEX.md` citací, registr zadání a `SPRINTY.md` z hlaviček
    a souborů (otevřené sprinty v kořeni `dev/` a archiv `dev/sprinty/`; tady se archiv číst smí).
    `-Check` jen ohlásí rozejití. Použij existující generátory, nepiš druhé.
-8. **`check-vlastnictvi`:** vzory `dev/agent-architekt(-[A-Z]{2,4})?\.md` a
-   `dev/zadani/FRONTA(-[A-Z]{2,4})?\.md` pro `arch`; `tools/sync-prehledy.ps1` pro `rbad`.
+8. **`check-vlastnictvi`:** vzor `dev/agent-architekt(-[A-Z]{2,4})?\.md` pro `arch`,
+   `dev/zadani/FRONTA(-[A-Z]{2,4})?\.md` zůstává `sdilene` (rozhodnutí 60.A); `tools/sync-prehledy.ps1` pro `rbad`.
 9. **`.gitattributes` v seedu:** `merge=union` pro `dev/SPRINTY.md` a oba `INDEX.md` a registr zadání
    (po sloučení je stejně přegeneruje `sync-prehledy`). Ověř, že union nezpůsobí rozbitý soubor,
    který `sync-prehledy` nepřegeneruje.
@@ -96,7 +96,8 @@ přiděluje čísla jako „nejvyšší + 1“, takže dva autoři vyrobí stejn
      `dev/.rbad.local.json` chybí; bez něj odmítnou s návodem a nic nezapíšou;
    - založí `dev/.rbad.local.json`, přidá ho do `.gitignore`, zapíše autora do `autori` (první autor
      projektu je `vlastnik: true`);
-   - **migrace** existujícího projektu: `dev/agent-architekt.md` → `git mv` na
+   - **migrace** existujícího projektu (přes pracovní strom, ne `git mv`: migrace na index
+     nesahá, R-002 N1): `dev/agent-architekt.md` →
      `dev/agent-architekt-<PREFIX>.md`, `dev/zadani/FRONTA.md` → `FRONTA-<PREFIX>.md`; nic jiného se
      nepřejmenovává (pravidlo 4);
    - **nový autor** v existujícím projektu: `install.ps1 -Target . -Autor -Prefix KK -Vetev feature/kk`.
@@ -116,6 +117,18 @@ přiděluje čísla jako „nejvyšší + 1“, takže dva autoři vyrobí stejn
    `dev/revize/README.md`, šablony: tvary čísel a commitů.
 4. `docs/jak-to-funguje.md`, `docs/prubeh-vyvoje.puml`, `README.md` (kořen RBAD), `CHANGELOG.md`
    `[Nevydáno]` (položky s odkazem „BACKLOG 60“).
+5. **Oprava času běhu revize** (zařadil autor): `new-revize.ps1:659` čte `beh.konec` a
+   `beh.zacatek` přes `[datetime]::Parse([string] …)`. Pwsh 7 načte ISO čas z `beh.json` jako
+   DateTime, převod na text dá `12/18/2026 18:56:46` a česká kultura ho od 13. dne v měsíci
+   nepřečte. Scénář „cesta codex“ v `test-revize` proto padá. Čti čas nezávisle na kultuře: když
+   hodnota už je DateTime, použij ji, jinak `ParseExact`/`Parse` s `InvariantCulture` a
+   `DateTimeStyles.RoundtripKind`. Stejný vzor hledej i jinde v `tools/` (`[datetime]::Parse`).
+   Přidej scénář, který na dnešním kódu selže v kultuře `cs-CZ` s datem po 12. dni v měsíci.
+
+**Rozhodnutí ARCH k otázkám z dávky A:**
+- **60.A:** `dev/zadani/FRONTA-<PREFIX>.md` zůstává `sdilene` jako dřív `FRONTA.md` (scénář 32).
+- **60.B:** migrace (`-Update`) stávajícím záznamům ponechá starý tvar čísla, nic nepřečísluje;
+  i citace a záznamy, které migrace převádí ze starých formátů, dostanou starý tvar.
 
 ## Testy
 

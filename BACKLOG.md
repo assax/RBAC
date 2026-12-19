@@ -30,7 +30,7 @@ Hotová změna se odsud nemaže, jen dostane stav `hotovo` a odkaz do [CHANGELOG
 | 20 | 2026-09-21 | **Přejmenovat `CHANGES.md` na `BACKLOG.md` v kořeni i v seedu** — viz rozbor níž | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.12.0 |
 | 21 | 2026-09-21 | **`BACKLOG.md` → `MERENI.md`** — soubor držel jen naměřená data, název lákal zapisovat tam plány | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
 | 22 | 2026-09-21 | **Skripty neprojdou parserem ve Windows PowerShell 5.1** — chybí BOM, diakritika se čte jako ANSI ([REQUESTS.md](REQUESTS.md)) | hotovo — [CHANGELOG.md](CHANGELOG.md) § 0.13.0 |
-| 60 | 2026-12-18 | **Víc autorů, každý se svým ARCH** — v projektu `strechy-zdroje` (RBAD 1.0.0) přibude druhý autor: vlastní klon, větev a ARCH, pushuje svou větev; MR a sloučení do `dev` a `main` dělá vlastník. 1.0.0 počítá s jedním autorem: srazí se číselné řady, přehledy, stav ARCH a otevřené sprinty | rozhodnuto 2026-12-18 (60.1–60.6): prefix pro všechny (`Z-KK-001`, staré bez prefixu jen ke čtení), vlastník rozhoduje MR, revize u každého autora, běžný merge, do 1.0.0; sprint pozastaven 2026-12-18 na pokyn autora před první změnou kódu (dávka A znovu od začátku), zadání [docs](docs/zadani-vice-autoru.md) |
+| 60 | 2026-12-18 | **Víc autorů, každý se svým ARCH** — v projektu `strechy-zdroje` (RBAD 1.0.0) přibude druhý autor: vlastní klon, větev a ARCH, pushuje svou větev; MR a sloučení do `dev` a `main` dělá vlastník. 1.0.0 počítá s jedním autorem: srazí se číselné řady, přehledy, stav ARCH a otevřené sprinty | rozhodnuto 2026-12-18 (60.1–60.6): prefix pro všechny (`Z-KK-001`, staré bez prefixu jen ke čtení), vlastník rozhoduje MR, revize u každého autora, běžný merge, do 1.0.0; hotovo (1.0.0, nevydáno, [CHANGELOG](CHANGELOG.md)) — sprint 2026-12-18 uzavřen 2026-12-19 po revizi [R-005](revize/R-005-2026-12-18-sprint-vice-autoru.md), N1–N13 opraveno, N14 zamítnut; nasazeno do `strechy-zdroje`; otevřený detail k N5, zadání [docs](docs/zadani-vice-autoru.md) |
 | 59 | 2026-12-10 | **Skills jako součást instalace** — projekt se má řídit skills autora (např. `unit-tests`) i mimo jeho osobní prostředí; `skills/` s indexem, vlastní skill jde přidat ad hoc, pravidla použití v `AGENTS.md`, při souběhu s místním skillem vyhrává novější verze. RBAD skills dnes vůbec nezná | rozhodnuto 2026-12-10 (59.1–59.5): `skills/` v RBAD, `unit-tests` a upravený `review-workflow-RBAD`, do 1.0.0; čeká na „pusť sprint“ |
 | 58 | 2026-12-07 | **Citace jen pro obsah** — krátká odpověď na číslovanou otázku jde přímo do položky s datem a časem, čisté dotazy se nezapisují | zapsáno, čeká na rozbor |
 | 57 | 2026-12-03 | **Push `dev` po převzetí a jeden commit za zadání** ([REQUESTS.md](REQUESTS.md), autor 2026-12-03 v ARCH symbolonu) — v symbolonu se ztratily tři týdny historie, které byly jen na jednom disku, protože pravidlo „nepushovat bez pokynu, ani na `dev`“ push nikdy nepustilo. Autor chce jeden push za předání a jeden commit za `Z-NNN`. Navržené slučování commitů přes `git reset --soft` s 1.0.0 nejde (hashe v zadání, sprintu a revizi) | hotovo (1.0.0, nevydáno, [CHANGELOG](CHANGELOG.md)) — sprint 2026-12-03 uzavřen 2026-12-03 po revizi [R-004](revize/R-004-2026-12-03-sprint-push-a-commit-za-zadani.md), 6 nálezů opraveno; 57.4 (pravidlo v symbolonu) provede ARCH symbolonu |
@@ -167,6 +167,53 @@ doporučení (autor: *„souhlas“*); 60.5 odpadla.
 - **Do rozhodnutí v `strechy-zdroje`:** dokud to RBAD neumí, přispěvatel by **neměl zakládat záznamy,
   zadání ani sprinty** (srazily by se čísla). Bezpečné je jen: jeho ARCH čte, rozebírá a navrhuje do
   popisu MR nebo vlastníkovi. Pravidlo zapíše ARCH projektu do § *Zásady projektu*.
+
+### Sprint: převzetí dávky A (2026-12-18)
+
+- **Dávka A převzata.** Testy `test-autori` prošly 10/10, na kódu před změnou selhaly všechny.
+- **Implementační detaily, rozhodl ARCH:**
+  - **60.A:** `FRONTA-<P>.md` zůstává `sdilene` jako dřív `FRONTA.md`. Zapisují do ní i nástroje
+    DEV a scénář 32 to ověřuje.
+  - **60.B:** migrace instalátorem ponechá stávajícím záznamům starý tvar čísla, nepřečíslovává je
+    (60.1b).
+- **Nález mimo rozsah, opravit v dávce B:** `new-revize.ps1:659` čte čas běhu přes
+  `[datetime]::Parse`. Pwsh 7 načte ISO čas z `beh.json` jako DateTime a převede ho na text
+  `12/18/2026 …`, který česká kultura od 13. dne v měsíci nepřečte. Kvůli tomu padá scénář
+  „cesta codex“ v `test-revize`, i na kódu před sprintem. Opravu do dávky B zařadil autor
+  (autor: *„oprav“*).
+- **Dávka B převzata.** `tests/run.ps1` prošel celý (7 sad, `test-autori` 14/14, `test-revize`
+  30/30); nové scénáře na kódu před dávkou selhaly.
+- **Revize [R-005](revize/R-005-2026-12-18-sprint-vice-autoru.md)** (Codex `gpt-6.2-sol`):
+  14 nálezů, P1: 7, P2: 6, P3: 1. Zařazení ARCH:
+  - **opravit v tomto sprintu:** N1–N13. Namátkou ověřeno v kódu: N2 (`install.ps1:588` pustí
+    obsazený prefix s `-Force`) a N4 (`install-hooks.ps1:86` čte `$IsLinux`, které v PS 5.1
+    se StrictMode neexistuje).
+  - **zamítnout:** N14 (P3). Zadání chtělo `git mv`, ale migrace podle R-002 N1 nesahá na index.
+    Volba DEV je správná a zadání se v tom opravuje.
+  - **Opravné kolo hotovo (2026-12-19):** N1–N13 opravené. Každý nález má nový scénář
+    v `test-autori`; proti stromu před opravou jich selhalo všech 18. Dílčí běhy DEV prošly.
+  - **Otevřené k N5 (implementační, na později):** sprint uzavřený `-BezRevize`, který změnil
+    kód, blokuje `-PredMR` trvale. Návrh ARCH: blok zruší pozdější platná revize autora, jejíž
+    rozsah ten sprint pokrývá. Do té doby se `-BezRevize` u změny kódu nepoužívá.
+- **Nasazení (autor, 2026-12-19, bez celé sady testů):** `strechy-zdroje` upgradované
+  `-Update -Prefix RL`, `check-dev` čistý. Session strechy-zdroje-ARCH dostala pokyn znovu
+  načíst instrukce, commitnout upgrade, pushnout `dev` a pokračovat ve vývoji. Celou sadu RBAD
+  pouští ARCH paralelně; při zelené se RBAD commitne a pushne (autor: *„jak dojedou po nasazeni
+  testy take RBAD pushni“*).
+- **Uzavřeno 2026-12-19 03:40:** celá sada RBAD paralelně zelená (parser, texty, instalátor 42,
+  role 15, konzistence 39, revize 30, autoři 32). `strechy-zdroje` commitnulo upgrade (`3e332ab`,
+  `4e6d8f9`, `69caf24`) a pushnulo `dev`; další sprint nepustilo, čeká na pokyn autora.
+- **Změna postupu testů (autor, 2026-12-19):** *„jeden test na konci tebou, dev pousti dilci
+  testy toho ceho se prace tyka ne vse ty pak poustes cele a resisi regrese ktere pak eskalujes
+  zpet na dev aty je poustis paralelne nemusi bezet za sebou“*. Platí hned i pro běžící opravné
+  kolo, DEV dostal zprávu. Pravidlo je v [AGENTS.md](AGENTS.md) § *Testy ve sprintu*. Zatím
+  ARCH pouští sady paralelně ručně; aby to uměl sám `tests/run.ps1`, je potřeba nová položka.
+- **Implementační detaily z dávky B, rozhodl ARCH:**
+  - ~~Převedený záznam bez prefixu bere `check-dev` za starý, až když ho zná git (index nebo
+    HEAD).~~ Nahrazeno opravou R-005 N3: index nestačí, starý je jen záznam známý v commitu nebo
+    zapsaný instalátorem v manifestu jako převedený.
+  - Dřívější dlouhé řádky generovaného Markdownu, které se prodloužily o prefix, se nezalamují.
+    Nové texty limit 100 znaků dodržují.
 
 ---
 
